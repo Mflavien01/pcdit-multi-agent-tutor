@@ -1,0 +1,30 @@
+flowchart LR
+    subgraph P_STAGE["P: Problem Definition"]
+        direction TB
+        P_TUTOR["Tutor"]
+        P_VERIFIER["Verifier"]
+        P_GUARD["Regex guardrail"]
+        P_TUTOR --> P_GUARD
+        P_GUARD --> P_VERIFIER
+        P_DECISION{"Definition accepted?"}
+        P_VERIFIER --> P_DECISION
+        P_HUMAN["Human review"]
+
+        P_DECISION -->|No| P_TUTOR
+        P_DECISION -->|Yes| P_HUMAN
+        P_HUMAN -->|Revise| P_TUTOR
+    end
+    START([Start])
+    C["C: Concrete Cases"]
+    D["D: Design of Algorithm"]
+    I["I: Implementation"]
+    T["T: Testing"]
+    END([End])
+
+    START --> P_TUTOR
+    P_HUMAN -->|Approve| C
+    C --> D
+    D --> I
+    I --> T
+    T --> END
+    
