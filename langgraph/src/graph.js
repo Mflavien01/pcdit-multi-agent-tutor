@@ -9,6 +9,7 @@ import {
   testingPrompt,
 } from "./prompts.js";
 import { callLLM } from "./llm.js";
+import { noCodeGuardrail } from "./guardrails.js";
 
 
 const State = new StateSchema({
@@ -18,6 +19,10 @@ const State = new StateSchema({
 
   // at the beginning, graph invokes problem, testCase don't have problemDefinition it will be created by P. Same for the following node
   problemDefinition: z.string().optional(),
+
+  problemGuardrailPassed: z.boolean().optional(),
+  problemGuardrailFeedback: z.string().optional(),
+  problemGuardrailAttempts: z.number().int().nonnegative().optional(),
 
   cases: z.string().optional(),
 
@@ -36,6 +41,32 @@ async function problemNode(state) {
   return {
     problemDefinition: answer,
   };
+}
+
+function problemGuardrailNode(state) {
+  console.log("\n[P] No-code guardrail");
+
+  const result = noCodeGuardrail(state.problemDefinition);
+  // prevent infinite loop
+  const attempts = state.problemGuardrailAttempts ?? 0;
+
+  return {
+    problemGuardrailPassed: result.passed,
+    problemGuardrailFeedback: result.passed ? undefined : result.feedback,
+    problemGuardrailAttempts: result.passed ? attempts : attempts + 1,
+  };
+}
+
+function routeAfterProblemGuardrail(state) {
+  if (state.problemGuardrailPassed) {
+    return "accepted";
+  }
+
+  if ((state.problemGuardrailAttempts ?? 0) < 3) {
+    return "retry";
+  }
+
+  return "rejected";
 }
 
 async function casesNode(state) {
@@ -90,15 +121,20 @@ async function testingNode(state) {
 
 export const graph = new StateGraph(State)
 
-
   .addNode("P", problemNode)
+  .addNode("P_GUARD", problemGuardrailNode)
   .addNode("C", casesNode)
   .addNode("D", designNode)
   .addNode("I", implementationNode)
   .addNode("T", testingNode)
 
   .addEdge(START, "P")
-  .addEdge("P", "C")
+  .addEdge("P", "P_GUARD")
+  .addConditionalEdges("P_GUARD", routeAfterProblemGuardrail, {
+    accepted: "C",
+    retry: "P",
+    rejected: END,
+  })
   .addEdge("C", "D")
   .addEdge("D", "I")
   .addEdge("I", "T")

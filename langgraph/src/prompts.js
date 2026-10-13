@@ -1,4 +1,8 @@
 export function problemPrompt(state) {
+  const previousFeedback = state.problemGuardrailFeedback
+    ? `Previous attempt was rejected: ${state.problemGuardrailFeedback}
+Try again and follow this feedback.`
+    : "";
   return `
 You are performing the P step of the PCDIT framework.
 
@@ -16,6 +20,8 @@ Identify:
 
 Do not design the algorithm.
 Do not write code.
+
+${previousFeedback}
 `;
 }
 
