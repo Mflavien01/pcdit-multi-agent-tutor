@@ -1,0 +1,44 @@
+{
+  "runId": "crewai-single-vs-duo-largest-number",
+  "date": "2026-10-13",
+  "problemId": "largest-number",
+  "provider": "gemini",
+  "model": "gemini-2.5-flash",
+  "singleAgent": {
+    "status": "completed-with-decision-error",
+    "successfulCalls": 12,
+    "promptTokens": 8695,
+    "answerTokens": 3993,
+    "totalTokens": 12688,
+    "timeInLLMCallsSeconds": 242.01,
+    "observations": [
+      "The agent moved from C to D before the final test case was answered.",
+      "Its verdict was next while its message still requested the missing test case.",
+      "A temporary Gemini disconnection increased the measured duration."
+    ]
+  },
+  "tutorChecker": {
+    "status": "success",
+    "successfulCalls": 16,
+    "promptTokens": 9530,
+    "answerTokens": 4726,
+    "totalTokens": 14256,
+    "timeInLLMCallsSeconds": 66.61,
+    "observations": [
+      "The checker kept C active until all three test cases were completed.",
+      "No incorrect transition was observed."
+    ]
+  },
+  "provisionalHypothesis": {
+    "P": "A single agent may be sufficient for simple completion criteria.",
+    "C": "A separate verifier appears useful because several cases and explanations must be checked.",
+    "D": "The single agent handled an incomplete answer correctly, but more tests are required.",
+    "I": "A single agent may be sufficient for structural checks, ideally combined with executable code tests.",
+    "T": "A separate verifier may be useful for result checking, diagnosis and backward transitions."
+  },
+  "limitations": [
+    "This comparison currently contains only one problem.",
+    "The duration comparison is affected by a temporary Gemini connection failure.",
+    "The hypothesis must be tested on at least two additional problems."
+  ]
+}
