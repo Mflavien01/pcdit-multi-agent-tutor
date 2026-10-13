@@ -17,30 +17,61 @@ const geminiModel =
 const openRouterModel =
   process.env.OPENROUTER_MODEL ?? llmPolicy.development.openrouterModel;
 
+
+export const llmMetrics = {
+  calls: 0,
+  failedCalls: 0,
+  promptTokens: 0,
+  answerTokens: 0,
+  totalTokens: 0,
+  timeInLLMCallsMs: 0,
+  provider: undefined,
+  model: undefined,
+};
+
 //Gemini :
 const geminiKeys = (process.env.GEMINI_API_KEYS ?? "")
   .split(",")
   .map((key) => key.trim())
   .filter(Boolean);
 
+let geminiKeyIndex = 0;
+
 async function callGemini(prompt) {
   if (geminiKeys.length === 0) {
     throw new Error("No Gemini API key configured.");
   }
 
-  for (const apiKey of geminiKeys) {
+  for (let attempt = 0; attempt < geminiKeys.length; attempt += 1) {
+    const apiKey = geminiKeys[geminiKeyIndex];
+    const startedAt = performance.now();
+
     try {
       const ai = new GoogleGenAI({
         apiKey,
       });
 
       const response = await ai.models.generateContent({
-        model: process.env.GEMINI_MODEL ?? geminiModel,
+        model: geminiModel,
         contents: prompt,
       });
 
+      const usage = response.usageMetadata ?? {};
+
+      llmMetrics.calls += 1;
+      llmMetrics.promptTokens += usage.promptTokenCount ?? 0;
+      llmMetrics.answerTokens += usage.candidatesTokenCount ?? 0;
+      llmMetrics.totalTokens += usage.totalTokenCount ?? 0;
+      llmMetrics.timeInLLMCallsMs += performance.now() - startedAt;
+      llmMetrics.provider = "gemini";
+      llmMetrics.model = geminiModel;
+
       return response.text;
     } catch (error) {
+      llmMetrics.failedCalls += 1;
+      llmMetrics.timeInLLMCallsMs += performance.now() - startedAt;
+
+      geminiKeyIndex = (geminiKeyIndex + 1) % geminiKeys.length;
       console.error("Gemini call failed with one key.");
     }
   }
@@ -56,39 +87,54 @@ async function callOpenRouter(prompt) {
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not configured.");
   }
+  const startedAt = performance.now();
 
-  const response = await fetch(
-    "https://openrouter.ai/api/v1/chat/completions",
-    {
-      method: "POST",
-
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+  try {
+    const response = await fetch(
+      "https://openrouter.ai/api/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: openRouterModel,
+          messages: [
+            {
+              role: "user",
+              content: prompt,
+            },
+          ],
+        }),
       },
+    );
 
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL ?? openRouterModel,
+    if (!response.ok) {
+      const errorText = await response.text();
 
-        messages: [
-          {
-            role: "user",
-            content: prompt,
-          },
-        ],
-      }),
-    },
-  );
+      throw new Error(`OpenRouter error ${response.status}: ${errorText}`);
+    }
 
-  if (!response.ok) {
-    const errorText = await response.text();
+    const data = await response.json();
+    const usage = data.usage ?? {};
 
-    throw new Error(`OpenRouter error ${response.status}: ${errorText}`);
+    llmMetrics.calls += 1;
+    llmMetrics.promptTokens += usage.prompt_tokens ?? 0;
+    llmMetrics.answerTokens += usage.completion_tokens ?? 0;
+    llmMetrics.totalTokens += usage.total_tokens ?? 0;
+    llmMetrics.timeInLLMCallsMs += performance.now() - startedAt;
+    llmMetrics.provider = "openrouter";
+    llmMetrics.model = openRouterModel;
+
+    return data.choices[0].message.content;
+  } catch (error) {
+    llmMetrics.failedCalls += 1;
+    llmMetrics.timeInLLMCallsMs += performance.now() - startedAt;
+
+    throw error;
   }
 
-  const data = await response.json();
-
-  return data.choices[0].message.content;
 }
 
 async function callProvider(providerName, prompt) {
