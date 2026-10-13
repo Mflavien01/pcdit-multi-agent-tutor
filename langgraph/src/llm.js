@@ -1,7 +1,21 @@
 import { GoogleGenAI } from "@google/genai";
 import "dotenv/config";
+import { readFileSync } from "node:fs";
 
-const provider = process.env.LLM_PROVIDER ?? "gemini";
+const policyUrl = new URL(
+  "../../shared/config/llm-policy.json",
+  import.meta.url,
+);
+
+const llmPolicy = JSON.parse(readFileSync(policyUrl, "utf8"));
+
+const provider = process.env.LLM_PROVIDER ?? "auto";
+
+const geminiModel =
+  process.env.GEMINI_MODEL ?? llmPolicy.development.geminiModel;
+
+const openRouterModel =
+  process.env.OPENROUTER_MODEL ?? llmPolicy.development.openrouterModel;
 
 //Gemini :
 const geminiKeys = (process.env.GEMINI_API_KEYS ?? "")
@@ -21,7 +35,7 @@ async function callGemini(prompt) {
       });
 
       const response = await ai.models.generateContent({
-        model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+        model: process.env.GEMINI_MODEL ?? geminiModel,
         contents: prompt,
       });
 
@@ -54,7 +68,7 @@ async function callOpenRouter(prompt) {
       },
 
       body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL ?? "google/gemini-2.5-flash",
+        model: process.env.OPENROUTER_MODEL ?? openRouterModel,
 
         messages: [
           {
@@ -77,15 +91,38 @@ async function callOpenRouter(prompt) {
   return data.choices[0].message.content;
 }
 
-//manage API :
-export async function callLLM(prompt) {
-  if (provider === "gemini") {
+async function callProvider(providerName, prompt) {
+  if (providerName === "gemini") {
     return callGemini(prompt);
   }
 
-  if (provider === "openrouter") {
+  if (providerName === "openrouter") {
     return callOpenRouter(prompt);
   }
 
-  throw new Error(`Unknown LLM_PROVIDER: ${provider}`);
+  throw new Error(`Unknown LLM provider: ${providerName}`);
+}
+
+//manage API :
+export async function callLLM(prompt) {
+  if (provider !== "auto") {
+    return callProvider(provider, prompt);
+  }
+
+  let lastError;
+
+  for (const providerName of llmPolicy.development.providerOrder) {
+    try {
+      return await callProvider(providerName, prompt);
+    } catch (error) {
+      lastError = error;
+      console.error(
+        `${providerName} failed. Trying the next configured provider.`,
+      );
+    }
+  }
+
+  throw new Error("All configured LLM providers failed.", {
+    cause: lastError,
+  });
 }
