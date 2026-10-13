@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "steps": {
+    "P": {
+      "name": "Problem Definition",
+      "objective": "",
+      "instructions": [],
+      "completionCriteria": [],
+      "forbiddenBehaviors": []
+    },
+    "C": {
+      "name": "Concrete Cases",
+      "objective": "",
+      "instructions": [],
+      "completionCriteria": [],
+      "forbiddenBehaviors": []
+    },
+    "D": {
+      "name": "Design",
+      "objective": "",
+      "instructions": [],
+      "completionCriteria": [],
+      "forbiddenBehaviors": []
+    },
+    "I": {
+      "name": "Implementation",
+      "objective": "",
+      "instructions": [],
+      "completionCriteria": [],
+      "forbiddenBehaviors": []
+    },
+    "T": {
+      "name": "Testing",
+      "objective": "",
+      "instructions": [],
+      "completionCriteria": [],
+      "forbiddenBehaviors": []
+    }
+  }
+}
