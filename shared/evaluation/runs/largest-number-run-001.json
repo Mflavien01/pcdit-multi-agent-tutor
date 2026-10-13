@@ -1,0 +1,42 @@
+{
+  "runId": "largest-number-run-001",
+  "date": "2026-10-13",
+  "problemId": "largest-number",
+  "provider": "gemini",
+  "model": "gemini-2.5-flash",
+  "input": {
+    "problem": "Write a function largest(numbers) that returns the largest number of a non-empty list.",
+    "testCases": [
+      "largest([3, 7, 2]) -> 7",
+      "largest([-5, -1, -9]) -> -1",
+      "largest([4]) -> 4"
+    ]
+  },
+  "results": {
+    "langgraph": {
+      "status": "success",
+      "design": "automatic PCDIT generation with one human review",
+      "successfulCalls": 5,
+      "failedCalls": 1,
+      "promptTokens": 2271,
+      "answerTokens": 2031,
+      "totalTokens": 6767,
+      "timeInLLMCallsSeconds": 25.39
+    },
+    "crewai": {
+      "status": "success",
+      "design": "interactive PCDIT Flow with tutor and checker",
+      "successfulCalls": 16,
+      "failedCalls": null,
+      "promptTokens": 9530,
+      "answerTokens": 4726,
+      "totalTokens": 14256,
+      "timeInLLMCallsSeconds": 66.61
+    }
+  },
+  "comparisonLimitations": [
+    "The two prototypes use the same problem, provider and model.",
+    "The interaction designs are different: CrewAI tutors the student interactively while LangGraph generates the PCDIT stages.",
+    "The measurements therefore describe the current prototypes and do not isolate framework performance."
+  ]
+}
