@@ -1,0 +1,26 @@
+%%{init: {'flowchart': {'curve': 'linear'}}}%%
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	P(P)
+	P_GUARD(P_GUARD)
+	P_HUMAN(P_HUMAN)
+	C(C)
+	D(D)
+	I(I)
+	T(T)
+	__end__([<p>__end__</p>]):::last
+	C --> D;
+	D --> I;
+	I --> T;
+	P --> P_GUARD;
+	T --> __end__;
+	__start__ --> P;
+	P_GUARD -. &nbsp;accepted&nbsp; .-> P_HUMAN;
+	P_GUARD -. &nbsp;retry&nbsp; .-> P;
+	P_GUARD -. &nbsp;rejected&nbsp; .-> P_HUMAN;
+	P_HUMAN -. &nbsp;approve&nbsp; .-> C;
+	P_HUMAN -. &nbsp;revise&nbsp; .-> P;
+	classDef default fill:#ffffff,stroke:#1f2937,color:#111827,line-height:1.2;
+	classDef first fill:#dcfce7,stroke:#166534,color:#14532d,line-height:1.2;
+	classDef last fill:#fee2e2,stroke:#991b1b,color:#7f1d1d,line-height:1.2;
+

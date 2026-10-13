@@ -1,5 +1,11 @@
-import { StateGraph, StateSchema, START, END } from "@langchain/langgraph";
-
+import {
+  StateGraph,
+  StateSchema,
+  START,
+  END,
+  interrupt,
+  MemorySaver,
+} from "@langchain/langgraph";
 import { z } from "zod/v4";
 import {
   problemPrompt,
@@ -10,7 +16,6 @@ import {
 } from "./prompts.js";
 import { callLLM } from "./llm.js";
 import { noCodeGuardrail } from "./guardrails.js";
-
 
 const State = new StateSchema({
   problem: z.string(), //only initial required state
@@ -23,6 +28,9 @@ const State = new StateSchema({
   problemGuardrailPassed: z.boolean().optional(),
   problemGuardrailFeedback: z.string().optional(),
   problemGuardrailAttempts: z.number().int().nonnegative().optional(),
+
+  humanDecision: z.enum(["approve", "revise"]).optional(),
+  humanFeedback: z.string().optional(),
 
   cases: z.string().optional(),
 
@@ -67,6 +75,32 @@ function routeAfterProblemGuardrail(state) {
   }
 
   return "rejected";
+}
+
+// at the first step, interrupt() stop the graph and show object to the application
+//after resuming, interrupt() return the humain answer in review : {  decision: "approve",  feedback: "" } or {decision: "revise", feedback: "Clarify the input constraints." }
+
+function humanReviewNode(state) {
+  const review = interrupt({
+    type: "problem-review",
+    problemDefinition: state.problemDefinition,
+    guardrailPassed: state.problemGuardrailPassed,
+    guardrailFeedback: state.problemGuardrailFeedback,
+    instructions: "Choose approve or revise.",
+  });
+
+  return {
+    humanDecision: review.decision,
+    humanFeedback: review.feedback ?? "",
+    problemGuardrailFeedback:
+      review.decision === "revise"
+        ? review.feedback || "The human requested a revision."
+        : state.problemGuardrailFeedback,
+  };
+}
+
+function routeAfterHumanReview(state) {
+  return state.humanDecision;
 }
 
 async function casesNode(state) {
@@ -119,10 +153,14 @@ async function testingNode(state) {
   };
 }
 
+
+const checkpointer = new MemorySaver();
+
 export const graph = new StateGraph(State)
 
   .addNode("P", problemNode)
   .addNode("P_GUARD", problemGuardrailNode)
+  .addNode("P_HUMAN", humanReviewNode)
   .addNode("C", casesNode)
   .addNode("D", designNode)
   .addNode("I", implementationNode)
@@ -131,13 +169,17 @@ export const graph = new StateGraph(State)
   .addEdge(START, "P")
   .addEdge("P", "P_GUARD")
   .addConditionalEdges("P_GUARD", routeAfterProblemGuardrail, {
-    accepted: "C",
+    accepted: "P_HUMAN",
     retry: "P",
-    rejected: END,
+    rejected: "P_HUMAN",
+  })
+  .addConditionalEdges("P_HUMAN", routeAfterHumanReview, {
+    approve: "C",
+    revise: "P",
   })
   .addEdge("C", "D")
   .addEdge("D", "I")
   .addEdge("I", "T")
   .addEdge("T", END)
 
-  .compile();
+  .compile({ checkpointer });
