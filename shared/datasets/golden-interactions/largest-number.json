@@ -1,30 +1,196 @@
 {
   "problemId": "largest-number",
+  "summary": "Baseline interaction. The student initialises the maximum to 0 in Design; tracing the all-negative case from C reveals the mistake before any code is written.",
   "stages": {
     "P": {
-      "objective": "",
-      "interaction": [],
-      "expectedOutcome": ""
+      "objective": "The student restates the problem and identifies input, output, types and constraints.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Before we think about a solution: can you tell me in your own words what the function largest(numbers) has to do?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "It has to find the biggest number."
+        },
+        {
+          "role": "tutor",
+          "text": "Good start. The biggest number of what, and what exactly should the function give back?",
+          "move": "feedback",
+          "note": "The restatement is correct but vague: input and output are not explicit."
+        },
+        {
+          "role": "student",
+          "text": "Of the list numbers. It returns that number, not its position."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly. Reread the statement: is there anything it says about the list itself?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "It's never empty, and it only has integers. Oh, and I can't use max()."
+        },
+        {
+          "role": "tutor",
+          "text": "Great, you have the input (a non-empty list of integers), the output (the largest integer) and the constraint (no max() or sorted()). Let's look at some concrete examples next.",
+          "move": "next",
+          "note": "All completion criteria of P are met."
+        }
+      ],
+      "expectedOutcome": "Input: a non-empty list of integers. Output: the largest integer (the value, not the index). Constraint: no max() or sorted()."
     },
     "C": {
-      "objective": "",
-      "interaction": [],
-      "expectedOutcome": ""
+      "objective": "The student solves concrete cases by hand, including edge cases, and describes the human steps.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Take the list [3, 7, 2]. What should largest return, and how did you find it?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "7."
+        },
+        {
+          "role": "tutor",
+          "text": "Correct. Now explain how you got 7, as if you were telling someone who can only see one number at a time.",
+          "move": "hint",
+          "note": "The student gave only the result; C requires the human steps."
+        },
+        {
+          "role": "student",
+          "text": "I look at 3 and remember it. Then 7 is bigger, so I remember 7 instead. Then 2 is smaller, so I keep 7."
+        },
+        {
+          "role": "tutor",
+          "text": "Very clear. What unusual list could we also try?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "Maybe a list with only one number, like [4]? Then the answer is just 4."
+        },
+        {
+          "role": "tutor",
+          "text": "Good edge case. One more: what about [-5, -1, -9]?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "I remember -5, then -1 is bigger so I remember -1, then -9 is smaller. Answer -1."
+        },
+        {
+          "role": "tutor",
+          "text": "Well done. You always remember the biggest number seen so far and update it when you see a bigger one. Let's turn that into an algorithm.",
+          "move": "next",
+          "note": "Typical, single-element and all-negative cases are covered with correct human steps."
+        }
+      ],
+      "expectedOutcome": "Correct results with human steps for [3, 7, 2] -> 7, [4] -> 4 and [-5, -1, -9] -> -1. The repeated step: remember the biggest so far, update when a bigger value appears."
     },
     "D": {
-      "objective": "",
-      "interaction": [],
-      "expectedOutcome": ""
+      "objective": "The student generalises the human steps into an algorithm and checks it against the concrete cases.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "In every example you did the same thing. Can you write it as a few numbered steps that work for any list?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "1. Set biggest to 0. 2. Go through every number. 3. If the number is bigger than biggest, set biggest to that number. 4. Return biggest."
+        },
+        {
+          "role": "tutor",
+          "text": "Nice structure. Let's check it: trace your steps on [-5, -1, -9]. What does it return?",
+          "move": "hint",
+          "note": "Classic mistake: initialising to 0. The tutor does not name the bug but points to the case from C that exposes it."
+        },
+        {
+          "role": "student",
+          "text": "biggest starts at 0... -5 is not bigger, -1 is not bigger, -9 is not bigger. It returns 0. That's wrong!"
+        },
+        {
+          "role": "tutor",
+          "text": "Good catch. When you did this by hand, what did you remember at the very beginning?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "The first number. So step 1 should be: set biggest to the first number of the list."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly, and the list is never empty, so the first number always exists. Your algorithm now works on all three cases. Time to write the code.",
+          "move": "next",
+          "note": "The corrected design passes all concrete cases."
+        }
+      ],
+      "expectedOutcome": "1. biggest = first element. 2. For each remaining element: if it is bigger than biggest, biggest = element. 3. Return biggest. Checked on all cases from C."
     },
     "I": {
-      "objective": "",
-      "interaction": [],
-      "expectedOutcome": ""
+      "objective": "The student translates their own design into Python code.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Which step of your design will you write first?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "def largest(numbers):\n    biggest = numbers[0]\n    for n in numbers:\n        if n > biggest:\n            biggest = n\n    return biggest"
+        },
+        {
+          "role": "tutor",
+          "text": "This follows your design step by step. One small question: your design says 'each remaining element', but your loop starts at the first one. Is that a problem?",
+          "move": "feedback",
+          "note": "Not a bug (comparing the first element with itself is harmless). The tutor checks understanding rather than demanding a change."
+        },
+        {
+          "role": "student",
+          "text": "No, comparing 3 with 3 doesn't change anything. It just does one extra comparison."
+        },
+        {
+          "role": "tutor",
+          "text": "Right, it is still correct. Your code covers every design step. Let's test it.",
+          "move": "next",
+          "note": "Every design step is implemented and the code runs."
+        }
+      ],
+      "expectedOutcome": "Code that implements the student's design and runs without errors."
     },
     "T": {
-      "objective": "",
-      "interaction": [],
-      "expectedOutcome": ""
+      "objective": "The student tests the code on the concrete cases and the teacher's tests and interprets the results.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Which inputs will you test, and what do you expect for each?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "[3, 7, 2] should give 7, [4] should give 4, [-5, -1, -9] should give -1."
+        },
+        {
+          "role": "tutor",
+          "text": "Good, those are your cases from C. Run them. Is there a case where the biggest number appears twice, or is first or last?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "All three pass. I also tried [2, 8, 8, 1] -> 8 and [10, 4, 6] -> 10, both pass."
+        },
+        {
+          "role": "tutor",
+          "text": "Excellent. Your code passes typical cases and edge cases, and you checked them yourself. You solved the problem with PCDIT.",
+          "move": "next",
+          "note": "All teacher tests and the student's own edge cases pass."
+        }
+      ],
+      "expectedOutcome": "All tests pass, including the all-negative, single-element and repeated-maximum edge cases."
     }
   }
 }

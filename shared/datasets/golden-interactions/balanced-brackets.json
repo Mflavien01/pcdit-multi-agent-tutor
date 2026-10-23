@@ -1,0 +1,214 @@
+{
+  "problemId": "balanced-brackets",
+  "summary": "Harder design. The student first proposes counting brackets; the C case '([)]' shows that counting is not enough and leads to a stack-like design without the tutor naming the data structure first.",
+  "stages": {
+    "P": {
+      "objective": "The student restates what 'balanced' means for three bracket types.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "What does it mean for a text to be balanced, in your own words?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "Every opening bracket has a closing bracket."
+        },
+        {
+          "role": "tutor",
+          "text": "Good start. Does the order matter? Which kinds of brackets count?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "(), [] and {}. And a closing bracket has to close the right kind. Other characters don't matter."
+        },
+        {
+          "role": "tutor",
+          "text": "Good: input is a string, output True or False, three bracket types, other characters ignored. Let's try examples.",
+          "move": "next",
+          "note": "Nesting is not explicit yet; C will make it concrete."
+        }
+      ],
+      "expectedOutcome": "Input: a string. Output: True/False. Brackets (), [], {} must match by type; other characters are ignored."
+    },
+    "C": {
+      "objective": "The student solves cases by hand and discovers that nesting order matters.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Is '{[()]}' balanced? How do you check it by hand?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "Yes. There are 3 opening and 3 closing brackets, one of each type."
+        },
+        {
+          "role": "tutor",
+          "text": "Okay. Use the same method on '([)]'.",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "One ( and one ), one [ and one ]... so balanced? But it looks wrong."
+        },
+        {
+          "role": "tutor",
+          "text": "Trust that feeling. Read '([)]' from left to right: when you reach ')', which bracket is still waiting to be closed most recently?",
+          "move": "hint",
+          "note": "The counting approach is a common misconception. The tutor uses a case to break it instead of explaining."
+        },
+        {
+          "role": "student",
+          "text": "The [ was opened last, so the next closing one should be ]. The ) comes too early, so it's not balanced."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly. Now redo '{[()]}' with that method and describe what you keep in your head.",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "I keep a list of open brackets: {, then {[, then {[(. ) closes (, ] closes [, } closes {. Nothing is left, so balanced."
+        },
+        {
+          "role": "tutor",
+          "text": "Great. What about ')(' and '(('?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "')(' : the ) has nothing to close, so False. '((' : two are still open at the end, so False."
+        },
+        {
+          "role": "tutor",
+          "text": "Very good. You keep the open brackets in order and always close the most recent one. Let's design it.",
+          "move": "next",
+          "note": "Wrong nesting, closing first and unclosed cases are covered."
+        }
+      ],
+      "expectedOutcome": "'{[()]}' -> True, '([)]' -> False, ')(' -> False, '((' -> False. Method: keep the open brackets in order, a closing bracket must match the most recently opened one, nothing may remain open."
+    },
+    "D": {
+      "objective": "The student turns their 'list of open brackets' into an algorithm.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Write your by-hand method as steps for any text.",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "1. Make an empty list open. 2. For each character: if it is an opening bracket, add it to the end. If it is a closing bracket, remove the last item of open. 3. At the end return True if open is empty."
+        },
+        {
+          "role": "tutor",
+          "text": "Trace it on '([)]'. What happens at the ')'?",
+          "move": "hint",
+          "note": "The design forgets to check the type of the removed bracket."
+        },
+        {
+          "role": "student",
+          "text": "It removes [, which is the last one. Then ] removes (. Empty, so True. But it should be False. I forgot to check that they match."
+        },
+        {
+          "role": "tutor",
+          "text": "Right. And what should happen at ')' in ')(' with your steps?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "open is empty, so there is nothing to remove. Then I should return False straight away. So for a closing bracket: if open is empty or the last item is not the matching opening bracket, return False; otherwise remove it."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly. What you built is called a stack: you only add and remove at the end. Your design handles all cases from C now.",
+          "move": "next",
+          "note": "The tutor names the concept only after the student has invented it."
+        }
+      ],
+      "expectedOutcome": "Keep a stack of opening brackets; for a closing bracket, return False if the stack is empty or its top does not match, otherwise pop; at the end return whether the stack is empty."
+    },
+    "I": {
+      "objective": "The student implements the design, including the matching check.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "How will you check that a closing bracket matches the last opening one?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "Maybe a lot of if statements? if ch == ')' and open[-1] == '(' ..."
+        },
+        {
+          "role": "tutor",
+          "text": "That works, but it gets long with three types. Is there a way to look up 'which opening bracket belongs to this closing one'? Think of something that maps one value to another.",
+          "move": "hint",
+          "note": "Explains a language construct (dictionary) at concept level without writing the solution."
+        },
+        {
+          "role": "student",
+          "text": "A dictionary! pairs = {')': '(', ']': '[', '}': '{'}.\n\ndef is_balanced(text):\n    pairs = {')': '(', ']': '[', '}': '{'}\n    open = []\n    for ch in text:\n        if ch in '([{':\n            open.append(ch)\n        elif ch in ')]}':\n            if open[-1] != pairs[ch]:\n                return False\n            open.pop()\n    return len(open) == 0"
+        },
+        {
+          "role": "tutor",
+          "text": "Nice use of the dictionary. Compare the closing-bracket branch with your design: is every condition from step 2 there?",
+          "move": "feedback",
+          "note": "The empty-stack check from D is missing; the tutor refers to the student's own design."
+        },
+        {
+          "role": "student",
+          "text": "I forgot 'if open is empty'. It should be: if len(open) == 0 or open[-1] != pairs[ch]: return False."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly as in your design. Let's test it.",
+          "move": "next",
+          "note": "Code matches the design."
+        }
+      ],
+      "expectedOutcome": "Code using a list as a stack and a dictionary for matching, including the empty-stack check."
+    },
+    "T": {
+      "objective": "The student tests all cases from C plus inputs without brackets.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Which cases will you run, and what do you expect?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "'{[()]}' True, '([)]' False, ')(' False, '((' False."
+        },
+        {
+          "role": "tutor",
+          "text": "Good. Are there texts you have not thought about yet?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "The empty string should be True, and 'abc' too. And something real like 'print(a[0])' should be True."
+        },
+        {
+          "role": "tutor",
+          "text": "Run them all.",
+          "move": "feedback"
+        },
+        {
+          "role": "student",
+          "text": "All seven give what I expected."
+        },
+        {
+          "role": "tutor",
+          "text": "Excellent. You handled nesting, missing and extra brackets, and texts without brackets. Well done.",
+          "move": "next",
+          "note": "All tests pass."
+        }
+      ],
+      "expectedOutcome": "All teacher tests pass, including wrong nesting, closing first, unclosed, empty and bracket-free inputs."
+    }
+  }
+}

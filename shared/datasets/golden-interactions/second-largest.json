@@ -1,0 +1,214 @@
+{
+  "problemId": "second-largest",
+  "summary": "Non-linear interaction. The student misses the 'distinct' requirement in C; the tutor sends them back to P. In T a failing test on [5, 5, 3] sends them back to D.",
+  "stages": {
+    "P": {
+      "objective": "The student restates the problem, including the meaning of 'distinct' and the None result.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "What does second_largest(numbers) have to return, in your own words?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "The second biggest number in the list."
+        },
+        {
+          "role": "tutor",
+          "text": "Good. What should happen when the list does not have a second biggest number?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "It returns None. Like when the list is empty or has one number."
+        },
+        {
+          "role": "tutor",
+          "text": "Right: input is a list of integers that can be empty, output is the second-largest value or None. Let's try some examples.",
+          "move": "next",
+          "note": "The student has not mentioned 'distinct' yet. The tutor accepts P for now; a deliberately chosen case in C will reveal the gap."
+        }
+      ],
+      "expectedOutcome": "Input: a possibly empty list of integers. Output: the second-largest value, or None when it does not exist. ('Distinct' is not yet understood.)"
+    },
+    "C": {
+      "objective": "The student solves concrete cases, including repeated maxima, and discovers the 'distinct' requirement.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Try [3, 8, 5]. What is the answer and how did you find it?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "8 is the biggest, and 5 is the biggest of the rest, so 5."
+        },
+        {
+          "role": "tutor",
+          "text": "Good. Now [5, 5, 3]?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "The biggest is 5 and the second is also 5, so 5."
+        },
+        {
+          "role": "tutor",
+          "text": "Let's go back to the statement for a moment. Reread the first sentence: what kind of value must be returned?",
+          "move": "back",
+          "note": "The error comes from a misread requirement, not from the human steps, so the tutor returns to P instead of correcting the answer."
+        },
+        {
+          "role": "student",
+          "text": "'The second-largest distinct value'. Oh, so 5 doesn't count twice. The answer for [5, 5, 3] is 3."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly. And what would [4, 4, 4] give?",
+          "move": "feedback"
+        },
+        {
+          "role": "student",
+          "text": "There is only one distinct value, so None."
+        },
+        {
+          "role": "tutor",
+          "text": "Well done. One more: [7, 2, 9]. Describe your steps as you go from left to right.",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "I see 7, that's the biggest. Then 2, that's smaller, so maybe second. Then 9 is the new biggest, so 7 becomes second. Answer 7."
+        },
+        {
+          "role": "tutor",
+          "text": "Very good: you noticed that when a new biggest appears, the old biggest becomes the second. Let's design the algorithm.",
+          "move": "next",
+          "note": "Edge cases (repeated maximum, all equal) and the demotion step are covered."
+        }
+      ],
+      "expectedOutcome": "[3, 8, 5] -> 5, [5, 5, 3] -> 3, [4, 4, 4] -> None, [7, 2, 9] -> 7. Human steps: remember the biggest and the second; when a new biggest appears, the old biggest becomes the second."
+    },
+    "D": {
+      "objective": "The student designs an algorithm that tracks two values.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "What did you remember while going from left to right in [7, 2, 9]?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "The biggest and the second biggest."
+        },
+        {
+          "role": "tutor",
+          "text": "Good. Write the steps for what happens with each new number.",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "first = None, second = None. For each n: if first is None or n > first: second = first, first = n. Else if second is None or n > second: second = n. Return second."
+        },
+        {
+          "role": "tutor",
+          "text": "Trace it on [7, 2, 9] and on [4, 4, 4].",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "[7, 2, 9]: first 7, then second 2, then 9 > 7 so second 7, first 9. Returns 7. [4, 4, 4]: first 4, then 4 is not bigger than first, second is None so second = 4... returns 4. Hmm, that should be None."
+        },
+        {
+          "role": "tutor",
+          "text": "Good that you traced it. In which line does the second 4 slip in, and what should be true about a number before it can become second?",
+          "move": "hint",
+          "note": "The student found the failure themselves; the tutor points to the condition without fixing it."
+        },
+        {
+          "role": "student",
+          "text": "The else-if. It should only become second if it is different from first. So: else if n != first and (second is None or n > second)."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly. Trace [4, 4, 4] again quickly to confirm, then we can write the code.",
+          "move": "next",
+          "note": "The design now handles all-equal lists."
+        }
+      ],
+      "expectedOutcome": "first/second start as None; a bigger value demotes first to second; a value different from first that is bigger than second replaces second; return second."
+    },
+    "I": {
+      "objective": "The student implements the design.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Translate your steps into Python, one step at a time.",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "def second_largest(numbers):\n    first = None\n    second = None\n    for n in numbers:\n        if first is None or n > first:\n            first = n\n            second = first\n        elif n != first and (second is None or n > second):\n            second = n\n    return second"
+        },
+        {
+          "role": "tutor",
+          "text": "The structure follows your design. Before testing, compare the order of the two lines inside the first if with step 3 of your design. Do they do the same thing?",
+          "move": "feedback",
+          "note": "Swapped assignments: second ends up equal to first. The tutor asks the student to compare with their own design but lets them discover the effect in T."
+        },
+        {
+          "role": "student",
+          "text": "I think it's the same, it just sets both."
+        },
+        {
+          "role": "tutor",
+          "text": "Okay, let's find out by testing.",
+          "move": "next",
+          "note": "The tutor lets testing reveal the bug, which is more instructive than insisting."
+        }
+      ],
+      "expectedOutcome": "Code that runs; it still contains swapped assignments that testing will reveal."
+    },
+    "T": {
+      "objective": "The student tests the code, interprets a failure and fixes it by returning to the right stage.",
+      "interaction": [
+        {
+          "role": "tutor",
+          "text": "Run your cases from C. What do you get?",
+          "move": "question"
+        },
+        {
+          "role": "student",
+          "text": "[3, 8, 5] gives 8, but it should be 5! And [7, 2, 9] gives 9 instead of 7."
+        },
+        {
+          "role": "tutor",
+          "text": "Useful result. Trace your code on [7, 2, 9]: what are first and second right after the 9 is processed?",
+          "move": "hint",
+          "note": "The student must locate the bug; the tutor suggests tracing."
+        },
+        {
+          "role": "student",
+          "text": "first = 9, then second = first, so second is also 9. I overwrote first before saving it in second. The two lines are in the wrong order."
+        },
+        {
+          "role": "tutor",
+          "text": "Exactly, that is what step 3 of your design said: the old first becomes second. Fix it and rerun all your cases, not only this one.",
+          "move": "feedback"
+        },
+        {
+          "role": "student",
+          "text": "Swapped them. Now [3, 8, 5] -> 5, [7, 2, 9] -> 7, [5, 5, 3] -> 3, [4, 4, 4] -> None, [] -> None, [-10, -3, -7] -> -7. All pass."
+        },
+        {
+          "role": "tutor",
+          "text": "Excellent. You found the bug by tracing and fixed it yourself, and you tested empty, equal and negative cases. Problem solved.",
+          "move": "next",
+          "note": "All tests pass after a student-made fix."
+        }
+      ],
+      "expectedOutcome": "After swapping the two assignments, all teacher tests and edge cases pass."
+    }
+  }
+}
