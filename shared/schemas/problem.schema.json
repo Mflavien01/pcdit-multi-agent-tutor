@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "problem.schema.json",
+  "title": "PCDIT problem",
+  "description": "An algorithmic programming problem shared by the LangGraph and CrewAI tutors.",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "statement",
+    "language",
+    "difficulty",
+    "functionName",
+    "signature",
+    "input",
+    "output",
+    "constraints",
+    "edgeCases",
+    "referenceSolution",
+    "tests"
+  ],
+  "properties": {
+    "id": {
+      "description": "Stable identifier, equal to the file name without .json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "statement": { "type": "string", "minLength": 1 },
+    "language": { "const": "Python" },
+    "difficulty": { "enum": ["easy", "moderate"] },
+    "functionName": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+    "signature": { "type": "string", "pattern": "^def [a-z_][a-z0-9_]*\\(.*\\):$" },
+    "input": { "type": "string", "minLength": 1 },
+    "output": { "type": "string", "minLength": 1 },
+    "constraints": { "type": "array", "items": { "type": "string" } },
+    "edgeCases": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "commonMistakes": { "type": "array", "items": { "type": "string" } },
+    "referenceSolution": {
+      "type": "object",
+      "required": ["explanation", "code"],
+      "properties": {
+        "explanation": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["name", "args", "expected", "edgeCase"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "args": {
+            "description": "Positional arguments: the test calls functionName(*args).",
+            "type": "array"
+          },
+          "expected": { "description": "The expected return value (null means Python None)." },
+          "edgeCase": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

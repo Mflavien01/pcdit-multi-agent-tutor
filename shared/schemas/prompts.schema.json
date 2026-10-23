@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "prompts.schema.json",
+  "title": "Shared PCDIT prompt library",
+  "description": "Framework-independent pedagogical content for each PCDIT stage.",
+  "type": "object",
+  "required": ["version", "commonRules", "verdicts", "steps"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "description": { "type": "string" },
+    "commonRules": { "$ref": "#/$defs/stringList" },
+    "verdicts": {
+      "description": "Decisions the tutor can take after each student answer.",
+      "type": "object",
+      "required": ["next", "hint", "back"],
+      "properties": {
+        "next": { "type": "string" },
+        "hint": { "type": "string" },
+        "back": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "steps": {
+      "type": "object",
+      "required": ["P", "C", "D", "I", "T"],
+      "properties": {
+        "P": { "$ref": "#/$defs/step" },
+        "C": { "$ref": "#/$defs/step" },
+        "D": { "$ref": "#/$defs/step" },
+        "I": { "$ref": "#/$defs/step" },
+        "T": { "$ref": "#/$defs/step" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "stringList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "name",
+        "objective",
+        "tutorReceives",
+        "instructions",
+        "whenToAsk",
+        "whenToHint",
+        "completionCriteria",
+        "whenToGoBack",
+        "forbiddenBehaviors",
+        "responseStyle"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "objective": { "type": "string", "minLength": 1 },
+        "tutorReceives": { "$ref": "#/$defs/stringList" },
+        "instructions": { "$ref": "#/$defs/stringList" },
+        "whenToAsk": { "$ref": "#/$defs/stringList" },
+        "whenToHint": { "$ref": "#/$defs/stringList" },
+        "completionCriteria": { "$ref": "#/$defs/stringList" },
+        "whenToGoBack": { "$ref": "#/$defs/stringList" },
+        "forbiddenBehaviors": { "$ref": "#/$defs/stringList" },
+        "responseStyle": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}
