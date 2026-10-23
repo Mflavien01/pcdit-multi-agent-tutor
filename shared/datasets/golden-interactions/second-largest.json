@@ -1,6 +1,6 @@
 {
   "problemId": "second-largest",
-  "summary": "Non-linear interaction. The student misses the 'distinct' requirement in C; the tutor sends them back to P. In T a failing test on [5, 5, 3] sends them back to D.",
+  "summary": "Non-linear interaction. The student misses the 'distinct' requirement in C; the tutor sends them back to P. In D, tracing [4, 4, 4] exposes a flaw in the design. In T, failing tests reveal two swapped lines, which the student finds by tracing and fixes in the code.",
   "stages": {
     "P": {
       "objective": "The student restates the problem, including the meaning of 'distinct' and the None result.",
