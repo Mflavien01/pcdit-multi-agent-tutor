@@ -1,0 +1,87 @@
+{
+  "id": "is-palindrome",
+  "title": "Palindrome check",
+  "statement": "Write a function is_palindrome(text) that returns True if text reads the same forwards and backwards, ignoring upper/lower case and spaces, and False otherwise.",
+  "language": "Python",
+  "difficulty": "easy",
+  "functionName": "is_palindrome",
+  "signature": "def is_palindrome(text):",
+  "input": "text: a string, possibly empty, containing letters and spaces.",
+  "output": "True or False.",
+  "constraints": [
+    "Do not use slicing with a negative step (text[::-1]) or reversed().",
+    "Upper and lower case letters are considered equal; spaces are ignored."
+  ],
+  "edgeCases": [
+    "The empty string (a palindrome).",
+    "A single character.",
+    "Mixed case, e.g. 'Racecar'.",
+    "Spaces in the middle, e.g. 'never odd or even'."
+  ],
+  "commonMistakes": [
+    "Comparing without normalising case or removing spaces.",
+    "Comparing every pair twice or going out of range with the indices."
+  ],
+  "referenceSolution": {
+    "explanation": "First build a cleaned version of the text without spaces and in lower case. Then compare the first character with the last, the second with the second-to-last, and so on, moving two indices towards the middle. Stop at the first mismatch.",
+    "code": "def is_palindrome(text):\n    cleaned = \"\"\n    for ch in text:\n        if ch != \" \":\n            cleaned = cleaned + ch.lower()\n    left = 0\n    right = len(cleaned) - 1\n    while left < right:\n        if cleaned[left] != cleaned[right]:\n            return False\n        left = left + 1\n        right = right - 1\n    return True\n"
+  },
+  "tests": [
+    {
+      "name": "simple palindrome",
+      "args": [
+        "level"
+      ],
+      "expected": true,
+      "edgeCase": false
+    },
+    {
+      "name": "not a palindrome",
+      "args": [
+        "python"
+      ],
+      "expected": false,
+      "edgeCase": false
+    },
+    {
+      "name": "mixed case",
+      "args": [
+        "Racecar"
+      ],
+      "expected": true,
+      "edgeCase": true
+    },
+    {
+      "name": "spaces ignored",
+      "args": [
+        "never odd or even"
+      ],
+      "expected": true,
+      "edgeCase": true
+    },
+    {
+      "name": "empty string",
+      "args": [
+        ""
+      ],
+      "expected": true,
+      "edgeCase": true
+    },
+    {
+      "name": "single character",
+      "args": [
+        "a"
+      ],
+      "expected": true,
+      "edgeCase": true
+    },
+    {
+      "name": "almost a palindrome",
+      "args": [
+        "abca"
+      ],
+      "expected": false,
+      "edgeCase": false
+    }
+  ]
+}

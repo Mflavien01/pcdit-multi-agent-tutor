@@ -1,0 +1,124 @@
+{
+  "id": "binary-search",
+  "title": "Search in a sorted list",
+  "statement": "Write a function binary_search(numbers, target) that returns the index of target in the sorted list numbers, or -1 if target is not present. The search must halve the remaining range at every step (binary search), not check every element.",
+  "language": "Python",
+  "difficulty": "moderate",
+  "functionName": "binary_search",
+  "signature": "def binary_search(numbers, target):",
+  "input": "numbers: a list of distinct integers sorted in increasing order, possibly empty. target: an integer.",
+  "output": "The index of target, or -1.",
+  "constraints": [
+    "Do not use list.index(), the in operator on the whole list, or the bisect module.",
+    "The algorithm must take about log2(n) steps, not n steps."
+  ],
+  "edgeCases": [
+    "An empty list (-1).",
+    "The target is the first or the last element.",
+    "The target is smaller than every element or larger than every element.",
+    "A list with a single element."
+  ],
+  "commonMistakes": [
+    "An infinite loop because low or high is set to mid instead of mid + 1 / mid - 1.",
+    "Using 'low < high' instead of 'low <= high' and missing the last candidate."
+  ],
+  "referenceSolution": {
+    "explanation": "Keep a range [low, high] that could still contain the target. Look at the middle element: if it is the target, return its index; if it is too small, the target can only be to the right, so move low past the middle; otherwise move high before the middle. Stop when the range is empty.",
+    "code": "def binary_search(numbers, target):\n    low = 0\n    high = len(numbers) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if numbers[mid] == target:\n            return mid\n        elif numbers[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n"
+  },
+  "tests": [
+    {
+      "name": "found in the middle",
+      "args": [
+        [
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        5
+      ],
+      "expected": 2,
+      "edgeCase": false
+    },
+    {
+      "name": "found at the start",
+      "args": [
+        [
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        1
+      ],
+      "expected": 0,
+      "edgeCase": true
+    },
+    {
+      "name": "found at the end",
+      "args": [
+        [
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        9
+      ],
+      "expected": 4,
+      "edgeCase": true
+    },
+    {
+      "name": "absent, between values",
+      "args": [
+        [
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        4
+      ],
+      "expected": -1,
+      "edgeCase": false
+    },
+    {
+      "name": "absent, too large",
+      "args": [
+        [
+          1,
+          3,
+          5
+        ],
+        10
+      ],
+      "expected": -1,
+      "edgeCase": true
+    },
+    {
+      "name": "empty list",
+      "args": [
+        [],
+        3
+      ],
+      "expected": -1,
+      "edgeCase": true
+    },
+    {
+      "name": "single element found",
+      "args": [
+        [
+          8
+        ],
+        8
+      ],
+      "expected": 0,
+      "edgeCase": true
+    }
+  ]
+}

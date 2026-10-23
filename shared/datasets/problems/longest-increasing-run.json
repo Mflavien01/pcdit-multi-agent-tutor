@@ -1,0 +1,105 @@
+{
+  "id": "longest-increasing-run",
+  "title": "Longest increasing run",
+  "statement": "Write a function longest_increasing_run(numbers) that returns the length of the longest run of consecutive elements in which each element is strictly greater than the previous one.",
+  "language": "Python",
+  "difficulty": "moderate",
+  "functionName": "longest_increasing_run",
+  "signature": "def longest_increasing_run(numbers):",
+  "input": "numbers: a list of integers, possibly empty.",
+  "output": "A non-negative integer: the length of the longest strictly increasing run (0 for an empty list).",
+  "constraints": [
+    "The elements of a run must be next to each other in the list.",
+    "Equal neighbours break a run (strictly increasing)."
+  ],
+  "edgeCases": [
+    "An empty list (0).",
+    "A single element (1).",
+    "A strictly decreasing list (1).",
+    "Equal neighbours, e.g. [1, 2, 2, 3].",
+    "The longest run is at the very end of the list."
+  ],
+  "commonMistakes": [
+    "Only updating the best length when a run ends, so a run at the end is missed.",
+    "Treating equal neighbours as increasing.",
+    "Counting increases (n - 1) instead of elements (n)."
+  ],
+  "referenceSolution": {
+    "explanation": "Walk through the list while tracking the length of the current run and the best length seen so far. If an element is bigger than the previous one, the current run grows; otherwise a new run of length 1 starts. Update the best length after every element so a run at the end is counted.",
+    "code": "def longest_increasing_run(numbers):\n    if len(numbers) == 0:\n        return 0\n    best = 1\n    current = 1\n    for i in range(1, len(numbers)):\n        if numbers[i] > numbers[i - 1]:\n            current = current + 1\n        else:\n            current = 1\n        if current > best:\n            best = current\n    return best\n"
+  },
+  "tests": [
+    {
+      "name": "run in the middle",
+      "args": [
+        [
+          5,
+          1,
+          2,
+          3,
+          0
+        ]
+      ],
+      "expected": 3,
+      "edgeCase": false
+    },
+    {
+      "name": "run at the end",
+      "args": [
+        [
+          3,
+          2,
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": 4,
+      "edgeCase": true
+    },
+    {
+      "name": "equal neighbours break the run",
+      "args": [
+        [
+          1,
+          2,
+          2,
+          3
+        ]
+      ],
+      "expected": 2,
+      "edgeCase": true
+    },
+    {
+      "name": "decreasing list",
+      "args": [
+        [
+          9,
+          7,
+          5
+        ]
+      ],
+      "expected": 1,
+      "edgeCase": true
+    },
+    {
+      "name": "single element",
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": 1,
+      "edgeCase": true
+    },
+    {
+      "name": "empty list",
+      "args": [
+        []
+      ],
+      "expected": 0,
+      "edgeCase": true
+    }
+  ]
+}

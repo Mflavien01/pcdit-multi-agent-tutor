@@ -1,13 +1,103 @@
 {
   "id": "largest-number",
   "title": "Largest number in a list",
-  "statement": "",
+  "statement": "Write a function largest(numbers) that returns the largest number in a non-empty list of integers.",
   "language": "Python",
-  "difficulty": "",
-  "constraints": [],
+  "difficulty": "easy",
+  "functionName": "largest",
+  "signature": "def largest(numbers):",
+  "input": "numbers: a non-empty list of integers.",
+  "output": "The largest integer in the list.",
+  "constraints": [
+    "The list contains at least one element.",
+    "Do not use the built-in max() or sorted() functions."
+  ],
+  "edgeCases": [
+    "A list with a single element.",
+    "A list containing only negative numbers (the answer is not 0).",
+    "The largest value appears more than once.",
+    "The largest value is the first or the last element."
+  ],
+  "commonMistakes": [
+    "Initialising the running maximum to 0, which fails for all-negative lists.",
+    "Returning the index of the largest value instead of the value."
+  ],
   "referenceSolution": {
-    "explanation": "",
-    "code": ""
+    "explanation": "Keep the first element as the current largest, then walk through the remaining elements and replace the current largest whenever a bigger element is found.",
+    "code": "def largest(numbers):\n    current = numbers[0]\n    for n in numbers[1:]:\n        if n > current:\n            current = n\n    return current\n"
   },
-  "tests": []
+  "tests": [
+    {
+      "name": "largest in the middle",
+      "args": [
+        [
+          3,
+          7,
+          2
+        ]
+      ],
+      "expected": 7,
+      "edgeCase": false
+    },
+    {
+      "name": "largest at the end",
+      "args": [
+        [
+          1,
+          2,
+          3,
+          9
+        ]
+      ],
+      "expected": 9,
+      "edgeCase": false
+    },
+    {
+      "name": "largest at the start",
+      "args": [
+        [
+          10,
+          4,
+          6
+        ]
+      ],
+      "expected": 10,
+      "edgeCase": false
+    },
+    {
+      "name": "all negative",
+      "args": [
+        [
+          -5,
+          -1,
+          -9
+        ]
+      ],
+      "expected": -1,
+      "edgeCase": true
+    },
+    {
+      "name": "single element",
+      "args": [
+        [
+          4
+        ]
+      ],
+      "expected": 4,
+      "edgeCase": true
+    },
+    {
+      "name": "repeated maximum",
+      "args": [
+        [
+          2,
+          8,
+          8,
+          1
+        ]
+      ],
+      "expected": 8,
+      "edgeCase": true
+    }
+  ]
 }

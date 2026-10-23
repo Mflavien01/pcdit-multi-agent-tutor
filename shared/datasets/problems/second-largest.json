@@ -1,0 +1,111 @@
+{
+  "id": "second-largest",
+  "title": "Second-largest value",
+  "statement": "Write a function second_largest(numbers) that returns the second-largest distinct value in a list of integers. If there is no such value (fewer than two distinct values), return None.",
+  "language": "Python",
+  "difficulty": "moderate",
+  "functionName": "second_largest",
+  "signature": "def second_largest(numbers):",
+  "input": "numbers: a list of integers, possibly empty.",
+  "output": "The second-largest distinct integer, or None.",
+  "constraints": [
+    "Do not use sorted(), list.sort(), max() or set().",
+    "'Distinct' means a repeated maximum does not count as the second-largest value."
+  ],
+  "edgeCases": [
+    "The largest value appears twice, e.g. [5, 5, 3] gives 3, not 5.",
+    "All values are equal (None).",
+    "An empty list or a single element (None).",
+    "Negative numbers.",
+    "The second-largest value appears before the largest."
+  ],
+  "commonMistakes": [
+    "Returning the repeated maximum as the second-largest value.",
+    "Forgetting to demote the old largest to second-largest when a new largest is found.",
+    "Initialising both trackers to 0, which fails for negative numbers."
+  ],
+  "referenceSolution": {
+    "explanation": "Track two values while walking through the list: the largest so far and the second-largest so far (both start as None). When a value is bigger than the largest, the old largest becomes the second-largest. When a value is smaller than the largest but bigger than the second-largest, it becomes the new second-largest. Values equal to the largest are skipped.",
+    "code": "def second_largest(numbers):\n    first = None\n    second = None\n    for n in numbers:\n        if first is None or n > first:\n            second = first\n            first = n\n        elif n != first and (second is None or n > second):\n            second = n\n    return second\n"
+  },
+  "tests": [
+    {
+      "name": "basic case",
+      "args": [
+        [
+          3,
+          8,
+          5
+        ]
+      ],
+      "expected": 5,
+      "edgeCase": false
+    },
+    {
+      "name": "second before largest",
+      "args": [
+        [
+          7,
+          2,
+          9
+        ]
+      ],
+      "expected": 7,
+      "edgeCase": false
+    },
+    {
+      "name": "repeated maximum",
+      "args": [
+        [
+          5,
+          5,
+          3
+        ]
+      ],
+      "expected": 3,
+      "edgeCase": true
+    },
+    {
+      "name": "all equal",
+      "args": [
+        [
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": null,
+      "edgeCase": true
+    },
+    {
+      "name": "single element",
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": null,
+      "edgeCase": true
+    },
+    {
+      "name": "empty list",
+      "args": [
+        []
+      ],
+      "expected": null,
+      "edgeCase": true
+    },
+    {
+      "name": "negative numbers",
+      "args": [
+        [
+          -10,
+          -3,
+          -7
+        ]
+      ],
+      "expected": -7,
+      "edgeCase": true
+    }
+  ]
+}
