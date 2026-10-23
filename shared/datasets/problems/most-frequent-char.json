@@ -1,0 +1,80 @@
+{
+  "id": "most-frequent-char",
+  "title": "Most frequent character",
+  "statement": "Write a function most_frequent_char(text) that returns the character that appears most often in text, ignoring spaces. If several characters are tied, return the one that appears first in text. If text contains no characters other than spaces, return None.",
+  "language": "Python",
+  "difficulty": "moderate",
+  "functionName": "most_frequent_char",
+  "signature": "def most_frequent_char(text):",
+  "input": "text: a string, possibly empty.",
+  "output": "A single character, or None.",
+  "constraints": [
+    "Do not use collections.Counter or str.count().",
+    "Upper and lower case letters are different characters.",
+    "Spaces are ignored."
+  ],
+  "edgeCases": [
+    "A tie between characters (the earliest one wins).",
+    "The empty string or a string of only spaces (None).",
+    "A single character.",
+    "Upper and lower case versions of the same letter."
+  ],
+  "commonMistakes": [
+    "Breaking ties by alphabetical order or by the last character seen.",
+    "Counting spaces."
+  ],
+  "referenceSolution": {
+    "explanation": "First count every non-space character in a dictionary. Then walk through the text again in order and keep the character with the strictly highest count; walking in order makes the earliest character win a tie.",
+    "code": "def most_frequent_char(text):\n    counts = {}\n    for ch in text:\n        if ch != \" \":\n            counts[ch] = counts.get(ch, 0) + 1\n    best = None\n    for ch in text:\n        if ch != \" \" and (best is None or counts[ch] > counts[best]):\n            best = ch\n    return best\n"
+  },
+  "tests": [
+    {
+      "name": "clear winner",
+      "args": [
+        "banana"
+      ],
+      "expected": "a",
+      "edgeCase": false
+    },
+    {
+      "name": "tie goes to first",
+      "args": [
+        "abab"
+      ],
+      "expected": "a",
+      "edgeCase": true
+    },
+    {
+      "name": "spaces ignored",
+      "args": [
+        "a b b"
+      ],
+      "expected": "b",
+      "edgeCase": true
+    },
+    {
+      "name": "case-sensitive",
+      "args": [
+        "AaA"
+      ],
+      "expected": "A",
+      "edgeCase": true
+    },
+    {
+      "name": "empty string",
+      "args": [
+        ""
+      ],
+      "expected": null,
+      "edgeCase": true
+    },
+    {
+      "name": "only spaces",
+      "args": [
+        "   "
+      ],
+      "expected": null,
+      "edgeCase": true
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "golden-interaction.schema.json",
+  "title": "Golden PCDIT interaction",
+  "description": "A reference tutor-student dialogue covering every PCDIT stage for one problem.",
+  "type": "object",
+  "required": ["problemId", "stages"],
+  "properties": {
+    "problemId": {
+      "description": "Must match the id of a file in shared/datasets/problems/.",
+      "type": "string"
+    },
+    "summary": { "type": "string" },
+    "stages": {
+      "type": "object",
+      "required": ["P", "C", "D", "I", "T"],
+      "properties": {
+        "P": { "$ref": "#/$defs/stage" },
+        "C": { "$ref": "#/$defs/stage" },
+        "D": { "$ref": "#/$defs/stage" },
+        "I": { "$ref": "#/$defs/stage" },
+        "T": { "$ref": "#/$defs/stage" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "required": ["objective", "interaction", "expectedOutcome"],
+      "properties": {
+        "objective": { "type": "string", "minLength": 1 },
+        "interaction": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/turn" }
+        },
+        "expectedOutcome": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "turn": {
+      "type": "object",
+      "required": ["role", "text"],
+      "properties": {
+        "role": { "enum": ["tutor", "student"] },
+        "text": { "type": "string", "minLength": 1 },
+        "move": {
+          "description": "Tutor turns only. question: asks one focused question; hint: gives a partial clue after a wrong or stuck answer; feedback: confirms or corrects; next: the stage is complete; back: return to an earlier stage.",
+          "enum": ["question", "hint", "feedback", "next", "back"]
+        },
+        "note": {
+          "description": "Why the tutor acts this way. For evaluation only, never shown to the student.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "role": { "const": "tutor" } } },
+      "then": { "required": ["move"] },
+      "else": { "not": { "required": ["move"] } }
+    }
+  }
+}

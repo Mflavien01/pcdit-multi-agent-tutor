@@ -1,0 +1,105 @@
+{
+  "id": "remove-duplicates",
+  "title": "Remove duplicates",
+  "statement": "Write a function remove_duplicates(items) that returns a new list containing each element of items only once, in the order of its first appearance.",
+  "language": "Python",
+  "difficulty": "easy",
+  "functionName": "remove_duplicates",
+  "signature": "def remove_duplicates(items):",
+  "input": "items: a list of integers or strings, possibly empty.",
+  "output": "A new list without duplicates, preserving first-appearance order.",
+  "constraints": [
+    "Do not use set() or dict.fromkeys(); the order must be preserved.",
+    "Do not modify the input list."
+  ],
+  "edgeCases": [
+    "An empty list.",
+    "A list without duplicates (unchanged).",
+    "A list where every element is the same.",
+    "Duplicates that are not next to each other."
+  ],
+  "commonMistakes": [
+    "Only removing duplicates that are adjacent.",
+    "Removing elements from the list while looping over it."
+  ],
+  "referenceSolution": {
+    "explanation": "Build a result list. For each element, add it to the result only if it is not already in the result.",
+    "code": "def remove_duplicates(items):\n    result = []\n    for item in items:\n        if item not in result:\n            result.append(item)\n    return result\n"
+  },
+  "tests": [
+    {
+      "name": "adjacent duplicates",
+      "args": [
+        [
+          1,
+          1,
+          2,
+          3,
+          3
+        ]
+      ],
+      "expected": [
+        1,
+        2,
+        3
+      ],
+      "edgeCase": false
+    },
+    {
+      "name": "non-adjacent duplicates",
+      "args": [
+        [
+          3,
+          1,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        3,
+        1,
+        2
+      ],
+      "edgeCase": true
+    },
+    {
+      "name": "no duplicates",
+      "args": [
+        [
+          5,
+          6,
+          7
+        ]
+      ],
+      "expected": [
+        5,
+        6,
+        7
+      ],
+      "edgeCase": false
+    },
+    {
+      "name": "all identical",
+      "args": [
+        [
+          "x",
+          "x",
+          "x"
+        ]
+      ],
+      "expected": [
+        "x"
+      ],
+      "edgeCase": true
+    },
+    {
+      "name": "empty list",
+      "args": [
+        []
+      ],
+      "expected": [],
+      "edgeCase": true
+    }
+  ]
+}

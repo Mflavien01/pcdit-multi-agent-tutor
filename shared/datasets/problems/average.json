@@ -1,0 +1,85 @@
+{
+  "id": "average",
+  "title": "Average of a list",
+  "statement": "Write a function average(numbers) that returns the average (arithmetic mean) of a list of numbers. If the list is empty, return None.",
+  "language": "Python",
+  "difficulty": "easy",
+  "functionName": "average",
+  "signature": "def average(numbers):",
+  "input": "numbers: a list of integers or floats, possibly empty.",
+  "output": "The average as a float, or None for an empty list.",
+  "constraints": [
+    "Do not use sum(), statistics.mean() or similar helpers.",
+    "An empty list must not crash the function."
+  ],
+  "edgeCases": [
+    "An empty list (division by zero).",
+    "A list with a single element.",
+    "An average that is not a whole number.",
+    "Negative numbers that cancel out positive ones."
+  ],
+  "commonMistakes": [
+    "Dividing by zero for an empty list.",
+    "Dividing inside the loop instead of after it."
+  ],
+  "referenceSolution": {
+    "explanation": "Add every element to a running total while counting them, then divide the total by the count once at the end. Handle the empty list before dividing.",
+    "code": "def average(numbers):\n    if len(numbers) == 0:\n        return None\n    total = 0\n    for n in numbers:\n        total = total + n\n    return total / len(numbers)\n"
+  },
+  "tests": [
+    {
+      "name": "whole-number average",
+      "args": [
+        [
+          2,
+          4,
+          6
+        ]
+      ],
+      "expected": 4.0,
+      "edgeCase": false
+    },
+    {
+      "name": "fractional average",
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": 1.5,
+      "edgeCase": false
+    },
+    {
+      "name": "single element",
+      "args": [
+        [
+          7
+        ]
+      ],
+      "expected": 7.0,
+      "edgeCase": true
+    },
+    {
+      "name": "empty list",
+      "args": [
+        []
+      ],
+      "expected": null,
+      "edgeCase": true
+    },
+    {
+      "name": "negatives cancel out",
+      "args": [
+        [
+          -3,
+          3,
+          -1,
+          1
+        ]
+      ],
+      "expected": 0.0,
+      "edgeCase": true
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "balanced-brackets",
+  "title": "Balanced brackets",
+  "statement": "Write a function is_balanced(text) that returns True if every bracket in text is properly matched and nested, and False otherwise. The brackets are (), [] and {}. All other characters are ignored.",
+  "language": "Python",
+  "difficulty": "moderate",
+  "functionName": "is_balanced",
+  "signature": "def is_balanced(text):",
+  "input": "text: a string, possibly empty, that may contain brackets and other characters.",
+  "output": "True if all brackets are balanced and correctly nested, otherwise False.",
+  "constraints": [
+    "Three bracket types must be supported: (), [] and {}.",
+    "Characters other than brackets are ignored."
+  ],
+  "edgeCases": [
+    "The empty string (balanced).",
+    "Correct counts but wrong nesting, e.g. '([)]'.",
+    "A closing bracket before any opening bracket, e.g. ')('.",
+    "Unclosed brackets at the end, e.g. '(('.",
+    "Text without any brackets."
+  ],
+  "commonMistakes": [
+    "Only counting opening and closing brackets, which accepts '([)]'.",
+    "Forgetting to check that nothing is left open at the end.",
+    "Popping from an empty stack when a closing bracket comes first."
+  ],
+  "referenceSolution": {
+    "explanation": "Use a list as a stack. Push every opening bracket. For every closing bracket, the stack must be non-empty and its top must be the matching opening bracket; pop it. At the end the stack must be empty.",
+    "code": "def is_balanced(text):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in text:\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in \")]}\":\n            if len(stack) == 0 or stack[-1] != pairs[ch]:\n                return False\n            stack.pop()\n    return len(stack) == 0\n"
+  },
+  "tests": [
+    {
+      "name": "simple pair",
+      "args": [
+        "()"
+      ],
+      "expected": true,
+      "edgeCase": false
+    },
+    {
+      "name": "nested mixed",
+      "args": [
+        "{[()]}"
+      ],
+      "expected": true,
+      "edgeCase": false
+    },
+    {
+      "name": "with other characters",
+      "args": [
+        "print(a[0])"
+      ],
+      "expected": true,
+      "edgeCase": false
+    },
+    {
+      "name": "wrong nesting",
+      "args": [
+        "([)]"
+      ],
+      "expected": false,
+      "edgeCase": true
+    },
+    {
+      "name": "closing first",
+      "args": [
+        ")("
+      ],
+      "expected": false,
+      "edgeCase": true
+    },
+    {
+      "name": "unclosed",
+      "args": [
+        "(("
+      ],
+      "expected": false,
+      "edgeCase": true
+    },
+    {
+      "name": "empty string",
+      "args": [
+        ""
+      ],
+      "expected": true,
+      "edgeCase": true
+    },
+    {
+      "name": "no brackets",
+      "args": [
+        "abc"
+      ],
+      "expected": true,
+      "edgeCase": true
+    }
+  ]
+}

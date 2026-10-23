@@ -1,0 +1,92 @@
+{
+  "id": "count-occurrences",
+  "title": "Count occurrences",
+  "statement": "Write a function count_occurrences(items, target) that returns how many times target appears in the list items.",
+  "language": "Python",
+  "difficulty": "easy",
+  "functionName": "count_occurrences",
+  "signature": "def count_occurrences(items, target):",
+  "input": "items: a list of integers or strings, possibly empty. target: a value of the same type.",
+  "output": "A non-negative integer: the number of elements equal to target.",
+  "constraints": [
+    "Do not use list.count()."
+  ],
+  "edgeCases": [
+    "An empty list (answer 0).",
+    "The target does not appear.",
+    "Every element is the target."
+  ],
+  "commonMistakes": [
+    "Returning True/False (found or not) instead of a count.",
+    "Resetting the counter inside the loop."
+  ],
+  "referenceSolution": {
+    "explanation": "Start a counter at 0 and add 1 for each element that equals the target.",
+    "code": "def count_occurrences(items, target):\n    count = 0\n    for item in items:\n        if item == target:\n            count = count + 1\n    return count\n"
+  },
+  "tests": [
+    {
+      "name": "several occurrences",
+      "args": [
+        [
+          1,
+          2,
+          1,
+          3,
+          1
+        ],
+        1
+      ],
+      "expected": 3,
+      "edgeCase": false
+    },
+    {
+      "name": "strings",
+      "args": [
+        [
+          "a",
+          "b",
+          "a"
+        ],
+        "a"
+      ],
+      "expected": 2,
+      "edgeCase": false
+    },
+    {
+      "name": "target absent",
+      "args": [
+        [
+          4,
+          5,
+          6
+        ],
+        9
+      ],
+      "expected": 0,
+      "edgeCase": true
+    },
+    {
+      "name": "empty list",
+      "args": [
+        [],
+        1
+      ],
+      "expected": 0,
+      "edgeCase": true
+    },
+    {
+      "name": "all elements match",
+      "args": [
+        [
+          7,
+          7,
+          7
+        ],
+        7
+      ],
+      "expected": 3,
+      "edgeCase": true
+    }
+  ]
+}
