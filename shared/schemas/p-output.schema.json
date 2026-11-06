@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "p-output.schema.json",
+  "title": "PCDIT P stage output",
+  "description": "Information the student must provide before leaving P (Oka, 23 Oct 2026).",
+  "type": "object",
+  "required": ["input", "output", "problem"],
+  "properties": {
+    "input":  { "$ref": "#/$defs/field" },
+    "output": { "$ref": "#/$defs/field" },
+    "problem": { "type": "string", "pattern": "\\S" },
+    "constraints": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": ["answer", "type"],
+      "properties": {
+        "answer": { "type": "string", "pattern": "\\S" },
+        "type":   { "type": "string", "pattern": "\\S" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -4,8 +4,9 @@ Checks every problem, golden interaction and the prompt library against its
 JSON Schema, then runs each problem's reference solution on its tests.
 
 Usage (from the repository root):
-    pip install jsonschema
-    python shared/schemas/validate.py
+    python3 -m venv .venv
+    .venv/bin/python -m pip install jsonschema
+    .venv/bin/python -m shared.schemas.validate
 """
 import json
 import os
@@ -83,6 +84,12 @@ for name in golden_files:
     check_schema(golden_schema, data, label)
     if data.get("problemId") not in problem_ids:
         errors.append(f"{label}: problemId '{data.get('problemId')}' has no problem file")
+
+p_schema = schema("p-output.schema.json")
+examples_dir = os.path.join(shared_dir, "schemas", "examples")
+check_schema(p_schema, load(os.path.join(examples_dir, "p-valid.json")), "examples/p-valid.json")
+if not list(p_schema.iter_errors(load(os.path.join(examples_dir, "p-invalid.json")))):
+    errors.append("examples/p-invalid.json: should be rejected but passed")
 
 check_schema(schema("prompts.schema.json"), load(prompts_file), "prompts/pcdit-prompts.json")
 
