@@ -1,0 +1,4 @@
+{
+  "example": { "input": "[3, 7, 2]", "expectedOutput": "7" },
+  "steps": []
+}
