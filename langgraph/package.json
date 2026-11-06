@@ -14,6 +14,7 @@
   "dependencies": {
     "@google/genai": "^2.28.0",
     "@langchain/langgraph": "^1.4.21",
+    "ajv": "^8.20.0",
     "dotenv": "^18.0.6",
     "zod": "^4.6.5"
   }
