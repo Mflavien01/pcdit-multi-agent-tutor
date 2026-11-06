@@ -7,6 +7,8 @@ import { stdin as input, stdout as output } from "node:process";
 
 import { graph } from "./graph.js";
 
+import { readFileSync } from "node:fs";
+
 const rl = readline.createInterface({
   input,
   output,
@@ -17,9 +19,20 @@ function ask(question) {
 }
 
 async function main() {
-  const problem = await ask("What is the problem? "); // wait the user input with promise
-
-  const testCase = await ask("What is the test case? ");
+  const problemId = process.argv[2] ?? "largest-number";
+  const problemFile = JSON.parse(
+    readFileSync(
+      new URL(
+        `../../shared/datasets/problems/${problemId}.json`,
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const first = problemFile.tests[0];
+  const testCase = `${problemFile.functionName}(${first.args.map((a) => JSON.stringify(a)).join(", ")}) -> ${JSON.stringify(first.expected)}`;
+  console.log(`Problem: ${problemFile.statement}`);
+  
 
   //add thread_id to the config
   const config = {
@@ -30,42 +43,24 @@ async function main() {
 
   // launch langraph
   let result = await graph.invoke(
-    {
-      problem,
-      testCase,
-    },
+    { problemId, problem: problemFile.statement, testCase },
     config,
   );
 
   while (result.__interrupt__?.length) {
-    //check if the graph is interrupted
-    const reviewRequest = result.__interrupt__[0].value; //get informations give by interrupt()
+    const request = result.__interrupt__[0].value; // the object passed to interrupt(...)
+    let answer;
 
-    console.log("\n--- HUMAN REVIEW ---");
-    console.log(reviewRequest);
-
-    let decision = "";
-
-    while (!["approve", "revise"].includes(decision)) {
-      //deny any input that is not approve or revise
-      decision = (await ask("Decision (approve/revise): "))
-        .trim()
-        .toLowerCase();
+    if (request.type === "student-turn") {
+      console.log(`\nTUTOR: ${request.message}`);
+      answer = await ask("STUDENT: ");
+    } else if (request.type === "confirm") {
+      console.log("\nTUTOR: Here is what I understood:");
+      console.log(JSON.stringify(request.summary, null, 2));
+      answer = await ask("Is this right? (yes, or say what is wrong): ");
     }
 
-    const feedback =
-      decision === "revise" ? await ask("Feedback for revision: ") : ""; //if it is a revision, ask for feedback
-
-    result = await graph.invoke(
-      new Command({
-        //transmit the decision and feedback to the graph
-        resume: {
-          decision,
-          feedback,
-        },
-      }),
-      config,
-    );
+    result = await graph.invoke(new Command({ resume: answer }), config);
   }
 
   console.log("\n--- FINAL STATE ---");
@@ -88,4 +83,7 @@ async function main() {
   rl.close();
 }
 
-main();
+main().catch((error) => {
+  if (error.code === "ABORT_ERR") process.exit(0);
+  throw error;
+});

@@ -1,28 +1,45 @@
-export function problemPrompt(state) {
-  const previousFeedback = state.problemGuardrailFeedback
-    ? `Previous attempt was rejected: ${state.problemGuardrailFeedback}
-Try again and follow this feedback.`
+import { readFileSync } from "node:fs";
+
+const lib = JSON.parse(
+  readFileSync(
+    new URL("../../shared/prompts/pcdit-prompts.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+export function pTutorPrompt(state) {
+  const step = lib.steps.P;
+  const dialogue = (state.history ?? [])
+    .map((t) => `${t.role.toUpperCase()}: ${t.text}`)
+    .join("\n");
+  const retry = state.problemGuardrailFeedback
+    ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
     : "";
-  return `
-You are performing the P step of the PCDIT framework.
 
-Your goal is to understand exactly what the programming problem asks.
+  return `${lib.commonRules.join("\n")}
 
-Problem:
-${state.problem}
+Stage: ${step.name}. Objective: ${step.objective}
+Instructions:
+- ${step.instructions.join("\n- ")}
+Forbidden:
+- ${step.forbiddenBehaviors.join("\n- ")}
 
-Identify:
-- INPUT
-- OUTPUT
-- TYPES
-- CONSTRAINTS
-- GOAL
+The student may leave P only when they have given: the input, its type, the expected output, its type, and a short summary of the problem in their own words. Approximate answers are fine; missing ones are not.
 
-Do not design the algorithm.
-Do not write code.
+Problem statement: ${state.problem}
 
-${previousFeedback}
-`;
+Conversation so far:
+${dialogue || "(none yet: start the stage with your first question)"}
+${retry}
+Reply with JSON only, no text around it:
+{"verdict": "hint" | "next",
+ "message": "your next message to the student",
+ "p": {"input": {"answer": "", "type": ""}, "output": {"answer": "", "type": ""}, "problem": "", "constraints": []}}
+Rules for "p":
+- Fill it only with what the student actually said. Leave "" for anything they have not said yet.
+- Always return the full "p", updated with the student's latest words. When the student corrects or adds something, change the matching field.
+- "constraints" lists conditions the student mentions about the input or the output (for example "never empty", "can contain negative numbers").
+When the student corrects your summary, do not ask a new question: update "p" and, if nothing is missing, answer with verdict "next" so they can confirm again.`;
 }
 
 export function casesPrompt(state) {
@@ -30,7 +47,7 @@ export function casesPrompt(state) {
 You are performing the C step of the PCDIT framework.
 
 Problem definition:
-${state.problemDefinition}
+${JSON.stringify(state.pData, null, 2)}
 
 Concrete test case:
 ${state.testCase}
@@ -49,7 +66,7 @@ export function designPrompt(state) {
 You are performing the D step of the PCDIT framework.
 
 Problem definition:
-${state.problemDefinition}
+${JSON.stringify(state.pData, null, 2)}
 
 Concrete case reasoning:
 ${state.cases}
@@ -69,7 +86,7 @@ export function implementationPrompt(state) {
 You are performing the I step of the PCDIT framework.
 
 Problem definition:
-${state.problemDefinition}
+${JSON.stringify(state.pData, null, 2)}
 
 Algorithm design:
 ${state.design}
@@ -90,7 +107,7 @@ export function testingPrompt(state) {
 You are performing the T step of the PCDIT framework.
 
 Problem definition:
-${state.problemDefinition}
+${JSON.stringify(state.pData, null, 2)}
 
 JavaScript implementation:
 ${state.implementation}

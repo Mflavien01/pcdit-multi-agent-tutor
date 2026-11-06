@@ -1,6 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
 import "dotenv/config";
 import { readFileSync } from "node:fs";
+import net from "node:net";
+
+// Node's default per-address connect timeout (250 ms) is too short on slow
+// networks: every attempt gets aborted and fetch fails with ETIMEDOUT.
+net.setDefaultAutoSelectFamilyAttemptTimeout(2000);
 
 const policyUrl = new URL(
   "../../shared/config/llm-policy.json",
@@ -71,8 +76,10 @@ async function callGemini(prompt) {
       llmMetrics.failedCalls += 1;
       llmMetrics.timeInLLMCallsMs += performance.now() - startedAt;
 
+      console.error(
+        `Gemini call failed with key #${geminiKeyIndex}: ${error?.cause?.code ?? error?.message ?? error}`,
+      );
       geminiKeyIndex = (geminiKeyIndex + 1) % geminiKeys.length;
-      console.error("Gemini call failed with one key.");
     }
   }
 
@@ -163,7 +170,7 @@ export async function callLLM(prompt) {
     } catch (error) {
       lastError = error;
       console.error(
-        `${providerName} failed. Trying the next configured provider.`,
+        `${providerName} failed (${error?.cause?.code ?? error?.message}). Trying the next configured provider.`,
       );
     }
   }
