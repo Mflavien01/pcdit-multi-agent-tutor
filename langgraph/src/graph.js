@@ -237,19 +237,13 @@ function pConfirmNode(state) {
     ],
   };
 }
-const checkpointer = new MemorySaver();
 
-export const graph = new StateGraph(State)
+const pGraph = new StateGraph(State)
   .addNode("P_TUTOR", pTutorNode)
   .addNode("P_GUARD", problemGuardrailNode)
   .addNode("P_CHECK", pCheckNode)
   .addNode("P_STUDENT", pStudentNode)
   .addNode("P_CONFIRM", pConfirmNode)
-  .addNode("C", casesNode)
-  .addNode("D", designNode)
-  .addNode("I", implementationNode)
-  .addNode("T", testingNode)
-
   .addEdge(START, "P_TUTOR")
   .addEdge("P_TUTOR", "P_GUARD")
   .addConditionalEdges("P_GUARD", routeAfterProblemGuardrail, {
@@ -265,14 +259,23 @@ export const graph = new StateGraph(State)
   .addConditionalEdges(
     "P_CONFIRM",
     (s) => (s.pConfirmed ? "confirmed" : "revise"),
-    {
-      confirmed: "C",
-      revise: "P_TUTOR",
-    },
+    { confirmed: END, revise: "P_TUTOR" },
   )
+  .compile();
+
+
+const checkpointer = new MemorySaver();
+
+export const graph = new StateGraph(State)
+  .addNode("P", pGraph)
+  .addNode("C", casesNode)
+  .addNode("D", designNode)
+  .addNode("I", implementationNode)
+  .addNode("T", testingNode)
+  .addEdge(START, "P")
+  .addEdge("P", "C")
   .addEdge("C", "D")
   .addEdge("D", "I")
   .addEdge("I", "T")
   .addEdge("T", END)
-
   .compile({ checkpointer });
