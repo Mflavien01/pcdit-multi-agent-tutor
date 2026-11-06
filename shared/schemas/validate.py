@@ -85,11 +85,12 @@ for name in golden_files:
     if data.get("problemId") not in problem_ids:
         errors.append(f"{label}: problemId '{data.get('problemId')}' has no problem file")
 
-p_schema = schema("p-output.schema.json")
 examples_dir = os.path.join(shared_dir, "schemas", "examples")
-check_schema(p_schema, load(os.path.join(examples_dir, "p-valid.json")), "examples/p-valid.json")
-if not list(p_schema.iter_errors(load(os.path.join(examples_dir, "p-invalid.json")))):
-    errors.append("examples/p-invalid.json: should be rejected but passed")
+for stage in ["p", "c"]:
+    stage_schema = schema(f"{stage}-output.schema.json")
+    check_schema(stage_schema, load(os.path.join(examples_dir, f"{stage}-valid.json")), f"examples/{stage}-valid.json")
+    if not list(stage_schema.iter_errors(load(os.path.join(examples_dir, f"{stage}-invalid.json")))):
+        errors.append(f"examples/{stage}-invalid.json: should be rejected but passed")
 
 check_schema(schema("prompts.schema.json"), load(prompts_file), "prompts/pcdit-prompts.json")
 

@@ -1,0 +1,9 @@
+{
+  "example": { "input": "[3, 7, 2]", "expectedOutput": "7" },
+  "steps": [
+    "I look at 3, it is the biggest so far",
+    "I look at 7, it is bigger than 3, so 7 is the biggest so far",
+    "I look at 2, it is smaller than 7, so I keep 7",
+    "there are no more numbers, so the answer is 7"
+  ]
+}
