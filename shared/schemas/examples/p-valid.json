@@ -1,0 +1,5 @@
+{
+  "input":  { "answer": "a list of numbers, never empty", "type": "list of integers" },
+  "output": { "answer": "the biggest number of the list, the value not its position", "type": "integer" },
+  "problem": "Find the largest number in a list without using max() or sorted()."
+}
