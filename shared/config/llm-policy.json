@@ -1,22 +1,16 @@
 {
-  "version": 1,
+  "version": 2,
   "development": {
-    "providerOrder": [
-      "gemini",
-      "openrouter"
-    ],
+    "providerOrder": ["gemini", "openrouter"],
     "geminiModel": "gemini-2.5-flash",
-    "openrouterModel": "google/gemini-2.5-flash"
+    "openrouterModel": "google/gemini-3.5-flash"
   },
   "benchmark": {
+    "provider": "openrouter",
+    "model": "google/gemini-3.5-flash",
+    "reason": "The IROP OpenRouter workspace enforces zero data retention; google/gemini-2.5-flash has no ZDR endpoint. gemini-3.5-flash is ZDR-compliant, supports JSON output and was used for the prompt-engineering runs (P-v2, P-v3).",
     "requireSameProvider": true,
     "requireSameModel": true,
-    "record": [
-      "framework",
-      "provider",
-      "model",
-      "problemId",
-      "runId"
-    ]
+    "record": ["framework", "provider", "model", "problemId", "runId"]
   }
 }

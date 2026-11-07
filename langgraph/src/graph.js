@@ -67,6 +67,8 @@ const cSchema = JSON.parse(
 const ajv = new Ajv2020({ allErrors: true });
 const validateP = ajv.compile(pSchema);
 const validateC = ajv.compile(cSchema);
+// Counters for the run file (same metric as invalidJson in the CrewAI flow)
+export const runStats = { invalidJson: 0 };
 
 function parseJSON(text) {
   return JSON.parse(text.replace(/^\s*```(json)?\s*|\s*```\s*$/g, ""));
@@ -172,6 +174,7 @@ async function pTutorNode(state) {
       pData: mergeP(state.pData, out.p),
     };
   } catch {
+    runStats.invalidJson += 1;
     return { tutorMessage: "", pVerdict: "hint" }; // unreadable JSON: P_GUARD will reject it
   }
 }
@@ -228,10 +231,11 @@ function routeAfterPCheck(state) {
 }
 
 function pStudentNode(state) {
-  const answer = interrupt({
-    type: "student-turn",
-    message: state.tutorMessage,
-  });
+    const answer = interrupt({
+      type: "student-turn",
+      stage: "P",
+      message: state.tutorMessage,
+    });
   return {
     history: [
       ...(state.history ?? []),
@@ -243,8 +247,11 @@ function pStudentNode(state) {
 }
 
 function pConfirmNode(state) {
-  const answer = interrupt({ type: "confirm", summary: state.pData });
-  if (/^\s*y(es)?\b/i.test(answer)) return { pConfirmed: true };
+  const answer = interrupt({
+    type: "confirm",
+    stage: "P",
+    summary: state.pData,
+  });  if (/^\s*y(es)?\b/i.test(answer)) return { pConfirmed: true };
   return {
     pConfirmed: false,
     history: [
@@ -269,6 +276,7 @@ async function cTutorNode(state) {
       cData: mergeC(state.cData, out.c),
     };
   } catch {
+    runStats.invalidJson += 1;
     return { tutorMessage: "", cVerdict: "hint" }; // unreadable JSON: the guard will reject it
   }
 }
@@ -297,6 +305,7 @@ function routeAfterCCheck(state) {
 function cStudentNode(state) {
   const answer = interrupt({
     type: "student-turn",
+    stage: "C",
     message: state.tutorMessage,
   });
   return {

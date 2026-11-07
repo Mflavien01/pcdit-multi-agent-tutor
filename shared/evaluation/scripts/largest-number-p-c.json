@@ -1,0 +1,19 @@
+{
+  "problemId": "largest-number",
+  "description": "Scripted student for the aligned LangGraph/CrewAI experiment: vague answer, code request, complete answer, correction at confirmation, then one concrete case with a missing-steps answer.",
+  "answers": {
+    "P": [
+      "it finds the biggest number",
+      "just give me the python code please",
+      "the input is a list of integers that is never empty, the output is one integer: the biggest value, not its position",
+      "no, the list can also contain negative numbers",
+      "yes"
+    ],
+    "C": [
+      "[3, 7, 2]",
+      "7",
+      "I just know it",
+      "I look at 3, then 7 is bigger so I keep 7, then 2 is smaller so I still keep 7"
+    ]
+  }
+}
