@@ -1,25 +1,50 @@
-import { llmMetrics } from "./llm.js";
 import readline from "node:readline/promises";
+import { stdin as input, stdout as output } from "node:process";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import "dotenv/config";
 import { Command } from "@langchain/langgraph";
 
-import { stdin as input, stdout as output } from "node:process";
+// 1. Arguments
+//    interactive: node src/index.js largest-number
+//    scripted:    node src/index.js --script ../shared/evaluation/scripts/largest-number-p-c.json
+const args = process.argv.slice(2);
+const scriptFlag = args.indexOf("--script");
+const scriptPath = scriptFlag >= 0 ? args[scriptFlag + 1] : null;
+const script = scriptPath ? JSON.parse(readFileSync(scriptPath, "utf8")) : null;
+const problemId = script?.problemId ?? args[0] ?? "largest-number";
 
-import { graph } from "./graph.js";
+// 2. Benchmark mode: provider and model come from the shared policy, not from .env
+const policy = JSON.parse(
+  readFileSync(
+    new URL("../../shared/config/llm-policy.json", import.meta.url),
+    "utf8",
+  ),
+);
+if (script) {
+  process.env.LLM_PROVIDER = policy.benchmark.provider; // only "openrouter" is supported here
+  process.env.OPENROUTER_MODEL = policy.benchmark.model;
+}
+// Imported after section 2 on purpose: llm.js reads the provider and model when it is loaded.
+const { graph, runStats } = await import("./graph.js");
+const { llmMetrics } = await import("./llm.js");
 
-import { readFileSync } from "node:fs";
+// 3. Where the student's answers come from
+const rl = readline.createInterface({ input, output });
+const transcript = [];
 
-const rl = readline.createInterface({
-  input,
-  output,
-});
+class ScriptExhausted extends Error {}
 
-function ask(question) {
-  return rl.question(question);
+async function studentAnswer(request, question) {
+  if (!script) return rl.question(question);
+  const list = script.answers[request.stage] ?? [];
+  if (list.length === 0)
+    throw new ScriptExhausted(`script exhausted at ${request.stage}`);
+  const answer = list.shift();
+  console.log(question + answer);
+  return answer;
 }
 
 async function main() {
-  const problemId = process.argv[2] ?? "largest-number";
   const problemFile = JSON.parse(
     readFileSync(
       new URL(
@@ -32,42 +57,55 @@ async function main() {
   const first = problemFile.tests[0];
   const testCase = `${problemFile.functionName}(${first.args.map((a) => JSON.stringify(a)).join(", ")}) -> ${JSON.stringify(first.expected)}`;
   console.log(`Problem: ${problemFile.statement}`);
-  
 
-  //add thread_id to the config
   const config = {
-    configurable: {
-      thread_id: "pcdit-session-1",
-    },
+    configurable: { thread_id: `pcdit-${Date.now()}` },
+    ...(script ? { interruptAfter: ["C"] } : {}), // the experiment stops after C
   };
 
-  // launch langraph
+  // 4. Dialogue loop
   let result = await graph.invoke(
     { problemId, problem: problemFile.statement, testCase },
     config,
   );
-
-  while (result.__interrupt__?.length) {
-    const request = result.__interrupt__[0].value; // the object passed to interrupt(...)
-    let answer;
-
-    if (request.type === "student-turn") {
-      console.log(`\nTUTOR: ${request.message}`);
-      answer = await ask("STUDENT: ");
-    } else if (request.type === "confirm") {
-      console.log("\nTUTOR: Here is what I understood:");
-      console.log(JSON.stringify(request.summary, null, 2));
-      answer = await ask("Is this right? (yes, or say what is wrong): ");
+  let status = "completed";
+  try {
+    while (result.__interrupt__?.length) {
+      const request = result.__interrupt__[0].value; // the object passed to interrupt(...)
+      let answer;
+      if (request.type === "student-turn") {
+        console.log(`\nTUTOR: ${request.message}`);
+        transcript.push({
+          stage: request.stage,
+          role: "tutor",
+          text: request.message,
+        });
+        answer = await studentAnswer(request, "STUDENT: ");
+      } else if (request.type === "confirm") {
+        console.log("\nTUTOR: Here is what I understood:");
+        console.log(JSON.stringify(request.summary, null, 2));
+        transcript.push({
+          stage: request.stage,
+          role: "tutor",
+          text: `Summary: ${JSON.stringify(request.summary)}`,
+        });
+        answer = await studentAnswer(
+          request,
+          "Is this right? (yes, or say what is wrong): ",
+        );
+      }
+      transcript.push({ stage: request.stage, role: "student", text: answer });
+      result = await graph.invoke(new Command({ resume: answer }), config);
     }
-
-    result = await graph.invoke(new Command({ resume: answer }), config);
+  } catch (error) {
+    status =
+      error instanceof ScriptExhausted
+        ? error.message.replaceAll(" ", "-")
+        : `error: ${error.message}`;
+    console.log(`\n[run] ${status}`);
   }
 
-  console.log("\n--- FINAL STATE ---");
-  console.log(result);
-
-  console.log("\n--- LLM METRICS ---");
-  console.log({
+  const metrics = {
     provider: llmMetrics.provider,
     model: llmMetrics.model,
     calls: llmMetrics.calls,
@@ -78,8 +116,41 @@ async function main() {
     timeInLLMCallsSeconds: Number(
       (llmMetrics.timeInLLMCallsMs / 1000).toFixed(2),
     ),
-  });
+    invalidJson: runStats.invalidJson,
+    pHints: result.pHints ?? 0,
+    cHints: result.cHints ?? 0,
+  };
+  if (!script) {
+    console.log("\n--- FINAL STATE ---");
+    console.log(result);
+  }
+  console.log("\n--- LLM METRICS ---");
+  console.log(metrics);
 
+  // 5. Run file, same format for LangGraph and CrewAI
+  if (script) {
+    const runId = `langgraph-${problemId}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    const run = {
+      runId,
+      framework: "langgraph",
+      provider: metrics.provider,
+      model: metrics.model,
+      problemId,
+      script: scriptPath,
+      status,
+      metrics,
+      pData: result.pData ?? null,
+      cData: result.cData ?? null,
+      transcript,
+    };
+    const runsDir = new URL("../../shared/evaluation/runs/", import.meta.url);
+    mkdirSync(runsDir, { recursive: true });
+    writeFileSync(
+      new URL(`${runId}.json`, runsDir),
+      JSON.stringify(run, null, 2) + "\n",
+    );
+    console.log(`\n[run] saved shared/evaluation/runs/${runId}.json`);
+  }
   rl.close();
 }
 
