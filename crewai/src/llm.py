@@ -1,9 +1,13 @@
 import os
 import json
+import time
 from dotenv import load_dotenv
 from crewai import LLM
 
+
 load_dotenv()
+
+
 
 #models and order of the providers come from the shared policy file
 policy_path=os.path.join(os.path.dirname(__file__), "..", "..", "shared", "config", "llm-policy.json")
@@ -15,6 +19,9 @@ configured_provider=os.getenv("LLM_PROVIDER", "auto")
 gemini_model=os.getenv("GEMINI_MODEL", dev_policy["geminiModel"])
 openrouter_model=os.getenv("OPENROUTER_MODEL", dev_policy["openrouterModel"])
 
+
+
+
 gemini_keys=[]
 for key in os.getenv("GEMINI_API_KEYS", "").split(","):
     key=key.strip()
@@ -22,6 +29,9 @@ for key in os.getenv("GEMINI_API_KEYS", "").split(","):
         gemini_keys.append(key)
 if len(gemini_keys) == 0 and os.getenv("GEMINI_API_KEY"):
     gemini_keys.append(os.getenv("GEMINI_API_KEY").strip())
+
+
+
 
 #auto uses the policy order, without gemini if there is no gemini key
 provider_order=[]
@@ -81,3 +91,76 @@ def llm_name():
     if current_provider() == "openrouter":
         return "openrouter/"+openrouter_model
     return "gemini/"+gemini_model
+
+
+
+
+
+
+
+
+#we try to have the same metrics with langgraph for the comparaison
+class Stats:
+    def __init__(self):
+        self.calls=0 #crew calls that worked
+        self.failed_calls=0 #crew calls that failed (then we try the next key)
+        self.prompt_tokens=0
+        self.answer_tokens=0
+        self.total_tokens=0
+        self.seconds=0.0 #time in the LLM calls, failed ones included
+        self.format_errors=0 #single agent that answer without a clear verdict
+        self.json_errors=0 #answers of P or C that are not a json
+        self.hints=0 #hints given in P and C
+
+    def add(self, usage, seconds):
+        self.calls += 1
+        self.seconds += seconds
+        if usage is not None:
+            self.prompt_tokens += usage.prompt_tokens
+            self.answer_tokens += usage.completion_tokens
+            self.total_tokens += usage.total_tokens
+
+    def summary(self):
+        model=gemini_model
+        if current_provider() == "openrouter":
+            model=openrouter_model
+        return ("provider: "+current_provider()+" | model: "+model+" | "
+                f"calls: {self.calls} | failedCalls: {self.failed_calls} | "
+                f"promptTokens: {self.prompt_tokens} | answerTokens: {self.answer_tokens} | totalTokens: {self.total_tokens} | "
+                f"timeInLLMCallsSeconds: {round(self.seconds, 2)} | "
+                f"invalidJson: {self.json_errors} | hints: {self.hints}")
+
+
+
+stats=Stats() #counts the calls, the tokens and the time of a run
+
+
+
+
+
+
+
+#for all the LLM calls: counts calls, tokens, time ;if a call fails, we try the next key
+def call_crew(crew, inputs):
+    tries=len(gemini_keys)+1 #the gemini keys, then openrouter
+    last_error=None
+    for attempt in range(tries):
+        for agent in crew.agents: #the agents of this crew use the current key
+            agent.llm=get_llm()
+        before=crew.calculate_usage_metrics() #the counters only grow, so we keep the value before the call
+        start_time=time.time()
+        try:
+            result=crew.kickoff(inputs=inputs)
+        except Exception as e:
+            stats.failed_calls += 1
+            stats.seconds += time.time()-start_time
+            last_error=e
+            failed=key_label()
+            if not next_gemini_key():
+                break
+            print("the call failed with "+failed+", we try "+key_label())
+            continue
+        used=result.token_usage.delta_since(before)
+        stats.add(used, time.time()-start_time)
+        return result
+    raise RuntimeError(f"all API keys failed: {last_error}")

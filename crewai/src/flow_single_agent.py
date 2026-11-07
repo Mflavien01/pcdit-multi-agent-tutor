@@ -1,12 +1,73 @@
+import json
 from crewai import Task, Crew, Process
 from crewai.flow.flow import Flow, listen, router, start, or_
-from pcdit_utils import parse_single, save_session_file
-import flow_tutor_checker as ft
-from flow_tutor_checker import PCDITState, max_hints, max_back, step_text, check_text, guardrails, security_rule,answers, tutors, stats, step_conversation, previous_work, call_crew, run_tutor, run_with_safety
+from llm import call_crew, stats
+from pcdit_utils import PCDITState, max_hints, max_back, step_text, check_text, answers, security_rule, tutors, guardrails, guardrail_for_no_code, step_conversation, previous_work, run_tutor, read_answer, run_with_safety, parse_single, save_session_file, load_shared, load_problem, read_json, missing_fields, merge_p, merge_c
+
+
+
+
+prompts=load_shared("prompts/pcdit-prompts.json") #prompts shared
+p_prompt=prompts["steps"]["P"]
+c_prompt=prompts["steps"]["C"]
+
+
+
+
+
+def bullets(lines):
+    text=""
+    for line in lines:
+        text += "- "+line+"\n"
+    return text
+
+
+
+
+
+#prompts of P and C (took the text as langraph)
+json_step_text={
+    "P": (
+        "Stage: "+p_prompt["name"]+". Objective: "+p_prompt["objective"]+"\n"
+        "Instructions:\n"+bullets(p_prompt["instructions"])
+        + "Forbidden:\n"+bullets(p_prompt["forbiddenBehaviors"])
+        + "The student may leave P only when they have given: the input, its type, the expected output, its type, "
+        "and a short summary of the problem in their own words. Approximate answers are fine; missing ones are not."
+    ),
+    "C": (
+        "Stage: "+c_prompt["name"]+". This version of the stage works on ONE concrete case only.\n"
+        "Instructions:\n"
+        "- Ask the student to choose one small example input, then to give the expected output, then to explain the steps they would do by hand.\n"
+        "- Ask about one thing at a time.\n"
+        "- A plausible attempt is enough to move on, even if a step is not perfect: later stages will reveal mistakes.\n"
+        "When to give a hint:\n"+bullets(c_prompt["whenToHint"])
+        + "Forbidden:\n"+bullets(c_prompt["forbiddenBehaviors"])
+    ),
+}
+
+
+
+
+#json of P and C
+json_shape={
+    "P": '{"input": {"answer": "", "type": ""}, "output": {"answer": "", "type": ""}, "problem": "", "constraints": []}',
+    "C": '{"example": {"input": "", "expectedOutput": ""}, "steps": []}',
+}
+schema_files={"P": "p-output.schema.json", "C": "c-output.schema.json"}
+json_rules=(
+    "rules for the json: fill it only with what the student actually said, leave \"\" or [] for what he did not say yet. "
+    "always return the full json, updated with the latest words of the student. "
+    "constraints are conditions the student says about the input or the output. "
+    "steps are the manual steps of the student, in order, one short sentence each"
+)
+
+
 
 
 class SingleState(PCDITState):
     pending_message: str="" #message written by the agent at the end of the previous check
+    p_json: dict={} #output of P in shared/schemas/p-output.schema.json
+    c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
 
 
 def run_single_review(state):
@@ -52,17 +113,96 @@ def run_single_review(state):
     return verdict, message
 
 
-class single_pcdit_flow(Flow[SingleState]):
 
-    #first message of a step: only the agent talks (no verdict yet)
+
+
+
+#for p and c : one call gives the verdict, the message and the json of the step (like langgraph, if the reply is not a json or contains code, try again, max3 tries)
+def run_single_json(state):
+    key=state.step.lower() #"p" or "c"
+    answer_format='{"verdict": "hint" or "next", "message": "your next message to the student", "'+key+'": '+json_shape[state.step]+'}'
+    feedback="" #why the previous reply was rejected (empty the first time)
+    verdict="hint"
+    new_json={}
+    for attempt in range(3):
+        task=Task(
+            description=(
+                "\n".join(prompts["commonRules"]) + "\n\n" #use the common rules in the prompts from the shared directory
+                "exercise: {exercise}\n\n"
+                + json_step_text[state.step] + "\n\n"
+                + security_rule + "\n\n"
+                "what the student did in the previous steps:\n<previous>{previous}</previous>\n\n"
+                "conversation of this step:\n<conversation>{conversation}</conversation>\n"
+                "{feedback}\n\n"
+                "reply with json only, no text around it:\n{answer_format}\n"
+                + json_rules + ". "
+                "when the student corrects your summary, update the json and answer next if nothing is missing"
+            ),
+            expected_output="only the json object",
+            agent=tutors[state.step],
+        )
+        crew=Crew(agents=[tutors[state.step]], tasks=[task], process=Process.sequential)
+        result=call_crew(crew, {
+            "exercise": state.exercise,
+            "previous": previous_work(state),
+            "conversation": step_conversation(state),
+            "answer_format": answer_format,
+            "feedback": feedback,
+        })
+        data=read_json(result.raw)
+        if data is None:
+            data={}
+        message=data.get("message", "")
+        if type(message) != str or message.strip() == "": #not a json or no message
+            stats.json_errors += 1
+            verdict="hint"
+            feedback="Your previous reply was rejected: your previous reply was not valid JSON. Reply with the JSON object only."
+            continue
+        verdict=data.get("verdict")
+        new_json=data.get(key)
+        ok, guard_feedback=guardrail_for_no_code(message)
+        if ok:
+            return verdict, message, new_json
+        feedback="Your previous reply was rejected: "+guard_feedback #regex: the message can not contain code
+    #3 bad replies
+    return verdict, "Let's take it one small step at a time. Can you say a bit more about your last answer?", new_json
+
+
+
+
+#end of P: the student checks the summary asked by the teacher
+def student_confirms(state, data):
+    print("\nTUTOR: Here is what I understood:")
+    print(json.dumps(data, indent=2))
+    answer=input("Is this right? (yes, or say what is wrong): ")
+    first_word=answer.strip().lower().split(" ")[0].strip(",.!") #yes,Yes., etc
+    if first_word in ["y", "yes"]:
+        return True
+    state.history.append({
+        "step": "P",
+        "tutor": "Here is my summary: "+json.dumps(data)+". Is it right?",
+        "student": answer,
+    })
+    return False
+
+
+
+
+class single_pcdit_flow(Flow[SingleState]):
+    #first message of a step: only the agent talks, not the verdict yet
     def open_turn(self):
-        self.state.pending_message=run_tutor(self.state)
+        if self.state.step == "P" or self.state.step == "C":
+            verdict, message, data=run_single_json(self.state) #first question with the prompt of the group
+            self.state.pending_message=message
+        else:
+            self.state.pending_message=run_tutor(self.state)
         self.reply_turn()
 
+    #shows the message of the agent and reads the answer of the student
     def reply_turn(self):
         self.state.tutor_message=self.state.pending_message
         print("\nTUTOR:", self.state.tutor_message)
-        self.state.student_answer=ft.read_answer(self.state.step)
+        self.state.student_answer=read_answer(self.state.step)
         self.state.history.append({
             "step": self.state.step,
             "tutor": self.state.tutor_message,
@@ -71,8 +211,10 @@ class single_pcdit_flow(Flow[SingleState]):
 
     #one call=verdict + next message
     def check_turn(self):
-        verdict, message=run_single_review(self.state)
         step=self.state.step
+        if step == "P" or step == "C":
+            return self.check_json()
+        verdict, message=run_single_review(self.state)
         if step == "T" and verdict == "back" and self.state.backs < max_back:
             self.state.backs += 1
             self.state.hints=0
@@ -84,6 +226,36 @@ class single_pcdit_flow(Flow[SingleState]):
         self.state.hints += 1
         self.state.pending_message=message
         return "hint"
+
+
+
+    #P and C: next only if the agent says next and the fields of the shared schema are there
+    def check_json(self):
+        step=self.state.step
+        verdict, message, new_json=run_single_json(self.state)
+        if step == "P":
+            self.state.p_json=merge_p(self.state.p_json, new_json)
+            data=self.state.p_json
+        else:
+            self.state.c_json=merge_c(self.state.c_json, new_json)
+            data=self.state.c_json
+        missing=missing_fields(data, schema_files[step])
+        if verdict != "next" or len(missing) > 0:
+            self.state.hints += 1
+            if self.state.hints < max_hints: #at the 4th time, move on
+                if len(missing) > 0:
+                    print("\nmissing:", missing)
+                stats.hints += 1
+                self.state.pending_message=message
+                return "hint"
+        if step == "P" and not student_confirms(self.state, data):
+            return self.check_json() #the agent read the correction and update the json
+        self.state.hints=0
+        self.state.results[step]=json.dumps(data) #the next steps only receive the json
+        return "next"
+
+
+
 
     @start()
     def start_P(self):
@@ -119,6 +291,7 @@ class single_pcdit_flow(Flow[SingleState]):
 
 if __name__ == "__main__":
     flow=single_pcdit_flow()
-    flow.state.exercise="Write a function largest(numbers) that returns the largest number of a list"
-    flow.state.test_cases="largest([3, 7, 2]) -> 7 ; largest([-5, -1, -9]) -> -1 ; largest([4]) -> 4"
+    exercise, test_case=load_problem("largest-number")
+    flow.state.exercise=exercise
+    flow.state.test_cases=test_case
     run_with_safety(flow, "session_flow_single_agent_PARTIAL.md")
