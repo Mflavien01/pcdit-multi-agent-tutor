@@ -87,6 +87,12 @@ def key_label():
     return current_provider()
 
 
+def current_model():
+    if current_provider() == "openrouter":
+        return openrouter_model
+    return gemini_model
+
+
 def llm_name():
     if current_provider() == "openrouter":
         return "openrouter/"+openrouter_model
@@ -110,7 +116,8 @@ class Stats:
         self.seconds=0.0 #time in the LLM calls, failed ones included
         self.format_errors=0 #single agent that answer without a clear verdict
         self.json_errors=0 #answers of P or C that are not a json
-        self.hints=0 #hints given in P and C
+        self.p_hints=0 #+1 each time the tutor answers in P without closing the step (same as langgraph)
+        self.c_hints=0 #same for C
 
     def add(self, usage, seconds):
         self.calls += 1
@@ -121,15 +128,11 @@ class Stats:
             self.total_tokens += usage.total_tokens
 
     def summary(self):
-        model=gemini_model
-        if current_provider() == "openrouter":
-            model=openrouter_model
-        return ("provider: "+current_provider()+" | model: "+model+" | "
+        return ("provider: "+current_provider()+" | model: "+current_model()+" | "
                 f"calls: {self.calls} | failedCalls: {self.failed_calls} | "
                 f"promptTokens: {self.prompt_tokens} | answerTokens: {self.answer_tokens} | totalTokens: {self.total_tokens} | "
                 f"timeInLLMCallsSeconds: {round(self.seconds, 2)} | "
-                f"invalidJson: {self.json_errors} | hints: {self.hints}")
-
+                f"invalidJson: {self.json_errors} | pHints: {self.p_hints} | cHints: {self.c_hints}")
 
 
 stats=Stats() #counts the calls, the tokens and the time of a run

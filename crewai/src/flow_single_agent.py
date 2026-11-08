@@ -1,8 +1,26 @@
+import os
+import sys
 import json
+from datetime import datetime, timezone
+
+#scripted run (aligned experiment with langgraph): python flow_single_agent.py --script <file>
+#the model comes from the shared policy, so it is set before importing llm.py (llm.py reads it when it is loaded)
+script=None
+script_path=None
+if "--script" in sys.argv:
+    script_path=sys.argv[sys.argv.index("--script")+1]
+    with open(script_path, encoding="utf-8") as f:
+        script=json.load(f)
+    policy_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "config", "llm-policy.json")
+    with open(policy_path, encoding="utf-8") as f:
+        policy=json.load(f)
+    os.environ["LLM_PROVIDER"]=policy["benchmark"]["provider"]
+    os.environ["OPENROUTER_MODEL"]=policy["benchmark"]["model"]
+
 from crewai import Task, Crew, Process
 from crewai.flow.flow import Flow, listen, router, start, or_
-from llm import call_crew, stats
-from pcdit_utils import PCDITState, max_hints, max_back, step_text, check_text, answers, security_rule, tutors, guardrails, guardrail_for_no_code, step_conversation, previous_work, run_tutor, read_answer, run_with_safety, parse_single, save_session_file, load_shared, load_problem, read_json, missing_fields, merge_p, merge_c
+from llm import call_crew, stats, current_provider, current_model
+from pcdit_utils import PCDITState, max_hints, max_back, step_text, check_text, answers, security_rule, tutors, guardrails, guardrail_for_no_code, step_conversation, previous_work, run_tutor, read_answer, run_with_safety, parse_single, save_session_file, load_shared, load_problem, read_json, missing_fields, merge_p, merge_c, shared_dir
 
 
 
@@ -68,6 +86,7 @@ class SingleState(PCDITState):
     pending_message: str="" #message written by the agent at the end of the previous check
     p_json: dict={} #output of P in shared/schemas/p-output.schema.json
     c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
+    finished: bool=False #scripted run: true after C, the flow stops
 
 
 def run_single_review(state):
@@ -151,10 +170,10 @@ def run_single_json(state):
         })
         data=read_json(result.raw)
         if data is None:
+            stats.json_errors += 1
             data={}
         message=data.get("message", "")
         if type(message) != str or message.strip() == "": #not a json or no message
-            stats.json_errors += 1
             verdict="hint"
             feedback="Your previous reply was rejected: your previous reply was not valid JSON. Reply with the JSON object only."
             continue
@@ -170,11 +189,34 @@ def run_single_json(state):
 
 
 
+transcript=[] #scripted run: every message of P and C, saved in the run file
+
+
+#the script has no more answer for this step: we stop the run (it is a result, not a bug)
+class ScriptExhausted(Exception):
+    pass
+
+
+#scripted run: the answer is the next one of the step in the script, shown as if it was typed
+def scripted_answer(step, question):
+    answers_left=script["answers"].get(step, [])
+    if len(answers_left) == 0:
+        raise ScriptExhausted("script-exhausted-at-"+step)
+    answer=answers_left.pop(0)
+    print(question+answer)
+    return answer
+
+
 #end of P: the student checks the summary asked by the teacher
 def student_confirms(state, data):
     print("\nTUTOR: Here is what I understood:")
     print(json.dumps(data, indent=2))
-    answer=input("Is this right? (yes, or say what is wrong): ")
+    transcript.append({"stage": "P", "role": "tutor", "text": "Summary: "+json.dumps(data, separators=(",", ":"), ensure_ascii=False)})
+    if script is None:
+        answer=input("Is this right? (yes, or say what is wrong): ")
+    else:
+        answer=scripted_answer("P", "Is this right? (yes, or say what is wrong): ")
+    transcript.append({"stage": "P", "role": "student", "text": answer})
     first_word=answer.strip().lower().split(" ")[0].strip(",.!") #yes,Yes., etc
     if first_word in ["y", "yes"]:
         return True
@@ -202,7 +244,12 @@ class single_pcdit_flow(Flow[SingleState]):
     def reply_turn(self):
         self.state.tutor_message=self.state.pending_message
         print("\nTUTOR:", self.state.tutor_message)
-        self.state.student_answer=read_answer(self.state.step)
+        transcript.append({"stage": self.state.step, "role": "tutor", "text": self.state.tutor_message})
+        if script is None:
+            self.state.student_answer=read_answer(self.state.step)
+        else:
+            self.state.student_answer=scripted_answer(self.state.step, "\nYOU: ")
+        transcript.append({"stage": self.state.step, "role": "student", "text": self.state.student_answer})
         self.state.history.append({
             "step": self.state.step,
             "tutor": self.state.tutor_message,
@@ -245,7 +292,10 @@ class single_pcdit_flow(Flow[SingleState]):
             if self.state.hints < max_hints: #at the 4th time, move on
                 if len(missing) > 0:
                     print("\nmissing:", missing)
-                stats.hints += 1
+                if step == "P":
+                    stats.p_hints += 1
+                else:
+                    stats.c_hints += 1
                 self.state.pending_message=message
                 return "hint"
         if step == "P" and not student_confirms(self.state, data):
@@ -264,6 +314,9 @@ class single_pcdit_flow(Flow[SingleState]):
 
     @listen(or_("P_next", "C_next", "D_next", "I_next"))
     def next_step(self):
+        if script is not None and self.state.step == "C": #the experiment stops after C, no call in D
+            self.state.finished=True
+            return
         steps=["P", "C", "D", "I", "T"]
         self.state.step=steps[steps.index(self.state.step)+1]
         self.state.student_answer=""
@@ -282,6 +335,8 @@ class single_pcdit_flow(Flow[SingleState]):
 
     @router(or_(start_P, next_step, give_hint, back_to_D))
     def check_step(self):
+        if self.state.finished:
+            return "end" #no listener: the flow stops
         return self.state.step+"_"+self.check_turn()
 
     @listen("T_next")
@@ -289,9 +344,75 @@ class single_pcdit_flow(Flow[SingleState]):
         save_session_file(self.state.history, "session_flow_single_agent.md")
 
 
+#scripted run: same run file as langgraph (shared/evaluation/runs/crewai-<problemId>-<time>.json)
+def run_script(flow, problem_id):
+    status="completed"
+    try:
+        flow.kickoff()
+    except Exception as e:
+        if "script-exhausted-at-P" in str(e):
+            status="script-exhausted-at-P"
+        elif "script-exhausted-at-C" in str(e):
+            status="script-exhausted-at-C"
+        else:
+            status="error: "+str(e)
+        print("\n[run]", status)
+
+    metrics={
+        "provider": current_provider(),
+        "model": current_model(),
+        "calls": stats.calls,
+        "failedCalls": stats.failed_calls,
+        "promptTokens": stats.prompt_tokens,
+        "answerTokens": stats.answer_tokens,
+        "totalTokens": stats.total_tokens,
+        "timeInLLMCallsSeconds": round(stats.seconds, 2),
+        "invalidJson": stats.json_errors,
+        "pHints": stats.p_hints,
+        "cHints": stats.c_hints,
+    }
+    print("\n--- LLM METRICS ---")
+    print(stats.summary())
+
+    p_data=None #null in the file if the step was never reached, like langgraph
+    if len(flow.state.p_json) > 0:
+        p_data=flow.state.p_json
+    c_data=None
+    if len(flow.state.c_json) > 0:
+        c_data=flow.state.c_json
+
+    now=datetime.now(timezone.utc)
+    time_text=now.strftime("%Y-%m-%dT%H:%M:%S")+"."+str(now.microsecond//1000).zfill(3)+"Z" #same as toISOString() in javascript
+    run_id="crewai-"+problem_id+"-"+time_text.replace(":", "-").replace(".", "-")
+    run={
+        "runId": run_id,
+        "framework": "crewai",
+        "provider": metrics["provider"],
+        "model": metrics["model"],
+        "problemId": problem_id,
+        "script": script_path,
+        "status": status,
+        "metrics": metrics,
+        "pData": p_data,
+        "cData": c_data,
+        "transcript": transcript,
+    }
+    runs_dir=os.path.join(shared_dir, "evaluation", "runs")
+    os.makedirs(runs_dir, exist_ok=True)
+    with open(os.path.join(runs_dir, run_id+".json"), "w", encoding="utf-8") as f:
+        f.write(json.dumps(run, indent=2, ensure_ascii=False)+"\n")
+    print("\n[run] saved shared/evaluation/runs/"+run_id+".json")
+
+
 if __name__ == "__main__":
     flow=single_pcdit_flow()
-    exercise, test_case=load_problem("largest-number")
+    problem_id="largest-number"
+    if script is not None:
+        problem_id=script["problemId"] #the problem comes from the script
+    exercise, test_case=load_problem(problem_id)
     flow.state.exercise=exercise
     flow.state.test_cases=test_case
-    run_with_safety(flow, "session_flow_single_agent_PARTIAL.md")
+    if script is None:
+        run_with_safety(flow, "session_flow_single_agent_PARTIAL.md") #interactive run, nothing changes
+    else:
+        run_script(flow, problem_id)
