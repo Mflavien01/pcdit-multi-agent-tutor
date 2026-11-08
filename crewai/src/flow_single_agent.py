@@ -3,8 +3,8 @@ import sys
 import json
 from datetime import datetime, timezone
 
-#scripted run (aligned experiment with langgraph): python flow_single_agent.py --script <file>
-#the model comes from the shared policy, so it is set before importing llm.py (llm.py reads it when it is loaded)
+#scripted run to compare with langgraph
+#the model comes from the shared policy, so it is set before importing llm.py: llm.py reads it when it is loaded
 script=None
 script_path=None
 if "--script" in sys.argv:
@@ -87,6 +87,8 @@ class SingleState(PCDITState):
     p_json: dict={} #output of P in shared/schemas/p-output.schema.json
     c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
     finished: bool=False #scripted run: true after C, the flow stops
+    p_exit: str="" #how P ended: "next": complete answer; or "limit": hint limit
+    c_exit: str="" #same for C
 
 
 def run_single_review(state):
@@ -287,8 +289,10 @@ class single_pcdit_flow(Flow[SingleState]):
             self.state.c_json=merge_c(self.state.c_json, new_json)
             data=self.state.c_json
         missing=missing_fields(data, schema_files[step])
+        exit_reason="next"
         if verdict != "next" or len(missing) > 0:
             self.state.hints += 1
+            exit_reason="limit" #if we go on, it is because of the hint limit
             if self.state.hints < max_hints: #at the 4th time, move on
                 if len(missing) > 0:
                     print("\nmissing:", missing)
@@ -298,6 +302,10 @@ class single_pcdit_flow(Flow[SingleState]):
                     stats.c_hints += 1
                 self.state.pending_message=message
                 return "hint"
+        if step == "P":
+            self.state.p_exit=exit_reason
+        else:
+            self.state.c_exit=exit_reason
         if step == "P" and not student_confirms(self.state, data):
             return self.check_json() #the agent read the correction and update the json
         self.state.hints=0
@@ -370,7 +378,13 @@ def run_script(flow, problem_id):
         "invalidJson": stats.json_errors,
         "pHints": stats.p_hints,
         "cHints": stats.c_hints,
+        "pExit": None, #null if the step never ended
+        "cExit": None,
     }
+    if flow.state.p_exit != "":
+        metrics["pExit"]=flow.state.p_exit
+    if flow.state.c_exit != "":
+        metrics["cExit"]=flow.state.c_exit
     print("\n--- LLM METRICS ---")
     print(stats.summary())
 
@@ -390,7 +404,7 @@ def run_script(flow, problem_id):
         "provider": metrics["provider"],
         "model": metrics["model"],
         "problemId": problem_id,
-        "script": script_path,
+        "script": os.path.relpath(os.path.abspath(script_path), os.path.dirname(shared_dir)), #path from the root of the repository
         "status": status,
         "metrics": metrics,
         "pData": p_data,
