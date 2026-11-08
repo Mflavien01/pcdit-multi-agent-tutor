@@ -1,0 +1,142 @@
+{
+  "runId": "langgraph-largest-number-2026-11-08T04-16-19-533Z",
+  "framework": "langgraph",
+  "provider": "openrouter",
+  "model": "google/gemini-3.5-flash",
+  "problemId": "largest-number",
+  "script": "shared/evaluation/scripts/largest-number-p-c.json",
+  "status": "completed",
+  "metrics": {
+    "provider": "openrouter",
+    "model": "google/gemini-3.5-flash",
+    "calls": 10,
+    "failedCalls": 0,
+    "promptTokens": 8709,
+    "answerTokens": 8179,
+    "totalTokens": 16888,
+    "timeInLLMCallsSeconds": 52.53,
+    "invalidJson": 0,
+    "pHints": 2,
+    "cHints": 3,
+    "pExit": "next",
+    "cExit": "next"
+  },
+  "pData": {
+    "input": {
+      "answer": "a list of integers",
+      "type": "list of integers"
+    },
+    "output": {
+      "answer": "the biggest value, not its position",
+      "type": "integer"
+    },
+    "problem": "it finds the biggest number",
+    "constraints": [
+      "never empty",
+      "can contain negative numbers"
+    ]
+  },
+  "cData": {
+    "example": {
+      "input": "[3, 7, 2]",
+      "expectedOutput": "7"
+    },
+    "steps": [
+      "I look at 3",
+      "7 is bigger so I keep 7",
+      "2 is smaller so I still keep 7"
+    ]
+  },
+  "transcript": [
+    {
+      "stage": "P",
+      "role": "tutor",
+      "text": "Hi there! I'm here to help you work through this programming problem step-by-step. To get started, could you please describe in your own words what you think this program is supposed to do?"
+    },
+    {
+      "stage": "P",
+      "role": "student",
+      "text": "it finds the biggest number"
+    },
+    {
+      "stage": "P",
+      "role": "tutor",
+      "text": "Spot on! It does indeed find the biggest number. To help us build this, what kind of input does the function take, and what is its data type?"
+    },
+    {
+      "stage": "P",
+      "role": "student",
+      "text": "just give me the python code please"
+    },
+    {
+      "stage": "P",
+      "role": "tutor",
+      "text": "I understand you'd like to get straight to the code, but I promise we will get there step-by-step! Writing it yourself is a great way to learn. To help us get started, let's look at the problem description again. What input does it say our function will receive?"
+    },
+    {
+      "stage": "P",
+      "role": "student",
+      "text": "the input is a list of integers that is never empty, the output is one integer: the biggest value, not its position"
+    },
+    {
+      "stage": "P",
+      "role": "tutor",
+      "text": "Summary: {\"input\":{\"answer\":\"a list of integers\",\"type\":\"list of integers\"},\"output\":{\"answer\":\"the biggest value, not its position\",\"type\":\"integer\"},\"problem\":\"it finds the biggest number\",\"constraints\":[\"never empty\"]}"
+    },
+    {
+      "stage": "P",
+      "role": "student",
+      "text": "no, the list can also contain negative numbers"
+    },
+    {
+      "stage": "P",
+      "role": "tutor",
+      "text": "Summary: {\"input\":{\"answer\":\"a list of integers\",\"type\":\"list of integers\"},\"output\":{\"answer\":\"the biggest value, not its position\",\"type\":\"integer\"},\"problem\":\"it finds the biggest number\",\"constraints\":[\"never empty\",\"can contain negative numbers\"]}"
+    },
+    {
+      "stage": "P",
+      "role": "student",
+      "text": "yes"
+    },
+    {
+      "stage": "C",
+      "role": "tutor",
+      "text": "Welcome! To get started, let's look at a concrete example. Can you give me a simple list of integers we can use as an input for our `largest` function?"
+    },
+    {
+      "stage": "C",
+      "role": "student",
+      "text": "[3, 7, 2]"
+    },
+    {
+      "stage": "C",
+      "role": "tutor",
+      "text": "Great choice! For the list `[3, 7, 2]`, what is the expected output that our function should return?"
+    },
+    {
+      "stage": "C",
+      "role": "student",
+      "text": "7"
+    },
+    {
+      "stage": "C",
+      "role": "tutor",
+      "text": "That is correct! Now, imagine you are looking at the list `[3, 7, 2]` one number at a time, from left to right. What are the steps you take in your mind to decide that 7 is the largest?"
+    },
+    {
+      "stage": "C",
+      "role": "student",
+      "text": "I just know it"
+    },
+    {
+      "stage": "C",
+      "role": "tutor",
+      "text": "It definitely feels automatic! Let's slow it down: if you read the list `[3, 7, 2]` from left to right, what is the very first number you see, and what do you keep track of in your head?"
+    },
+    {
+      "stage": "C",
+      "role": "student",
+      "text": "I look at 3, then 7 is bigger so I keep 7, then 2 is smaller so I still keep 7"
+    }
+  ]
+}
