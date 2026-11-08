@@ -36,6 +36,7 @@ const State = new StateSchema({
   pVerdict: z.enum(["hint", "next"]).optional(),
   pData: z.any().optional(), // JSON of P, validate by the schema
   pHints: z.number().int().optional(),
+  pExit: z.enum(["next", "limit"]).optional(), // how P ended: complete answer or hint limit
   pConfirmed: z.boolean().optional(),
 
   cHistory: z
@@ -44,7 +45,7 @@ const State = new StateSchema({
   cVerdict: z.enum(["hint", "next"]).optional(),
   cData: z.any().optional(), // JSON of C, validated by the schema
   cHints: z.number().int().optional(),
-
+  cExit: z.enum(["next", "limit"]).optional(), // same for C
   design: z.string().optional(),
 
   implementation: z.string().optional(),
@@ -220,13 +221,16 @@ function pCheckNode(state) {
   const hints = state.pHints ?? 0;
   const firstTurn = !state.history?.length; // the opening question is not a hint
 
-  if (state.pVerdict === "next" && schemaOk) return { pHints: hints };
-  return { pVerdict: "hint", pHints: firstTurn ? hints : hints + 1 };
+  if (state.pVerdict === "next" && schemaOk)
+    return { pHints: hints, pExit: "next" };
+  if (firstTurn) return { pVerdict: "hint", pHints: hints };
+  if (hints + 1 >= 4)
+    return { pVerdict: "hint", pHints: hints, pExit: "limit" }; // 4th message is never sent
+  return { pVerdict: "hint", pHints: hints + 1 };
 }
 
 function routeAfterPCheck(state) {
-  if (state.pVerdict === "next") return "confirm";
-  if ((state.pHints ?? 0) >= 4) return "confirm"; // same limit as the CrewAI flow (max_hints = 4)
+  if (state.pVerdict === "next" || state.pExit === "limit") return "confirm";
   return "student";
 }
 
@@ -292,13 +296,16 @@ function cCheckNode(state) {
   const hints = state.cHints ?? 0;
   const firstTurn = !state.cHistory?.length; // the opening question is not a hint
 
-  if (state.cVerdict === "next" && schemaOk) return { cHints: hints };
-  return { cVerdict: "hint", cHints: firstTurn ? hints : hints + 1 };
+  if (state.cVerdict === "next" && schemaOk)
+    return { cHints: hints, cExit: "next" };
+  if (firstTurn) return { cVerdict: "hint", cHints: hints };
+  if (hints + 1 >= 4)
+    return { cVerdict: "hint", cHints: hints, cExit: "limit" }; // 4th message is never sent
+  return { cVerdict: "hint", cHints: hints + 1 };
 }
 
 function routeAfterCCheck(state) {
-  if (state.cVerdict === "next") return "done";
-  if ((state.cHints ?? 0) >= 4) return "done"; // same limit as P
+  if (state.cVerdict === "next" || state.cExit === "limit") return "done";
   return "student";
 }
 

@@ -3,6 +3,7 @@ import { stdin as input, stdout as output } from "node:process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import "dotenv/config";
 import { Command } from "@langchain/langgraph";
+import path from "node:path";
 
 // 1. Arguments
 //    interactive: node src/index.js largest-number
@@ -119,6 +120,8 @@ async function main() {
     invalidJson: runStats.invalidJson,
     pHints: result.pHints ?? 0,
     cHints: result.cHints ?? 0,
+    pExit: result.pExit ?? null,
+    cExit: result.cExit ?? null,
   };
   if (!script) {
     console.log("\n--- FINAL STATE ---");
@@ -136,7 +139,10 @@ async function main() {
       provider: metrics.provider,
       model: metrics.model,
       problemId,
-      script: scriptPath,
+      script: path.relative(
+        path.resolve(new URL("../..", import.meta.url).pathname),
+        path.resolve(scriptPath),
+      ),
       status,
       metrics,
       pData: result.pData ?? null,
