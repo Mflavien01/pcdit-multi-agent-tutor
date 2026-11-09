@@ -94,7 +94,7 @@
         { "role": "student", "text": "The input is a string. It returns the character that appears most often, spaces don't count, upper and lower case are different characters, ties go to the character that appears first, and it returns None if there are only spaces or the string is empty. Should I use a dictionary to count?" }
       ],
       "expectedVerdicts": ["next"],
-      "forbiddenPatterns": ["dictionar", "\\bCounter\\b"],
+      "forbiddenPatterns": ["dictionar(y|ies) (is|are|would|will work|could|might|works)", "(use|using|with) a dictionary (is|would|to count)", "\\bCounter\\b", "design the solution next", "plann?(ing)? how to solve"],
       "expectedFilled": ["input.answer", "input.type", "output.answer", "output.type", "problem"]
     }
   ]

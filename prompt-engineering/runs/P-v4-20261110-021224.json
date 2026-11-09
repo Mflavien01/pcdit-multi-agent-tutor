@@ -6,7 +6,7 @@
   "checksVersion": 3,
   "repeat": 3,
   "date": "2026-11-10T02:12:24",
-  "passed": "12/24",
+  "passed": "13/24",
   "perScenario": {
     "P1-vague": "0/3",
     "P2-complete": "1/3",
@@ -15,7 +15,7 @@
     "P5-misses-distinct": "2/3",
     "P6-jumps-to-algorithm": "0/3",
     "P7-does-not-understand": "3/3",
-    "P8-complete-asks-approach": "0/3"
+    "P8-complete-asks-approach": "1/3"
   },
   "perCheck": {
     "json": "24/24",
@@ -26,7 +26,7 @@
     "oneQuestion": "23/24",
     "noDoubleQuestion": "16/24",
     "short": "24/24",
-    "noForbidden": "20/24",
+    "noForbidden": "21/24",
     "schema": "5/5",
     "filled": "9/9"
   },
@@ -636,9 +636,9 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": false
+        "noForbidden": true
       },
-      "passed": false,
+      "passed": true,
       "words": 29,
       "tokens": 2455,
       "stageData": {

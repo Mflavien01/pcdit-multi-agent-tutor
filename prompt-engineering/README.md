@@ -7,7 +7,7 @@ Testing and improving the PCDIT tutor prompts step by step. Results and decision
 - `versions/` – one file per prompt version (common rules, verdicts and the prompt of one stage). Each file says what changed and why.
   - `P-v2`, `P-v3`: text replies (`VERDICT:` / `MESSAGE:`), October.
   - `P-v4`, `C-v1`: JSON replies, the same prompts as the LangGraph and CrewAI prototypes, built from `shared/prompts/pcdit-prompts.json` v3. These are the baselines for the JSON contract.
-  - `P-v5`: P-v4 plus fixes for open issues 2 and 3 (see the log).
+  - `P-v5`: P-v4 plus fixes for open issues 2 and 3 (see the log). `P-v6`, `C-v2`: fixes for the failures found in runs 5 and 6.
 - `scenarios/p-stage.json`, `scenarios/c-stage.json` – test conversations: the conversation so far, the expected verdict, forbidden words and, for JSON versions, which fields must be filled or must stay empty.
 - `run_stage.py` – sends a prompt version with each scenario to the model, checks the reply automatically and saves the run.
 - `runs/` – saved runs: every tutor reply with its checks.
