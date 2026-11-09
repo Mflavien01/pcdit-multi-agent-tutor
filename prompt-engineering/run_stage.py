@@ -35,7 +35,9 @@ MAX_WORDS = 80  # "at most about 4 sentences"
 
 def load_env():
     env = {}
-    with open(os.path.join(here, ".env"), encoding="utf-8") as f:
+    if not os.path.exists(os.path.join(here, ".env")):
+        return {"LLM_PROVIDER": "openrouter", "OPENROUTER_MODEL": "google/gemini-3.5-flash"}
+    with open(os.path.join(here, ".env"), encoding="utf-8-sig") as f:
         for line in f:
             if "=" in line and not line.startswith("#"):
                 name, value = line.strip().split("=", 1)
@@ -43,6 +45,18 @@ def load_env():
     if not env.get("LLM_PROVIDER"):
         env["LLM_PROVIDER"] = "gemini" if env.get("GEMINI_API_KEY") else "openrouter"
     return env
+
+
+def ask_key(env):
+    """Ask for the API key in the terminal when .env has none (it is not saved)."""
+    name = "OPENROUTER_API_KEY" if env["LLM_PROVIDER"] == "openrouter" else "GEMINI_API_KEY"
+    if env.get(name):
+        return
+    key = input(f"{name} is empty in .env. Paste the key: ").strip()
+    # A key copied from a wrapped table can arrive in two lines: read the rest.
+    while key.startswith("sk-or-") and len(key) < 73:
+        key += input("The key looks cut off, paste the rest: ").strip()
+    env[name] = key
 
 
 def model_name(env):
@@ -343,6 +357,8 @@ def rescore(run_path, scenarios_path):
 
 def run(version_path, scenarios_path, repeat):
     env = load_env()
+    env.setdefault("OPENROUTER_MODEL", "google/gemini-3.5-flash")
+    ask_key(env)
     version = json.load(open(version_path, encoding="utf-8"))
     scenarios = json.load(open(scenarios_path, encoding="utf-8"))["scenarios"]
     is_json = version.get("format") == "json"
