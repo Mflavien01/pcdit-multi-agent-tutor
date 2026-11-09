@@ -39,7 +39,7 @@ def load_env():
         for line in f:
             if "=" in line and not line.startswith("#"):
                 name, value = line.strip().split("=", 1)
-                env[name] = value
+                env[name.strip()] = value.strip().strip('"').strip("'")
     if not env.get("LLM_PROVIDER"):
         env["LLM_PROVIDER"] = "gemini" if env.get("GEMINI_API_KEY") else "openrouter"
     return env
@@ -139,7 +139,7 @@ def post_json(url, body, headers):
             if e.code in (429, 500, 502, 503) and attempt < 4:
                 time.sleep(10 * (attempt + 1))  # rate limit or overload: wait and retry
                 continue
-            raise
+            raise SystemExit(f"{url} answered HTTP {e.code}: {e.read().decode(errors='replace')[:500]}")
         except TimeoutError:
             if attempt < 4:
                 continue
