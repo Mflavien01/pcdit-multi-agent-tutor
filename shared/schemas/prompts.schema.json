@@ -20,6 +20,18 @@
       },
       "additionalProperties": false
     },
+    "replyFormat": {
+      "description": "Reply format of the interactive P and C stages (version 3).",
+      "type": "object",
+      "required": ["verdicts", "shape", "rules"],
+      "properties": {
+        "description": { "type": "string" },
+        "verdicts": { "$ref": "#/$defs/stringList" },
+        "shape": { "type": "object" },
+        "rules": { "$ref": "#/$defs/stringList" }
+      },
+      "additionalProperties": false
+    },
     "steps": {
       "type": "object",
       "required": ["P", "C", "D", "I", "T"],
@@ -64,7 +76,23 @@
         "completionCriteria": { "$ref": "#/$defs/stringList" },
         "whenToGoBack": { "$ref": "#/$defs/stringList" },
         "forbiddenBehaviors": { "$ref": "#/$defs/stringList" },
-        "responseStyle": { "type": "string", "minLength": 1 }
+        "responseStyle": { "type": "string", "minLength": 1 },
+        "contract": { "$ref": "#/$defs/contract" }
+      },
+      "additionalProperties": false
+    },
+    "contract": {
+      "description": "JSON data the tutor returns for this stage, next to verdict and message (version 3).",
+      "type": "object",
+      "required": ["key", "schema", "shape", "rules"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "schema": { "type": "string", "minLength": 1 },
+        "intro": { "type": "string", "minLength": 1 },
+        "instructions": { "$ref": "#/$defs/stringList" },
+        "exitRule": { "type": "string", "minLength": 1 },
+        "shape": { "type": "object" },
+        "rules": { "$ref": "#/$defs/stringList" }
       },
       "additionalProperties": false
     }
