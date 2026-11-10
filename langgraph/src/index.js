@@ -81,7 +81,7 @@ async function main() {
 
   const config = {
     configurable: { thread_id: `pcdit-${Date.now()}` },
-    ...(script ? { interruptAfter: ["C"] } : {}), // the experiment stops after C
+    ...(script ? { interruptAfter: ["REVIEW"] } : {}), // the experiment stops after C and its review
   };
 
   // 4. Dialogue loop
@@ -125,6 +125,12 @@ async function main() {
         : `error: ${error.message}`;
     console.log(`\n[run] ${status}`);
   }
+  if (result.review?.message)
+    transcript.push({
+      stage: "review",
+      role: "tutor",
+      text: result.review.message,
+    });
 
   const metrics = {
     provider: llmMetrics.provider,
@@ -171,6 +177,7 @@ async function main() {
       checkLog: result.checkLog ?? [],
       pOpenIssues: (result.pIssues ?? []).map((i) => i.kind),
       cOpenIssues: (result.cIssues ?? []).map((i) => i.kind),
+      review: result.review ?? null,
       transcript,
     };
     const runsDir = new URL("../../shared/evaluation/runs/", import.meta.url);

@@ -7,6 +7,11 @@ const lib = JSON.parse(
   ),
 );
 
+// "end" check mode: the student may carry mistakes to the end (docs/check-mode.md).
+// The checker notes are not shown, and the tutor must not correct the content on its own either.
+const END_MODE_RULE = `
+  Check mode "end": do not judge or correct the content of the student's answers, and do not point out contradictions with the problem statement or with earlier stages. Only ask for what is still missing. The student's mistakes are reviewed after the last stage.`;
+
 // What the tutor may hear from the checker in P (same rules as C_CHECKER_NOTES below).
 const P_CHECKER_NOTES = {
   "input-type": () =>
@@ -32,7 +37,7 @@ export function pTutorPrompt(state) {
         .map((i) => P_CHECKER_NOTES[i.kind](i))
         .join("\n  - ")}\n`
     : "";
-
+  const endMode = state.checkMode === "end" ? END_MODE_RULE : "";
   return `${lib.commonRules.join("\n")}
 
   Stage: ${step.name}. Objective: ${step.objective}
@@ -48,7 +53,7 @@ export function pTutorPrompt(state) {
 
   Conversation so far:
   ${dialogue || "(none yet: start the stage with your first question)"}
-  ${retry}${notes}
+  ${retry}${notes}${endMode}
   Reply with JSON only, no text around it:
   {"verdict": "hint" | "next",
   "message": "your next message to the student",
@@ -86,7 +91,7 @@ export function cTutorPrompt(state) {
         .map((i) => C_CHECKER_NOTES[i.kind](i))
         .join("\n  - ")}\n`
     : "";
-
+  const endMode = state.checkMode === "end" ? END_MODE_RULE : "";
   return `${lib.commonRules.join("\n")}
 
   Stage: ${step.name}. This version of the stage works on ONE concrete case only.
@@ -106,7 +111,7 @@ export function cTutorPrompt(state) {
 
   Conversation so far:
   ${dialogue || "(none yet: start the stage with your first question)"}
-  ${retry}${notes}
+  ${retry}${notes}${endMode}
   Reply with JSON only, no text around it:
   {"verdict": "hint" | "next",
   "message": "your next message to the student",

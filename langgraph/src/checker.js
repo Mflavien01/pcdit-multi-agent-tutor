@@ -56,7 +56,7 @@ export async function checkExample(problemId, input, output) {
 
 // ---------- P: type and meaning of the student's answers ----------
 
-const checkerPrompts = JSON.parse(
+export const checkerPrompts = JSON.parse(
   readFileSync(
     new URL("../../shared/prompts/checker-prompts.json", import.meta.url),
     "utf8",
