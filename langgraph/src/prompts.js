@@ -7,20 +7,22 @@ const lib = JSON.parse(
   ),
 );
 
-// "end" check mode: the student may carry mistakes to the end (docs/check-mode.md).
-// The checker notes are not shown, and the tutor must not correct the content on its own either.
-const END_MODE_RULE = `
-  Check mode "end": do not judge or correct the content of the student's answers, and do not point out contradictions with the problem statement or with earlier stages. Only ask for what is still missing. The student's mistakes are reviewed after the last stage.`;
+// Checker side of the prompt, shared with CrewAI (shared/prompts/checker-prompts.json, docs/check-mode.md).
+// In "stage" mode: one neutral note per open issue, never a reference value ("note" only holds the
+// student's own words). In "end" mode: no note, and the tutor must not correct the content on its own.
+const checker = JSON.parse(
+  readFileSync(
+    new URL("../../shared/prompts/checker-prompts.json", import.meta.url),
+    "utf8",
+  ),
+);
 
-// What the tutor may hear from the checker in P (same rules as C_CHECKER_NOTES below).
-const P_CHECKER_NOTES = {
-  "input-type": () =>
-    "The type the student gave for the input does not fit the problem. Do not name a type and do not say it is wrong. Ask them to look again at what kind of value the function receives, and what its elements are.",
-  "output-type": () =>
-    "The type the student gave for the output does not fit the problem. Do not name a type and do not say it is wrong. Ask them to look again at what kind of value the function gives back, including any special case in the statement.",
-  "output-meaning": () =>
-    "What the student says the function returns does not fit the problem statement. Do not say it is wrong and do not give the answer. Ask them to re-read the statement and say in their own words exactly what the function returns.",
-};
+function checkerSection(state, issues) {
+  if (state.checkMode === "end") return `\n  ${checker.endModeRule}`;
+  if (!issues?.length) return "";
+  const notes = issues.map((i) => checker.tutorNotes[i.kind].replaceAll("<<note>>", i.note ?? ""));
+  return `\n${checker.tutorNotesHeader}\n  - ${notes.join("\n  - ")}\n`;
+}
 
 
 export function pTutorPrompt(state) {
@@ -31,13 +33,6 @@ export function pTutorPrompt(state) {
   const retry = state.problemGuardrailFeedback
     ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
     : "";
-  const issues = state.checkMode === "end" ? [] : (state.pIssues ?? []);
-  const notes = issues.length
-    ? `\nChecker notes, for you only (follow them, never quote them, do not move on with "next"):\n  - ${issues
-        .map((i) => P_CHECKER_NOTES[i.kind](i))
-        .join("\n  - ")}\n`
-    : "";
-  const endMode = state.checkMode === "end" ? END_MODE_RULE : "";
   return `${lib.commonRules.join("\n")}
 
   Stage: ${step.name}. Objective: ${step.objective}
@@ -53,7 +48,7 @@ export function pTutorPrompt(state) {
 
   Conversation so far:
   ${dialogue || "(none yet: start the stage with your first question)"}
-  ${retry}${notes}${endMode}
+  ${retry}${checkerSection(state, state.pIssues)}
   Reply with JSON only, no text around it:
   {"verdict": "hint" | "next",
   "message": "your next message to the student",
@@ -66,17 +61,6 @@ export function pTutorPrompt(state) {
   When the student corrects your summary, do not ask a new question: update "p" and, if nothing is missing, answer with verdict "next" so they can confirm again.`;
 }
 
-// What the tutor may hear from the checker: an issue kind and a neutral instruction, never a value
-// from the reference (docs/check-mode.md). "note" only holds the student's own words.
-const C_CHECKER_NOTES = {
-  "expected-output-mismatch": () =>
-    "The expected output the student announced does not fit their example. Do not say it is wrong and do not give any value. Say you will check it together, and ask them to apply their steps to their example one element at a time and compare the result with the output they announced.",
-  "working-mismatch": (issue) =>
-    `The student changed the expected output (${issue.note}). Point out neutrally that their own steps made them change it, and ask them to explain in one sentence why the new value is the expected output.`,
-  "example-unreadable": () =>
-    "The example input could not be read as a value. Ask the student to write it the way it would be given to the function, for example a list in square brackets.",
-};
-
 export function cTutorPrompt(state) {
   const step = lib.steps.C;
   const dialogue = (state.cHistory ?? [])
@@ -85,13 +69,6 @@ export function cTutorPrompt(state) {
   const retry = state.problemGuardrailFeedback
     ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
     : "";
-  const issues = state.checkMode === "end" ? [] : (state.cIssues ?? []);
-  const notes = issues.length
-    ? `\nChecker notes, for you only (follow them, never quote them, do not move on with "next"):\n  - ${issues
-        .map((i) => C_CHECKER_NOTES[i.kind](i))
-        .join("\n  - ")}\n`
-    : "";
-  const endMode = state.checkMode === "end" ? END_MODE_RULE : "";
   return `${lib.commonRules.join("\n")}
 
   Stage: ${step.name}. This version of the stage works on ONE concrete case only.
@@ -111,7 +88,7 @@ export function cTutorPrompt(state) {
 
   Conversation so far:
   ${dialogue || "(none yet: start the stage with your first question)"}
-  ${retry}${notes}${endMode}
+  ${retry}${checkerSection(state, state.cIssues)}
   Reply with JSON only, no text around it:
   {"verdict": "hint" | "next",
   "message": "your next message to the student",

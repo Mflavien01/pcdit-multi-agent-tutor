@@ -54,6 +54,8 @@ ended at its hint limit; in `end` mode it is any issue the student did not fix a
 
 ## What the tutor may receive
 
+- All tutor-facing texts of the checker (notes per issue, the `end` mode rule, the final review)
+  are in `shared/prompts/checker-prompts.json`. Both frameworks read them from there.
 - Only the issue kinds and a neutral instruction per kind, for example
   `output-type`: "Ask the student to look again at what kind of value the function gives back. Do not name the type."
 - Never a reference value, a type from the reference or the true output
