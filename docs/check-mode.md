@@ -17,11 +17,12 @@ so that runs stay comparable.
 1. Default: `shared/config/tutor-policy.json` (`checkMode.default`), set by the instructor.
 2. Override for one run: `--check-mode stage|end` on the command line (both frameworks).
 3. The mode used is printed at start and written as `checkMode` in every run file.
+4. The hint limit of each stage is in the same file (`hintLimit`).
 
 ## What the checker does (both modes)
 
-After each tutor turn, once the schema check passes, the checker compares the stage
-data with the reference (`shared/datasets/references/<problemId>.json`) and returns a
+After each tutor turn, as soon as the stage data contains what the check needs (for C:
+an example input and an expected output), the checker compares the stage data with the reference (`shared/datasets/references/<problemId>.json`) and returns a
 list of issues. An empty list means the stage is correct.
 
 | Stage | Issue                      | How it is detected                                                                      |
@@ -52,10 +53,24 @@ The checker runs in both modes. Only what is done with the issues changes.
   (e.g. never "the answer is 7" or "it should be an int").
 - Tone: never "correct" or "wrong". Use "let's check whether 4 is the expected output",
   then ask for the working.
+- Exception: the student's own earlier answers may be quoted (`working-mismatch`: "first 4, now 7").
+- The expected output stays as the student announced it: the tutor never changes it on its own,
+  it asks the student which value is the expected one.
+
+
+## Rewriting the tutor message
+
+The tutor writes its message and reads the student's answer in the same LLM call, so it
+writes before the checker runs. In `stage` mode, when the checker finds an issue the tutor
+did not know about, the tutor message is written again, once, with the checker notes.
+At most one rewrite per student turn.
+
 
 ## Recorded in the run file
 
-`checkMode`, and per stage: issues found, issues resolved, issues still open at the end.
+- `checkMode`;
+- `checkLog`: one entry per student turn where the checker found issues (`stage`, `turn`, issue kinds);
+- `cOpenIssues`: issue kinds still open when C ended.
 
 ## Why the stage ends at the hint limit
 
