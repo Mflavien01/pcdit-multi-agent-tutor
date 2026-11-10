@@ -29,6 +29,7 @@ const State = new StateSchema({
   problemGuardrailAttempts: z.number().int().nonnegative().optional(),
 
   problemId: z.string(),
+  checkMode: z.enum(["stage", "end"]).optional(), // when the checker may block: every stage (default) or only at the end
   history: z
     .array(z.object({ role: z.enum(["tutor", "student"]), text: z.string() }))
     .optional(),
