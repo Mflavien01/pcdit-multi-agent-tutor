@@ -57,6 +57,7 @@ export function pTutorPrompt(state) {
   - Fill it only with what the student actually said. Leave "" for anything they have not said yet.
   - Always return the full "p", updated with the student's latest words. When the student corrects or adds something, change the matching field.
   - "constraints" lists conditions the student mentions about the input or the output (for example "never empty", "can contain negative numbers"). Do not add a condition that is already listed in other words.
+  - "type" holds the student's words for the kind of value (for example "a list of integers", "an integer"). When the student answers about the input or the output, update that side only: never copy the output type into the input, or the reverse.
   When the student corrects your summary, do not ask a new question: update "p" and, if nothing is missing, answer with verdict "next" so they can confirm again.`;
 }
 

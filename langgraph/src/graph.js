@@ -200,7 +200,8 @@ async function pTutorNode(state) {
     return {
       tutorMessage: out.message ?? "",
       pVerdict: out.verdict === "next" ? "next" : "hint",
-      pData: mergeP(state.pData, out.p),
+      // A rewrite only changes the message: the student said nothing new, so the data of the first pass is kept.
+      pData: state.pRewritten ? state.pData : mergeP(state.pData, out.p),
       pNotesSeen: seen,
     };
   } catch {
@@ -370,7 +371,8 @@ async function cTutorNode(state) {
     return {
       tutorMessage: out.message ?? "",
       cVerdict: out.verdict === "next" ? "next" : "hint",
-      cData: mergeC(state.cData, out.c),
+      // A rewrite only changes the message: the student said nothing new, so the data of the first pass is kept.
+      cData: state.cRewritten ? state.cData : mergeC(state.cData, out.c),
       cNotesSeen: seen,
     };
   } catch {
