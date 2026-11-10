@@ -18,7 +18,12 @@ import {
 } from "./prompts.js";
 import { callLLM } from "./llm.js";
 import { noCodeGuardrail } from "./guardrails.js";
-import { checkExample, checkType, checkOutputMeaning } from "./checker.js";
+import {
+  checkExample,
+  checkType,
+  checkOutputMeaning,
+  checkerPrompts,
+} from "./checker.js";
 
 const State = new StateSchema({
   problem: z.string(), //only initial required state
@@ -63,6 +68,7 @@ const State = new StateSchema({
   cRewritten: z.boolean().optional(), // the tutor message was already rewritten once in this turn
   cRoute: z.enum(["student", "rewrite", "done"]).optional(),
   checkLog: z.array(z.any()).optional(), // every issue found, for the run file
+  review: z.any().optional(), // issues still open after C and the message shown to the student
   design: z.string().optional(),
 
   implementation: z.string().optional(),
@@ -119,7 +125,10 @@ function mergeP(previous = {}, next = {}) {
       type: pick(previous.output?.type, next.output?.type),
     },
     problem: pick(previous.problem, next.problem),
-    constraints: [...new Set([...list(previous.constraints), ...list(next.constraints)])],
+    // The LLM returns the full list every turn, so it can merge two wordings of the same condition.
+    constraints: list(next.constraints).length
+      ? [...new Set(list(next.constraints))]
+      : list(previous.constraints),
   };
 }
 // Same idea as mergeP. Steps are replaced as a whole only when the LLM sends non-empty ones,
@@ -513,17 +522,29 @@ const cGraph = new StateGraph(State)
   })
   .addEdge("C_STUDENT", "C_TUTOR")
   .compile();
+
+// After the last checked stage (currently C): one neutral message listing what is still open,
+// in both check modes (docs/check-mode.md). Fixed texts, no LLM call, never a reference value.
+function reviewNode(state) {
+  const open = [...new Set([...(state.pIssues ?? []), ...(state.cIssues ?? [])].map((i) => i.kind))];
+  if (!open.length) return { review: { openIssues: [], message: "" } };
+  const message = [checkerPrompts.reviewIntro, ...open.map((kind) => `- ${checkerPrompts.review[kind]}`)].join("\n");
+  console.log(`\nTUTOR: ${message}`);
+  return { review: { openIssues: open, message } };
+}
 const checkpointer = new MemorySaver();
 
 export const graph = new StateGraph(State)
   .addNode("P", pGraph)
   .addNode("C", cGraph)
+  .addNode("REVIEW", reviewNode)
   .addNode("D", designNode)
   .addNode("I", implementationNode)
   .addNode("T", testingNode)
   .addEdge(START, "P")
   .addEdge("P", "C")
-  .addEdge("C", "D")
+  .addEdge("C", "REVIEW")
+  .addEdge("REVIEW", "D")
   .addEdge("D", "I")
   .addEdge("I", "T")
   .addEdge("T", END)

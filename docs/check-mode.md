@@ -46,7 +46,11 @@ The checker runs in both modes. Only what is done with the issues changes.
 | Issues found during a stage         | verdict forced to `hint`; the tutor receives the issue kinds                | stored only; the tutor is not told             |
 | Can the student leave the stage?    | no, until the issues are gone or the hint limit is reached                  | yes, as soon as the schema is complete         |
 | Hint limit reached with issues left | the stage ends (`exit: "limit"`) and the issues stay in the unresolved list | does not apply                                 |
-| After the last stage                | one neutral message lists the unresolved issues, if any                     | one neutral message lists all the issues found |
+| After the last checked stage (currently C) | one neutral message lists the issues still open, if any | same |
+
+The final message uses fixed texts (`reviewIntro` and `review` in `shared/prompts/checker-prompts.json`),
+with no LLM call and no reference value. In `stage` mode an issue is still open only when a stage
+ended at its hint limit; in `end` mode it is any issue the student did not fix alone.
 
 ## What the tutor may receive
 
@@ -75,6 +79,7 @@ At most one rewrite per student turn.
 - `checkLog`: one entry per student turn where the checker found issues (`stage`, `turn`, issue kinds);
 - `pOpenIssues`: issue kinds still open when P ended;
 - `cOpenIssues`: issue kinds still open when C ended.
+- `review`: the issues still open after C and the message shown to the student.
 
 ## Why the stage ends at the hint limit
 
