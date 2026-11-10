@@ -7,6 +7,17 @@ const lib = JSON.parse(
   ),
 );
 
+// What the tutor may hear from the checker in P (same rules as C_CHECKER_NOTES below).
+const P_CHECKER_NOTES = {
+  "input-type": () =>
+    "The type the student gave for the input does not fit the problem. Do not name a type and do not say it is wrong. Ask them to look again at what kind of value the function receives, and what its elements are.",
+  "output-type": () =>
+    "The type the student gave for the output does not fit the problem. Do not name a type and do not say it is wrong. Ask them to look again at what kind of value the function gives back, including any special case in the statement.",
+  "output-meaning": () =>
+    "What the student says the function returns does not fit the problem statement. Do not say it is wrong and do not give the answer. Ask them to re-read the statement and say in their own words exactly what the function returns.",
+};
+
+
 export function pTutorPrompt(state) {
   const step = lib.steps.P;
   const dialogue = (state.history ?? [])
@@ -15,12 +26,19 @@ export function pTutorPrompt(state) {
   const retry = state.problemGuardrailFeedback
     ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
     : "";
+  const issues = state.checkMode === "end" ? [] : (state.pIssues ?? []);
+  const notes = issues.length
+    ? `\nChecker notes, for you only (follow them, never quote them, do not move on with "next"):\n  - ${issues
+        .map((i) => P_CHECKER_NOTES[i.kind](i))
+        .join("\n  - ")}\n`
+    : "";
 
   return `${lib.commonRules.join("\n")}
 
   Stage: ${step.name}. Objective: ${step.objective}
   Instructions:
   - ${step.instructions.join("\n- ")}
+  - Never judge an answer: no "correct", "wrong", "right", "spot-on", "great" or "you got it". Repeat what the student said in neutral words, then ask your next question.
   Forbidden:
   - ${step.forbiddenBehaviors.join("\n- ")}
 
@@ -30,7 +48,7 @@ export function pTutorPrompt(state) {
 
   Conversation so far:
   ${dialogue || "(none yet: start the stage with your first question)"}
-  ${retry}
+  ${retry}${notes}
   Reply with JSON only, no text around it:
   {"verdict": "hint" | "next",
   "message": "your next message to the student",
@@ -38,7 +56,8 @@ export function pTutorPrompt(state) {
   Rules for "p":
   - Fill it only with what the student actually said. Leave "" for anything they have not said yet.
   - Always return the full "p", updated with the student's latest words. When the student corrects or adds something, change the matching field.
-  - "constraints" lists conditions the student mentions about the input or the output (for example "never empty", "can contain negative numbers").
+  - "constraints" lists conditions the student mentions about the input or the output (for example "never empty", "can contain negative numbers"). Do not add a condition that is already listed in other words.
+  - "type" holds the student's words for the kind of value (for example "a list of integers", "an integer"). When the student answers about the input or the output, update that side only: never copy the output type into the input, or the reverse.
   When the student corrects your summary, do not ask a new question: update "p" and, if nothing is missing, answer with verdict "next" so they can confirm again.`;
 }
 

@@ -27,6 +27,10 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 
+
+# Option A lives in shared/checker/types.py: the tutors use the same code.
+from shared.checker.types import infer_types, same_type, words_to_type
+
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.normpath(os.path.join(here, "..", "..", ".."))
 shared_dir = os.path.join(root, "shared")
@@ -36,71 +40,7 @@ def load(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
-
-# ---------- Option A: type inference + keyword rules ----------
-
-def type_of(value):
-    """Python type of one value, written like a type hint: [3, 7] -> 'list[int]'."""
-    if value is None:
-        return "None"
-    if isinstance(value, bool):  # checked before int: True is also an int in Python
-        return "bool"
-    if isinstance(value, list):
-        inner = union(type_of(v) for v in value)
-        return f"list[{inner}]" if inner else "list"
-    return type(value).__name__  # int, float, str
-
-
-def union(names):
-    names = sorted(set(n for n in names if n), key=lambda n: (n == "None", n))  # None always last
-    return " | ".join(names)
-
-
-def infer_types(problem):
-    """Infer the input and output types from the instructor's test cases."""
-    inputs = [type_of(t["args"][0]) for t in problem["tests"]]
-    inputs = [t for t in inputs if t != "list"] or inputs  # an empty list says nothing about its elements
-    outputs = [type_of(t["expected"]) for t in problem["tests"]]
-    return {"input": union(inputs), "output": union(outputs)}
-
-
-ELEMENT_RULES = [  # order matters: the first rule that matches wins
-    ("bool", r"\bbool(ean)?s?\b|\btrue\s*(or|/)\s*false\b"),
-    ("str", r"\bstr(ing)?s?\b|\btext\b|\bcharacters?\b"),
-    ("float", r"\bfloats?\b|\bdecimal numbers?\b|\breal numbers?\b"),
-    ("int", r"\bint(eger)?s?\b|\bwhole numbers?\b|\bno decimals?\b"),
-]
-CONTAINER_RULE = r"\blist\b|\barray\b|\bsequence\b"
-NONE_RULE = r"\bnone\b|\bnothing\b|\bnull\b|\boptional\b"
-
-
-def words_to_type(text):
-    """Map a student's words to a type with fixed rules. None when the words are too vague."""
-    t = text.lower()
-    element = next((name for name, rule in ELEMENT_RULES if re.search(rule, t)), None)
-    if re.search(r"\bstr(ing)?\b", t) and re.search(r"\bnumbers?\b", t):
-        element = "str"  # "a string of numbers" is still a string
-    if element is None:
-        return "None" if re.search(NONE_RULE, t) else None
-    if re.search(CONTAINER_RULE, t) and element != "str":
-        result = f"list[{element}]"
-    elif re.search(CONTAINER_RULE, t) and re.search(r"\bcharacters?\b", t):
-        result = "list[str]"  # "a list of characters" is not a string
-    else:
-        result = element
-    if re.search(NONE_RULE, t):
-        result = union([result, "None"])
-    return result
-
-
-def same_type(a, b):
-    def parts(s):
-        return union(p.strip() for p in s.split("|"))
-    return a is not None and parts(a) == parts(b)
-
-
 # ---------- Option B: LLM judge ----------
-
 def load_key():
     if os.getenv("OPENROUTER_API_KEY"):
         return os.environ["OPENROUTER_API_KEY"]
@@ -112,15 +52,9 @@ def load_key():
 
 
 def judge_prompt(reference_type, text):
-    return f"""You check one answer of a novice programmer in the Problem stage of PCDIT.
-Reference type, in Python notation: {reference_type}
-The student described this type as: "{text}"
-
-Does the student's description name the same type?
-- Accept any plain-English wording of the same type ("a list of whole numbers" = list[int], "True or False" = bool).
-- Reject when the container or the element type is missing, different or ambiguous ("numbers" does not say integer).
-- When the reference type can be None, reject if the student does not mention the None case.
-Reply with JSON only: {{"match": true}} or {{"match": false}}"""
+    # same prompt as the tutors' checker: shared/prompts/checker-prompts.json
+    template = load(os.path.join(shared_dir, "prompts", "checker-prompts.json"))["typeJudge"]
+    return template.replace("<<referenceType>>", reference_type).replace("<<text>>", text)
 
 
 def call_llm(key, model, prompt):

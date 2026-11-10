@@ -169,6 +169,7 @@ async function main() {
       pData: result.pData ?? null,
       cData: result.cData ?? null,
       checkLog: result.checkLog ?? [],
+      pOpenIssues: (result.pIssues ?? []).map((i) => i.kind),
       cOpenIssues: (result.cIssues ?? []).map((i) => i.kind),
       transcript,
     };

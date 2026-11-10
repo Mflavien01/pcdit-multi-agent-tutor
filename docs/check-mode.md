@@ -27,12 +27,15 @@ list of issues. An empty list means the stage is correct.
 
 | Stage | Issue                      | How it is detected                                                                      |
 | ----- | -------------------------- | --------------------------------------------------------------------------------------- |
-| P     | `input-type`               | hybrid type check (rules, then LLM when the rules reject)                               |
-| P     | `output-type`              | hybrid type check                                                                       |
-| P     | `output-meaning`           | LLM compares `output.answer` with the reference answer                                  |
+| P     | `input-type`               | hybrid type check: rules of `shared/checker/types.py`, then `typeJudge` (`shared/prompts/checker-prompts.json`) only when the rules reject |
+| P     | `output-type`              | same hybrid type check                                                                  |
+| P     | `output-meaning`           | `meaningJudge` compares `output.answer` with the reference answer                       |
 | C     | `example-unreadable`       | `shared/checker/reference.py` returns `unparsed` and the LLM rewrite fails too          |
 | C     | `expected-output-mismatch` | `reference.py` returns `mismatch`                                                       |
 | C     | `working-mismatch`         | the expected output changed during the stage (e.g. 4, then 7 at the end of the working) |
+
+A P field is checked again only when its text changed. When a judge reply cannot be read,
+the field is not blocked.
 
 The checker runs in both modes. Only what is done with the issues changes.
 
@@ -70,6 +73,7 @@ At most one rewrite per student turn.
 
 - `checkMode`;
 - `checkLog`: one entry per student turn where the checker found issues (`stage`, `turn`, issue kinds);
+- `pOpenIssues`: issue kinds still open when P ended;
 - `cOpenIssues`: issue kinds still open when C ended.
 
 ## Why the stage ends at the hint limit

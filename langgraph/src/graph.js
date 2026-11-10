@@ -18,7 +18,7 @@ import {
 } from "./prompts.js";
 import { callLLM } from "./llm.js";
 import { noCodeGuardrail } from "./guardrails.js";
-import { checkExample } from "./checker.js";
+import { checkExample, checkType, checkOutputMeaning } from "./checker.js";
 
 const State = new StateSchema({
   problem: z.string(), //only initial required state
@@ -40,6 +40,13 @@ const State = new StateSchema({
   pHints: z.number().int().optional(),
   pExit: z.enum(["next", "limit"]).optional(), // how P ended: complete answer or hint limit
   pConfirmed: z.boolean().optional(),
+  pIssues: z
+    .array(z.object({ kind: z.string(), note: z.string().optional() }))
+    .optional(), // checker result for the current P data
+  pChecked: z.any().optional(), // last checked text and result per field, so a field is checked once
+  pNotesSeen: z.string().optional(), // issue kinds the tutor knew about when it wrote its last message
+  pRewritten: z.boolean().optional(), // the tutor message was already rewritten once in this turn
+  pRoute: z.enum(["student", "rewrite", "confirm"]).optional(),
 
   cHistory: z
     .array(z.object({ role: z.enum(["tutor", "student"]), text: z.string() }))
@@ -182,20 +189,76 @@ async function testingNode(state) {
   };
 }
 
+const issueKinds = (issues) => (issues ?? []).map((i) => i.kind).join(",");
+
 async function pTutorNode(state) {
   console.log("\n[P] Tutor");
   const raw = await callLLM(pTutorPrompt(state));
+  const seen = state.checkMode === "end" ? "" : issueKinds(state.pIssues); // what the prompt showed
   try {
     const out = parseJSON(raw);
     return {
       tutorMessage: out.message ?? "",
       pVerdict: out.verdict === "next" ? "next" : "hint",
-      pData: mergeP(state.pData, out.p),
+      // A rewrite only changes the message: the student said nothing new, so the data of the first pass is kept.
+      pData: state.pRewritten ? state.pData : mergeP(state.pData, out.p),
+      pNotesSeen: seen,
     };
   } catch {
     runStats.invalidJson += 1;
-    return { tutorMessage: "", pVerdict: "hint" }; // unreadable JSON: P_GUARD will reject it
+    return { tutorMessage: "", pVerdict: "hint", pNotesSeen: seen }; // unreadable JSON: P_GUARD will reject it
   }
+}
+
+// Compares the P data with the reference. Runs in both check modes (docs/check-mode.md).
+// A field is checked again only when its text changed, to avoid paying twice for the same answer.
+async function pRefNode(state) {
+  const p = state.pData ?? {};
+  const before = state.pChecked ?? {};
+  const checked = { ...before };
+  const checks = [
+    [
+      "input-type",
+      "input.type",
+      p.input?.type,
+      (t) => checkType(state.problemId, "input", t),
+    ],
+    [
+      "output-type",
+      "output.type",
+      p.output?.type,
+      (t) => checkType(state.problemId, "output", t),
+    ],
+    [
+      "output-meaning",
+      "output.answer",
+      p.output?.answer,
+      (t) => checkOutputMeaning(state.problemId, state.problem, t),
+    ],
+  ];
+  const issues = [];
+  for (const [kind, field, value, check] of checks) {
+    const text = value?.trim();
+    if (!text) continue; // nothing to check yet: the schema check asks for it
+    if (before[field]?.text !== text)
+      checked[field] = { text, ok: await check(text) };
+    if (checked[field].ok === false) issues.push({ kind });
+  }
+
+  // One log entry per student turn: a rewrite of the tutor message runs this node a second time.
+  const log = state.checkLog ?? [];
+  const entry = {
+    stage: "P",
+    turn: state.history?.length ?? 0,
+    issues: issues.map((i) => i.kind),
+  };
+  const repeated = JSON.stringify(log.at(-1)) === JSON.stringify(entry);
+  if (issues.length) console.log("[P] Checker:", issueKinds(issues));
+  return {
+    pIssues: issues,
+    pChecked: checked,
+    checkLog: issues.length && !repeated ? [...log, entry] : log,
+  };
 }
 
 function problemGuardrailNode(state) {
@@ -238,18 +301,28 @@ function pCheckNode(state) {
   }
   const hints = state.pHints ?? 0;
   const firstTurn = !state.history?.length; // the opening question is not a hint
+  // In "stage" mode the checker's issues keep the student in P; in "end" mode they never block.
+  const blocking =
+    state.checkMode !== "end" && (state.pIssues?.length ?? 0) > 0;
 
-  if (state.pVerdict === "next" && schemaOk)
-    return { pHints: hints, pExit: "next" };
-  if (firstTurn) return { pVerdict: "hint", pHints: hints };
+  if (state.pVerdict === "next" && schemaOk && !blocking)
+    return { pHints: hints, pExit: "next", pRoute: "confirm" };
+  // The message was written before the tutor knew these issues: rewrite it once, with the notes.
+  if (
+    blocking &&
+    state.pNotesSeen !== issueKinds(state.pIssues) &&
+    !state.pRewritten
+  )
+    return { pVerdict: "hint", pRewritten: true, pRoute: "rewrite" };
+  if (firstTurn) return { pVerdict: "hint", pHints: hints, pRoute: "student" };
   if (hints + 1 > hintLimit.P)
-    return { pVerdict: "hint", pHints: hints, pExit: "limit" }; // the message over the limit is never sent
-  return { pVerdict: "hint", pHints: hints + 1 };
-}
-
-function routeAfterPCheck(state) {
-  if (state.pVerdict === "next" || state.pExit === "limit") return "confirm";
-  return "student";
+    return {
+      pVerdict: "hint",
+      pHints: hints,
+      pExit: "limit",
+      pRoute: "confirm",
+    }; // the message over the limit is never sent
+  return { pVerdict: "hint", pHints: hints + 1, pRoute: "student" };
 }
 
 function pStudentNode(state) {
@@ -265,6 +338,7 @@ function pStudentNode(state) {
       { role: "student", text: answer },
     ],
     problemGuardrailAttempts: 0,
+    pRewritten: false, // a new student turn allows a new rewrite
   };
 }
 
@@ -284,10 +358,9 @@ function pConfirmNode(state) {
       },
       { role: "student", text: answer },
     ],
+    pRewritten: false,
   };
 }
-
-const issueKinds = (issues) => (issues ?? []).map((i) => i.kind).join(",");
 
 async function cTutorNode(state) {
   console.log("\n[C] Tutor");
@@ -298,7 +371,8 @@ async function cTutorNode(state) {
     return {
       tutorMessage: out.message ?? "",
       cVerdict: out.verdict === "next" ? "next" : "hint",
-      cData: mergeC(state.cData, out.c),
+      // A rewrite only changes the message: the student said nothing new, so the data of the first pass is kept.
+      cData: state.cRewritten ? state.cData : mergeC(state.cData, out.c),
       cNotesSeen: seen,
     };
   } catch {
@@ -393,19 +467,22 @@ function cStudentNode(state) {
 const pGraph = new StateGraph(State)
   .addNode("P_TUTOR", pTutorNode)
   .addNode("P_GUARD", problemGuardrailNode)
+  .addNode("P_REF", pRefNode)
   .addNode("P_CHECK", pCheckNode)
   .addNode("P_STUDENT", pStudentNode)
   .addNode("P_CONFIRM", pConfirmNode)
   .addEdge(START, "P_TUTOR")
   .addEdge("P_TUTOR", "P_GUARD")
   .addConditionalEdges("P_GUARD", routeAfterProblemGuardrail, {
-    accepted: "P_CHECK",
+    accepted: "P_REF",
     retry: "P_TUTOR",
-    rejected: "P_CHECK",
+    rejected: "P_REF",
   })
-  .addConditionalEdges("P_CHECK", routeAfterPCheck, {
+  .addEdge("P_REF", "P_CHECK")
+  .addConditionalEdges("P_CHECK", (s) => s.pRoute, {
     confirm: "P_CONFIRM",
     student: "P_STUDENT",
+    rewrite: "P_TUTOR",
   })
   .addEdge("P_STUDENT", "P_TUTOR")
   .addConditionalEdges(
