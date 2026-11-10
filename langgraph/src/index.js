@@ -168,6 +168,8 @@ async function main() {
       metrics,
       pData: result.pData ?? null,
       cData: result.cData ?? null,
+      checkLog: result.checkLog ?? [],
+      cOpenIssues: (result.cIssues ?? []).map((i) => i.kind),
       transcript,
     };
     const runsDir = new URL("../../shared/evaluation/runs/", import.meta.url);

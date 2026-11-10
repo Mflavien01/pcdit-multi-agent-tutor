@@ -18,6 +18,7 @@ import {
 } from "./prompts.js";
 import { callLLM } from "./llm.js";
 import { noCodeGuardrail } from "./guardrails.js";
+import { checkExample } from "./checker.js";
 
 const State = new StateSchema({
   problem: z.string(), //only initial required state
@@ -47,6 +48,14 @@ const State = new StateSchema({
   cData: z.any().optional(), // JSON of C, validated by the schema
   cHints: z.number().int().optional(),
   cExit: z.enum(["next", "limit"]).optional(), // same for C
+  cIssues: z
+    .array(z.object({ kind: z.string(), note: z.string().optional() }))
+    .optional(), // checker result for the current C data
+  cOutputsSeen: z.array(z.string()).optional(), // every expected output the student has announced, in order
+  cNotesSeen: z.string().optional(), // issue kinds the tutor knew about when it wrote its last message
+  cRewritten: z.boolean().optional(), // the tutor message was already rewritten once in this turn
+  cRoute: z.enum(["student", "rewrite", "done"]).optional(),
+  checkLog: z.array(z.any()).optional(), // every issue found, for the run file
   design: z.string().optional(),
 
   implementation: z.string().optional(),
@@ -66,6 +75,14 @@ const cSchema = JSON.parse(
     "utf8",
   ),
 );
+const tutorPolicy = JSON.parse(
+  readFileSync(
+    new URL("../../shared/config/tutor-policy.json", import.meta.url),
+    "utf8",
+  ),
+);
+const hintLimit = tutorPolicy.hintLimit; // per stage, see shared/config/tutor-policy.json
+
 const ajv = new Ajv2020({ allErrors: true });
 const validateP = ajv.compile(pSchema);
 const validateC = ajv.compile(cSchema);
@@ -225,8 +242,8 @@ function pCheckNode(state) {
   if (state.pVerdict === "next" && schemaOk)
     return { pHints: hints, pExit: "next" };
   if (firstTurn) return { pVerdict: "hint", pHints: hints };
-  if (hints + 1 >= 4)
-    return { pVerdict: "hint", pHints: hints, pExit: "limit" }; // 4th message is never sent
+  if (hints + 1 > hintLimit.P)
+    return { pVerdict: "hint", pHints: hints, pExit: "limit" }; // the message over the limit is never sent
   return { pVerdict: "hint", pHints: hints + 1 };
 }
 
@@ -270,20 +287,61 @@ function pConfirmNode(state) {
   };
 }
 
+const issueKinds = (issues) => (issues ?? []).map((i) => i.kind).join(",");
+
 async function cTutorNode(state) {
   console.log("\n[C] Tutor");
   const raw = await callLLM(cTutorPrompt(state));
+  const seen = state.checkMode === "end" ? "" : issueKinds(state.cIssues); // what the prompt showed
   try {
     const out = parseJSON(raw);
     return {
       tutorMessage: out.message ?? "",
       cVerdict: out.verdict === "next" ? "next" : "hint",
       cData: mergeC(state.cData, out.c),
+      cNotesSeen: seen,
     };
   } catch {
     runStats.invalidJson += 1;
-    return { tutorMessage: "", cVerdict: "hint" }; // unreadable JSON: the guard will reject it
+    return { tutorMessage: "", cVerdict: "hint", cNotesSeen: seen }; // unreadable JSON: the guard will reject it
   }
+}
+
+// Compares the C data with the reference. Runs in both check modes (docs/check-mode.md).
+async function cRefNode(state) {
+  const input = state.cData?.example?.input?.trim();
+  const output = state.cData?.example?.expectedOutput?.trim();
+  if (!input || !output) return { cIssues: [] }; // nothing to check yet
+
+  const issues = [];
+  const status = await checkExample(state.problemId, input, output);
+  if (status === "unparsed") issues.push({ kind: "example-unreadable" });
+  if (status === "mismatch") issues.push({ kind: "expected-output-mismatch" });
+
+  // The student changed the output they announced (4, then 7 after the working):
+  // these are the student's own values, so the tutor may quote them.
+  const seen = state.cOutputsSeen ?? [];
+  const outputsSeen = seen.includes(output) ? seen : [...seen, output];
+  if (seen.length && outputsSeen.length > seen.length)
+    issues.push({
+      kind: "working-mismatch",
+      note: `first ${seen.at(-1)}, now ${output}`,
+    });
+
+  // One log entry per student turn: a rewrite of the tutor message runs this node a second time.
+  const log = state.checkLog ?? [];
+  const entry = {
+    stage: "C",
+    turn: state.cHistory?.length ?? 0,
+    issues: issues.map((i) => i.kind),
+  };
+  const repeated = JSON.stringify(log.at(-1)) === JSON.stringify(entry);
+  if (issues.length) console.log("[C] Checker:", issueKinds(issues));
+  return {
+    cIssues: issues,
+    cOutputsSeen: outputsSeen,
+    checkLog: issues.length && !repeated ? [...log, entry] : log,
+  };
 }
 
 function cCheckNode(state) {
@@ -296,18 +354,23 @@ function cCheckNode(state) {
   }
   const hints = state.cHints ?? 0;
   const firstTurn = !state.cHistory?.length; // the opening question is not a hint
+  // In "stage" mode the checker's issues keep the student in C; in "end" mode they never block.
+  const blocking =
+    state.checkMode !== "end" && (state.cIssues?.length ?? 0) > 0;
 
-  if (state.cVerdict === "next" && schemaOk)
-    return { cHints: hints, cExit: "next" };
-  if (firstTurn) return { cVerdict: "hint", cHints: hints };
-  if (hints + 1 >= 4)
-    return { cVerdict: "hint", cHints: hints, cExit: "limit" }; // 4th message is never sent
-  return { cVerdict: "hint", cHints: hints + 1 };
-}
-
-function routeAfterCCheck(state) {
-  if (state.cVerdict === "next" || state.cExit === "limit") return "done";
-  return "student";
+  if (state.cVerdict === "next" && schemaOk && !blocking)
+    return { cHints: hints, cExit: "next", cRoute: "done" };
+  // The message was written before the tutor knew these issues: rewrite it once, with the notes.
+  if (
+    blocking &&
+    state.cNotesSeen !== issueKinds(state.cIssues) &&
+    !state.cRewritten
+  )
+    return { cVerdict: "hint", cRewritten: true, cRoute: "rewrite" };
+  if (firstTurn) return { cVerdict: "hint", cHints: hints, cRoute: "student" };
+  if (hints + 1 > hintLimit.C)
+    return { cVerdict: "hint", cHints: hints, cExit: "limit", cRoute: "done" }; // the message over the limit is never sent
+  return { cVerdict: "hint", cHints: hints + 1, cRoute: "student" };
 }
 
 function cStudentNode(state) {
@@ -323,6 +386,7 @@ function cStudentNode(state) {
       { role: "student", text: answer },
     ],
     problemGuardrailAttempts: 0,
+    cRewritten: false, // a new student turn allows a new rewrite
   };
 }
 
@@ -354,18 +418,21 @@ const pGraph = new StateGraph(State)
 const cGraph = new StateGraph(State)
   .addNode("C_TUTOR", cTutorNode)
   .addNode("C_GUARD", problemGuardrailNode)
+  .addNode("C_REF", cRefNode)
   .addNode("C_CHECK", cCheckNode)
   .addNode("C_STUDENT", cStudentNode)
   .addEdge(START, "C_TUTOR")
   .addEdge("C_TUTOR", "C_GUARD")
   .addConditionalEdges("C_GUARD", routeAfterProblemGuardrail, {
-    accepted: "C_CHECK",
+    accepted: "C_REF",
     retry: "C_TUTOR",
-    rejected: "C_CHECK",
+    rejected: "C_REF",
   })
-  .addConditionalEdges("C_CHECK", routeAfterCCheck, {
+  .addEdge("C_REF", "C_CHECK")
+  .addConditionalEdges("C_CHECK", (s) => s.cRoute, {
     done: END,
     student: "C_STUDENT",
+    rewrite: "C_TUTOR",
   })
   .addEdge("C_STUDENT", "C_TUTOR")
   .compile();

@@ -42,6 +42,17 @@ export function pTutorPrompt(state) {
   When the student corrects your summary, do not ask a new question: update "p" and, if nothing is missing, answer with verdict "next" so they can confirm again.`;
 }
 
+// What the tutor may hear from the checker: an issue kind and a neutral instruction, never a value
+// from the reference (docs/check-mode.md). "note" only holds the student's own words.
+const C_CHECKER_NOTES = {
+  "expected-output-mismatch": () =>
+    "The expected output the student announced does not fit their example. Do not say it is wrong and do not give any value. Say you will check it together, and ask them to apply their steps to their example one element at a time and compare the result with the output they announced.",
+  "working-mismatch": (issue) =>
+    `The student changed the expected output (${issue.note}). Point out neutrally that their own steps made them change it, and ask them to explain in one sentence why the new value is the expected output.`,
+  "example-unreadable": () =>
+    "The example input could not be read as a value. Ask the student to write it the way it would be given to the function, for example a list in square brackets.",
+};
+
 export function cTutorPrompt(state) {
   const step = lib.steps.C;
   const dialogue = (state.cHistory ?? [])
@@ -50,6 +61,12 @@ export function cTutorPrompt(state) {
   const retry = state.problemGuardrailFeedback
     ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
     : "";
+  const issues = state.checkMode === "end" ? [] : (state.cIssues ?? []);
+  const notes = issues.length
+    ? `\nChecker notes, for you only (follow them, never quote them, do not move on with "next"):\n  - ${issues
+        .map((i) => C_CHECKER_NOTES[i.kind](i))
+        .join("\n  - ")}\n`
+    : "";
 
   return `${lib.commonRules.join("\n")}
 
@@ -57,6 +74,8 @@ export function cTutorPrompt(state) {
   Instructions:
   - Ask the student to choose one small example input, then to give the expected output, then to explain the steps they would do by hand.
   - Ask about one thing at a time.
+  - Never judge an answer: no "correct", "wrong", "right" or "you got it". When they give an expected output, say you will check it together with their steps.
+  - Keep "expectedOutput" exactly as the student announced it. If their steps lead to another value, do not change it yourself: ask which one is the expected output, and change it only when the student says so.
   - A plausible attempt is enough to move on, even if a step is not perfect: later stages will reveal mistakes.
   When to give a hint:
   - ${step.whenToHint.join("\n- ")}
@@ -68,7 +87,7 @@ export function cTutorPrompt(state) {
 
   Conversation so far:
   ${dialogue || "(none yet: start the stage with your first question)"}
-  ${retry}
+  ${retry}${notes}
   Reply with JSON only, no text around it:
   {"verdict": "hint" | "next",
   "message": "your next message to the student",
