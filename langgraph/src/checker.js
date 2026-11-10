@@ -28,20 +28,16 @@ async function runReference(problemId, input, output) {
 
 // Only when the rules cannot read the example ("three, one and four"): ask the LLM to rewrite it.
 async function rewriteAsValue(input) {
-  const reply =
-    await callLLM(`Rewrite this example input as a Python literal, for instance a list in square brackets.
-Do not change, add or remove any element.
-Example input: ${input}
-Reply with JSON only: {"value": "..."}. If it cannot be written as a value, reply {"value": ""}.`);
-  try {
-    return (
-      JSON.parse(
-        reply.replace(/^\s*```(json)?\s*|\s*```\s*$/g, ""),
-      ).value?.trim() || null
-    );
-  } catch {
-    return null;
-  }
+    const reply = await callLLM(fill(checkerPrompts.rewriteExample, { input }));
+    try {
+        return (
+        JSON.parse(
+            reply.replace(/^\s*```(json)?\s*|\s*```\s*$/g, ""),
+        ).value?.trim() || null
+        );
+    } catch {
+        return null;
+    }
 }
 
 // Returns "match", "mismatch" or "unparsed". The true output stays here.

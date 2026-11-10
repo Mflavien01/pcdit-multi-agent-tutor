@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "description": "Prompts of the checker, shared by both frameworks and the evaluation scripts. Placeholders are written <<name>>. The checker reads the reference; these prompts are never sent to the tutor.",
+  "description": "Prompts and fixed texts of the checker, shared by both frameworks and the evaluation scripts. Placeholders are written <<name>>. Judges read the reference; tutor notes and review texts never contain a reference value.",
   "typeJudge": "You check one answer of a novice programmer in the Problem stage of PCDIT.\nReference type, in Python notation: <<referenceType>>\nThe student described this type as: \"<<text>>\"\n\nDoes the student's description name the same type?\n- Accept any plain-English wording of the same type (\"a list of whole numbers\" = list[int], \"True or False\" = bool).\n- Reject when the container or the element type is missing, different or ambiguous (\"numbers\" does not say integer).\n- When the reference type can be None, reject if the student does not mention the None case.\nReply with JSON only: {\"match\": true} or {\"match\": false}",
   "meaningJudge": "You check one answer of a novice programmer in the Problem stage of PCDIT.\nProblem statement: <<problem>>\nWhat the function returns, according to the instructor: <<reference>>\nWhat the student says the function returns: \"<<text>>\"\n\nDoes the student describe the same returned value?\n- Accept any wording with the same meaning (\"the biggest number\" = \"the largest integer of the list\").\n- Reject when the student describes a different value (its position, a count, a list instead of one value) or something too vague to tell.\n- Ignore spelling mistakes and the type: only the meaning of the returned value matters.\nReply with JSON only: {\"match\": true} or {\"match\": false}",
+  "rewriteExample": "Rewrite this example input as a Python literal, for instance a list in square brackets.\nDo not change, add or remove any element.\nExample input: <<input>>\nReply with JSON only: {\"value\": \"...\"}. If it cannot be written as a value, reply {\"value\": \"\"}.",
+  "tutorNotesHeader": "Checker notes, for you only (follow them, never quote them, do not move on with \"next\"):",
+  "tutorNotes": {
+    "input-type": "The type the student gave for the input does not fit the problem. Do not name a type and do not say it is wrong. Ask them to look again at what kind of value the function receives, and what its elements are.",
+    "output-type": "The type the student gave for the output does not fit the problem. Do not name a type and do not say it is wrong. Ask them to look again at what kind of value the function gives back, including any special case in the statement.",
+    "output-meaning": "What the student says the function returns does not fit the problem statement. Do not say it is wrong and do not give the answer. Ask them to re-read the statement and say in their own words exactly what the function returns.",
+    "expected-output-mismatch": "The expected output the student announced does not fit their example. Do not say it is wrong and do not give any value. Say you will check it together, and ask them to apply their steps to their example one element at a time and compare the result with the output they announced.",
+    "working-mismatch": "The student changed the expected output (<<note>>). Point out neutrally that their own steps made them change it, and ask them to explain in one sentence why the new value is the expected output.",
+    "example-unreadable": "The example input could not be read as a value. Ask the student to write it the way it would be given to the function, for example a list in square brackets."
+  },
+  "endModeRule": "Check mode \"end\": do not judge or correct the content of the student's answers, and do not point out contradictions with the problem statement or with earlier stages. Only ask for what is still missing. The student's mistakes are reviewed after the last stage.",
   "reviewIntro": "Before we go on, here are a few points worth looking at again:",
   "review": {
     "input-type": "what kind of value the function receives",
