@@ -1,0 +1,12 @@
+{
+  "problemId": "balanced-brackets",
+  "version": 1,
+  "source": { "generatedBy": "manual", "verified": true },
+  "P": {
+    "input": { "answer": "a string that may contain brackets and other characters", "type": "str" },
+    "output": { "answer": "True if every bracket is matched and correctly nested, False otherwise", "type": "bool" },
+    "problem": "Check whether all the (), [] and {} brackets in a text are properly opened, closed and nested.",
+    "constraints": ["the string can be empty", "three bracket types: (), [] and {}", "other characters are ignored"]
+  },
+  "C": { "f_name": "is_balanced", "argNames": ["text"] }
+}

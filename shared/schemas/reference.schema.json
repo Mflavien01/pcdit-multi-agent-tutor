@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reference.schema.json",
+  "title": "PCDIT reference for one problem",
+  "description": "What the checker compares the student against. Read by the checker only, never sent to the tutor.",
+  "type": "object",
+  "required": ["problemId", "version", "source", "P", "C"],
+  "properties": {
+    "problemId": { "type": "string", "pattern": "\\S" },
+    "version":   { "type": "integer", "minimum": 1 },
+    "source": {
+      "type": "object",
+      "required": ["generatedBy", "verified"],
+      "properties": {
+        "generatedBy": { "enum": ["manual", "llm"] },
+        "model":       { "type": "string" },
+        "verified":    { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "P": { "$ref": "p-output.schema.json" },
+    "C": {
+      "type": "object",
+      "required": ["f_name", "argNames"],
+      "properties": {
+        "f_name":   { "type": "string", "pattern": "\\S" },
+        "argNames": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

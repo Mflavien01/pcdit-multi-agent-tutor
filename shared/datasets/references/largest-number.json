@@ -1,0 +1,12 @@
+{
+  "problemId": "largest-number",
+  "version": 1,
+  "source": { "generatedBy": "manual", "verified": true },
+  "P": {
+    "input": { "answer": "a list of integers", "type": "list[int]" },
+    "output": { "answer": "the largest number in the list", "type": "int" },
+    "problem": "Find and return the biggest value in a list of integers.",
+    "constraints": ["the list is never empty", "the list can contain negative numbers"]
+  },
+  "C": { "f_name": "largest", "argNames": ["numbers"] }
+}

@@ -1,0 +1,12 @@
+{
+  "problemId": "second-largest",
+  "version": 1,
+  "source": { "generatedBy": "manual", "verified": true },
+  "P": {
+    "input": { "answer": "a list of integers, possibly empty", "type": "list[int]" },
+    "output": { "answer": "the second-largest distinct value, or None if there is none", "type": "int | None" },
+    "problem": "Return the second biggest different value in a list of integers, or None when there are fewer than two different values.",
+    "constraints": ["the list can be empty", "a repeated maximum does not count as the second-largest", "return None when there are fewer than two distinct values"]
+  },
+  "C": { "f_name": "second_largest", "argNames": ["numbers"] }
+}
