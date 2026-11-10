@@ -43,7 +43,7 @@ The checker runs in both modes. Only what is done with the issues changes.
 
 |                                     | `stage`                                                                     | `end`                                          |
 | ----------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
-| Issues found during a stage         | verdict forced to `hint`; the tutor receives the issue kinds                | stored only; the tutor is not told             |
+| Issues found during a stage         | verdict forced to `hint`; the tutor receives the issue kinds                | stored only; the tutor is not told and is instructed not to correct the content on its own            |
 | Can the student leave the stage?    | no, until the issues are gone or the hint limit is reached                  | yes, as soon as the schema is complete         |
 | Hint limit reached with issues left | the stage ends (`exit: "limit"`) and the issues stay in the unresolved list | does not apply                                 |
 | After the last checked stage (currently C) | one neutral message lists the issues still open, if any | same |
