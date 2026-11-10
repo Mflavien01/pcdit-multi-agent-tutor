@@ -8,11 +8,30 @@ import path from "node:path";
 // 1. Arguments
 //    interactive: node src/index.js largest-number
 //    scripted:    node src/index.js --script ../shared/evaluation/scripts/largest-number-p-c.json
+//    either one:  add --check-mode end (default from shared/config/tutor-policy.json)
 const args = process.argv.slice(2);
-const scriptFlag = args.indexOf("--script");
-const scriptPath = scriptFlag >= 0 ? args[scriptFlag + 1] : null;
+const flag = (name) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : null;
+};
+// positional arguments: not a flag and not the value right after a flag
+const positional = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
+const scriptPath = flag("--script");
 const script = scriptPath ? JSON.parse(readFileSync(scriptPath, "utf8")) : null;
-const problemId = script?.problemId ?? args[0] ?? "largest-number";
+const problemId = script?.problemId ?? positional[0] ?? "largest-number";
+
+// When the checker may block the student (docs/check-mode.md)
+const tutorPolicy = JSON.parse(
+  readFileSync(
+    new URL("../../shared/config/tutor-policy.json", import.meta.url),
+    "utf8",
+  ),
+);
+const checkMode = flag("--check-mode") ?? tutorPolicy.checkMode.default;
+if (!tutorPolicy.checkMode.allowed.includes(checkMode)) {
+  console.error(`--check-mode must be one of: ${tutorPolicy.checkMode.allowed.join(", ")}`);
+  process.exit(1);
+}
 
 // 2. Benchmark mode: provider and model come from the shared policy, not from .env
 const policy = JSON.parse(
@@ -58,6 +77,7 @@ async function main() {
   const first = problemFile.tests[0];
   const testCase = `${problemFile.functionName}(${first.args.map((a) => JSON.stringify(a)).join(", ")}) -> ${JSON.stringify(first.expected)}`;
   console.log(`Problem: ${problemFile.statement}`);
+  console.log(`Check mode: ${checkMode}`);
 
   const config = {
     configurable: { thread_id: `pcdit-${Date.now()}` },
@@ -66,7 +86,7 @@ async function main() {
 
   // 4. Dialogue loop
   let result = await graph.invoke(
-    { problemId, problem: problemFile.statement, testCase },
+    { problemId, problem: problemFile.statement, testCase, checkMode },
     config,
   );
   let status = "completed";
@@ -139,6 +159,7 @@ async function main() {
       provider: metrics.provider,
       model: metrics.model,
       problemId,
+      checkMode,
       script: path.relative(
         path.resolve(new URL("../..", import.meta.url).pathname),
         path.resolve(scriptPath),

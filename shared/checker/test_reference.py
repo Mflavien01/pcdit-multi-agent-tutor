@@ -7,8 +7,8 @@ from shared.checker.reference import check_example
 
 
 class CheckExample(unittest.TestCase):
-    def test_oka_demo_wrong_output(self):
-        # 10 Nov meeting: Oka answered 4 for this list, the true output is 7
+    def test_wrong_expected_output(self):
+        # a student announces 4 for this list, but the true output is 7
         r = check_example("largest-number", "3,1,4,-11,7,2", "4")
         self.assertEqual(r["status"], "mismatch")
         self.assertEqual(r["trueOutput"], 7)

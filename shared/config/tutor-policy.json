@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "checkMode": {
+    "default": "stage",
+    "allowed": ["stage", "end"],
+        "reason": "Most students would pick the fastest path if asked, so feedback at every stage is the default. The instructor can change the default; a run can override it with --check-mode."
+  }
+}
