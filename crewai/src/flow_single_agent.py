@@ -17,6 +17,23 @@ if "--script" in sys.argv:
     os.environ["LLM_PROVIDER"]=policy["benchmark"]["provider"]
     os.environ["OPENROUTER_MODEL"]=policy["benchmark"]["model"]
 
+
+
+#check mode: stage (default) or end
+tutor_policy_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "config", "tutor-policy.json")
+with open(tutor_policy_path, encoding="utf-8") as f:
+    tutor_policy=json.load(f) 
+check_mode=tutor_policy["checkMode"]["default"]
+if "--check-mode" in sys.argv:
+    check_mode=sys.argv[sys.argv.index("--check-mode")+1] 
+if check_mode not in tutor_policy["checkMode"]["allowed"]:
+    print("--check-mode must be one of: "+", ".join(tutor_policy["checkMode"]["allowed"]))
+    sys.exit(1)
+hint_limit=tutor_policy["hintLimit"] #max hints in P and C
+
+
+
+
 from pydantic import BaseModel
 from crewai import Task, Crew, Process
 from crewai.flow.flow import Flow, listen, router, start, or_
@@ -27,6 +44,8 @@ from pcdit_utils import max_hints, max_back, step_conversation, previous_work, r
 
 
 schema_files={"P": "p-output.schema.json", "C": "c-output.schema.json"}
+
+
 
 
 #the state: shared by all the steps of the flow
@@ -40,12 +59,16 @@ class SingleState(BaseModel):
     backs: int=0 #number of times we went back from T to D
     results: dict={} #last answer of the student for each step done (pseudo-code of D, code of I,etc....)
     history: list=[]
+    check_mode: str="stage" #stage or end
     pending_message: str="" #message written by the agent at the end of the previous check
     p_json: dict={} #output of P in shared/schemas/p-output.schema.json
     c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
     finished: bool=False #scripted run: true after C, the flow stops
     p_exit: str="" #how P ended: "next": complete answer; or "limit": hint limit
     c_exit: str="" #same for C
+
+
+    
 
 
 #we have one crew with one task, we call inside a step of the flow
@@ -333,7 +356,7 @@ class single_pcdit_flow(Flow[SingleState]):
         if verdict != "next" or len(missing) > 0:
             self.state.hints += 1
             exit_reason="limit" #if we go on, it is because of the hint limit
-            if self.state.hints < max_hints: #at the 4th time, move on
+            if self.state.hints <= hint_limit[step]: #after the limit, we move on
                 if len(missing) > 0:
                     print("\nmissing:", missing)
                 if step == "P":
@@ -444,6 +467,7 @@ def run_script(flow, problem_id):
         "provider": metrics["provider"],
         "model": metrics["model"],
         "problemId": problem_id,
+        "checkMode": flow.state.check_mode,
         "script": os.path.relpath(os.path.abspath(script_path), os.path.dirname(shared_dir)), #path from the root of the repository
         "status": status,
         "metrics": metrics,
@@ -466,6 +490,8 @@ if __name__ == "__main__":
     exercise, test_case=load_problem(problem_id)
     flow.state.exercise=exercise
     flow.state.test_cases=test_case
+    flow.state.check_mode=check_mode
+    print("Check mode: "+check_mode)
     if script is None:
         run_with_safety(flow, "session_flow_single_agent_PARTIAL.md") #interactive run, nothing changes
     else:

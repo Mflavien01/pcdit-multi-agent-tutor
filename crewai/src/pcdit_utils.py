@@ -4,7 +4,7 @@ from jsonschema import Draft202012Validator
 from llm import stats
 
 
-max_hints=4 #after 4 hints, we move on anyway
+max_hints=4 #for step D,I,T: after 4 hints, we move on; for P,C: use hintLimit
 max_back=1 #we can go back from T to D only once (to avoid an infinite loop)
 
 
