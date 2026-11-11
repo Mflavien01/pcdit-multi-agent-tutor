@@ -110,6 +110,8 @@ json_step_text={
         "Instructions:\n"
         "- Ask the student to choose one small example input, then to give the expected output, then to explain the steps they would do by hand.\n"
         "- Ask about one thing at a time.\n"
+        "- Never judge an answer: no \"correct\", \"wrong\", \"right\" or \"you got it\". When they give an expected output, say you will check it together with their steps.\n"
+        "- Keep \"expectedOutput\" exactly as the student announced it. If their steps lead to another value, do not change it yourself: ask which one is the expected output, and change it only when the student says so.\n"
         "- A plausible attempt is enough to move on, even if a step is not perfect: later stages will reveal mistakes.\n"
         "When to give a hint:\n"+bullets(c_prompt["whenToHint"])
         + "Forbidden:\n"+bullets(c_prompt["forbiddenBehaviors"])

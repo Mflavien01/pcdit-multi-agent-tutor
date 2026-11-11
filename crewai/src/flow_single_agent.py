@@ -40,6 +40,7 @@ from crewai.flow.flow import Flow, listen, router, start, or_
 from llm import call_crew, stats, current_provider, current_model
 from guardrails import guardrails, guardrail_for_no_code
 from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules
+from checker import check_c, kind_list, tutor_notes
 from pcdit_utils import max_hints, max_back, step_conversation, previous_work, read_answer, run_with_safety, parse_single, save_session_file, load_problem, read_json, missing_fields, shared_dir
 
 
@@ -60,6 +61,11 @@ class SingleState(BaseModel):
     results: dict={} #last answer of the student for each step done (pseudo-code of D, code of I,etc....)
     history: list=[]
     check_mode: str="stage" #stage or end
+    problem_id: str=""
+    p_issues: list=[] #issues of P found by the checker
+    c_issues: list=[] #same for C
+    c_outputs_seen: list=[] #outputs given by the student in C
+    check_log: list=[] #issues of each turn, for the run file
     pending_message: str="" #message written by the agent at the end of the previous check
     p_json: dict={} #output of P in shared/schemas/p-output.schema.json
     c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
@@ -206,7 +212,7 @@ def run_single_review(state):
 
 
 #for p and c : one call gives the verdict, the message and the json of the step (like langgraph, if the reply is not a json or contains code, try again, max3 tries)
-def run_single_json(state):
+def run_single_json(state, notes=""):
     key=state.step.lower() #"p" or "c"
     answer_format='{"verdict": "hint" or "next", "message": "your next message to the student", "'+key+'": '+json_shape[state.step]+'}'
     feedback="" #why the previous reply was rejected (empty the first time)
@@ -221,7 +227,7 @@ def run_single_json(state):
                 + security_rule + "\n\n"
                 "what the student did in the previous steps:\n<previous>{previous}</previous>\n\n"
                 "conversation of this step:\n<conversation>{conversation}</conversation>\n"
-                "{feedback}\n\n"
+                "{feedback}{notes}\n\n"
                 "reply with json only, no text around it:\n{answer_format}\n"
                 + json_rules + ". "
                 "when the student corrects your summary, update the json and answer next if nothing is missing"
@@ -236,6 +242,7 @@ def run_single_json(state):
             "conversation": step_conversation(state),
             "answer_format": answer_format,
             "feedback": feedback,
+            "notes": notes,
         })
         data=read_json(result.raw)
         if data is None:
@@ -299,7 +306,7 @@ class single_pcdit_flow(Flow[SingleState]):
     #first message of a step: only the agent talks, not the verdict yet
     def open_turn(self):
         if self.state.step == "P" or self.state.step == "C":
-            verdict, message, data=run_single_json(self.state) #first question with the prompt of the group
+            verdict, message, data=run_single_json(self.state, tutor_notes(self.state.check_mode, self.step_issues())) #first question with the prompt of the group
             self.state.pending_message=message
         else:
             self.state.pending_message=run_tutor(self.state)
@@ -342,18 +349,84 @@ class single_pcdit_flow(Flow[SingleState]):
 
 
     #P and C: next only if the agent says next and the fields of the shared schema are there
+    #issues of the current step
+    def step_issues(self):
+        if self.state.step == "P":
+            return self.state.p_issues
+        return self.state.c_issues
+    
+    #stage mode: an issue blocks the step, end mode: never
+    def is_blocking(self):
+        return self.state.check_mode == "stage" and len(self.step_issues()) > 0
+
+    #save the issues of the turn for the run file
+    def log_issues(self, stage, issues):
+        if len(issues) == 0:
+            return
+        turn=0
+        for t in self.state.history:
+            if t["step"] == stage:
+                turn += 2 #tutor + student
+        entry={"stage": stage, "turn": turn, "issues": kind_list(issues)}
+        if len(self.state.check_log) > 0 and self.state.check_log[-1] == entry:
+            return #already saved (rewrite of the message)
+        self.state.check_log.append(entry)
+
+
+
+    #C: check the example with the reference
+    def check_c_ref(self):
+        example=self.state.c_json.get("example", {})
+        input_text=example.get("input", "").strip()
+        output_text=example.get("expectedOutput", "").strip()
+        if input_text == "" or output_text == "":
+            self.state.c_issues=[] #nothing to check yet
+            return
+        issues=[]
+        status=check_c(self.state.problem_id, input_text, output_text)
+        if status == "unparsed":
+            issues.append({"kind": "example-unreadable"})
+        if status == "mismatch":
+            issues.append({"kind": "expected-output-mismatch"})
+        #the student changed his output, the tutor can quote his own values
+        seen=self.state.c_outputs_seen
+        if output_text not in seen:
+            if len(seen) > 0:
+                issues.append({"kind": "working-mismatch", "note": "first "+seen[-1]+", now "+output_text})
+            self.state.c_outputs_seen=seen+[output_text]
+        if len(issues) > 0:
+            print("\n[C] checker:", kind_list(issues))
+        self.state.c_issues=issues
+        self.log_issues("C", issues)
+
+
+
+    #P and C: next if the agent says next, the json is complete and no issue is left (stage mode)
     def check_json(self):
         step=self.state.step
-        verdict, message, new_json=run_single_json(self.state)
+        issues=self.step_issues()
+        verdict, message, new_json=run_single_json(self.state, tutor_notes(self.state.check_mode, issues))
+        notes_seen=[] #issues the tutor knew
+        if self.state.check_mode == "stage":
+            notes_seen=kind_list(issues)
         if step == "P":
             self.state.p_json=merge_p(self.state.p_json, new_json)
             data=self.state.p_json
         else:
             self.state.c_json=merge_c(self.state.c_json, new_json)
             data=self.state.c_json
+            self.check_c_ref()
+        blocking=self.is_blocking()
+        #if the tutor didn't know these issues, we rewrite its message once
+        if blocking and notes_seen != kind_list(self.step_issues()):
+            verdict, message, new_json=run_single_json(self.state, tutor_notes(self.state.check_mode, self.step_issues()))
+            #we keep the json of the first pass
+            if step == "C":
+                self.check_c_ref()
+            blocking=self.is_blocking()
         missing=missing_fields(data, schema_files[step])
         exit_reason="next"
-        if verdict != "next" or len(missing) > 0:
+        if verdict != "next" or len(missing) > 0 or blocking:
             self.state.hints += 1
             exit_reason="limit" #if we go on, it is because of the hint limit
             if self.state.hints <= hint_limit[step]: #after the limit, we move on
@@ -473,6 +546,9 @@ def run_script(flow, problem_id):
         "metrics": metrics,
         "pData": p_data,
         "cData": c_data,
+        "checkLog": flow.state.check_log,
+        "pOpenIssues": kind_list(flow.state.p_issues),
+        "cOpenIssues": kind_list(flow.state.c_issues),
         "transcript": transcript,
     }
     runs_dir=os.path.join(shared_dir, "evaluation", "runs")
@@ -491,6 +567,7 @@ if __name__ == "__main__":
     flow.state.exercise=exercise
     flow.state.test_cases=test_case
     flow.state.check_mode=check_mode
+    flow.state.problem_id=problem_id
     print("Check mode: "+check_mode)
     if script is None:
         run_with_safety(flow, "session_flow_single_agent_PARTIAL.md") #interactive run, nothing changes
