@@ -114,7 +114,7 @@ for name in reference_files:
         errors.append(f"{label}: C.f_name should be '{function_names[problem_id]}'")
 
 examples_dir = os.path.join(schemas_dir, "examples")
-for stage in ["p", "c"]:
+for stage in ["p", "c", "d"]:
     stage_schema = schema(f"{stage}-output.schema.json")
     check_schema(stage_schema, load(os.path.join(examples_dir, f"{stage}-valid.json")), f"examples/{stage}-valid.json")
     if not list(stage_schema.iter_errors(load(os.path.join(examples_dir, f"{stage}-invalid.json")))):

@@ -1,0 +1,9 @@
+{
+  "pattern": "I compare the next number with the biggest so far and keep the bigger one",
+  "steps": [
+    { "text": "keep the first number as the biggest so far", "substeps": [] },
+    { "text": "for every other number of the list", "substeps": ["if it is bigger than the biggest so far, keep it instead"] },
+    { "text": "give back the biggest so far", "substeps": [] }
+  ],
+  "trace": { "input": "[3, 7, 2]", "result": "7" }
+}
