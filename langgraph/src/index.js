@@ -79,14 +79,20 @@ async function main() {
   console.log(`Problem: ${problemFile.statement}`);
   console.log(`Check mode: ${checkMode}`);
 
-  const config = {
-    configurable: { thread_id: `pcdit-${Date.now()}` },
-    ...(script ? { interruptAfter: ["REVIEW"] } : {}), // the experiment stops after C and its review
-  };
+   const config = { configurable: { thread_id: `pcdit-${Date.now()}` } };
+   // A scripted run stops after the last stage of its script (C, or D when the script has D answers),
+   // then the review; the graph itself skips the stages after it.
+   const stopAfter = script ? (script.answers.D ? "D" : "C") : undefined;
 
   // 4. Dialogue loop
   let result = await graph.invoke(
-    { problemId, problem: problemFile.statement, testCase, checkMode },
+    {
+      problemId,
+      problem: problemFile.statement,
+      testCase,
+      checkMode,
+      stopAfter,
+    },
     config,
   );
   let status = "completed";
@@ -146,8 +152,10 @@ async function main() {
     invalidJson: runStats.invalidJson,
     pHints: result.pHints ?? 0,
     cHints: result.cHints ?? 0,
+    dHints: result.dHints ?? 0,
     pExit: result.pExit ?? null,
     cExit: result.cExit ?? null,
+    dExit: result.dExit ?? null,
   };
   if (!script) {
     console.log("\n--- FINAL STATE ---");
@@ -174,9 +182,12 @@ async function main() {
       metrics,
       pData: result.pData ?? null,
       cData: result.cData ?? null,
+      dData: result.dData ?? null,
       checkLog: result.checkLog ?? [],
       pOpenIssues: (result.pIssues ?? []).map((i) => i.kind),
       cOpenIssues: (result.cIssues ?? []).map((i) => i.kind),
+      dOpenIssues: (result.dIssues ?? []).map((i) => i.kind),
+      dAdvisories: result.dAdvisories ?? [],
       review: result.review ?? null,
       transcript,
     };
