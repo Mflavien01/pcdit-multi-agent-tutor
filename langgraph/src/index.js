@@ -188,6 +188,7 @@ async function main() {
       cOpenIssues: (result.cIssues ?? []).map((i) => i.kind),
       dOpenIssues: (result.dIssues ?? []).map((i) => i.kind),
       dAdvisories: result.dAdvisories ?? [],
+      dDesignJudge: result.dChecked ?? null, // steps text, verdict and reason of the last design judge call
       review: result.review ?? null,
       transcript,
     };
