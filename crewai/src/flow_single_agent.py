@@ -40,7 +40,7 @@ from crewai.flow.flow import Flow, listen, router, start, or_
 from llm import call_crew, stats, current_provider, current_model
 from guardrails import guardrails, guardrail_for_no_code
 from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules
-from checker import check_c, kind_list, tutor_notes
+from checker import check_c, check_type, check_meaning, kind_list, tutor_notes
 from pcdit_utils import max_hints, max_back, step_conversation, previous_work, read_answer, run_with_safety, parse_single, save_session_file, load_problem, read_json, missing_fields, shared_dir
 
 
@@ -64,6 +64,7 @@ class SingleState(BaseModel):
     problem_id: str=""
     p_issues: list=[] #issues of P found by the checker
     c_issues: list=[] #same for C
+    p_checked: dict={} #texts of P already checked and their result
     c_outputs_seen: list=[] #outputs given by the student in C
     check_log: list=[] #issues of each turn, for the run file
     pending_message: str="" #message written by the agent at the end of the previous check
@@ -139,12 +140,15 @@ def merge_p(old, new):
         "problem": pick(old.get("problem"), new.get("problem")),
         "constraints": [],
     }
-    for source in [old, new]: #the constraints of before and the new ones, without duplicates
-        constraints=source.get("constraints")
-        if type(constraints) == list:
-            for constraint in constraints:
-                if type(constraint) == str and constraint not in merged["constraints"]:
-                    merged["constraints"].append(constraint)
+    #the llm send the full list each time,so we take it, else we keep the old one
+    source=old
+    if type(new.get("constraints")) == list and len(new["constraints"]) > 0:
+        source=new
+    constraints=source.get("constraints")
+    if type(constraints) == list:
+        for constraint in constraints:
+            if type(constraint) == str and constraint not in merged["constraints"]:
+                merged["constraints"].append(constraint)
     return merged
 
 
@@ -374,6 +378,33 @@ class single_pcdit_flow(Flow[SingleState]):
 
 
 
+    #P:check the types and the meaning of the output with the reference
+    def check_p_ref(self):
+        p=self.state.p_json
+        fields=[["input-type", "input", "type"], ["output-type", "output", "type"], ["output-meaning", "output", "answer"]]
+        issues=[]
+        for field in fields:
+            kind=field[0]
+            side=field[1]
+            name=field[2]
+            text=part(p, side).get(name, "").strip()
+            if text == "":
+                continue #nothing to check yet
+            key=side+"."+name
+            old=self.state.p_checked.get(key)
+            if old is None or old["text"] != text: #we check again only if the text changed
+                if name == "type":
+                    ok=check_type(self.state.problem_id, side, text)
+                else:
+                    ok=check_meaning(self.state.problem_id, self.state.exercise, text)
+                self.state.p_checked[key]={"text": text, "ok": ok}
+            if self.state.p_checked[key]["ok"] == False: #None: the judge's answer can't be read, we don't block
+                issues.append({"kind": kind})
+        if len(issues) > 0:
+            print("\n[P] checker:", kind_list(issues))
+        self.state.p_issues=issues
+        self.log_issues("P", issues)
+
     #C: check the example with the reference
     def check_c_ref(self):
         example=self.state.c_json.get("example", {})
@@ -412,6 +443,7 @@ class single_pcdit_flow(Flow[SingleState]):
         if step == "P":
             self.state.p_json=merge_p(self.state.p_json, new_json)
             data=self.state.p_json
+            self.check_p_ref()
         else:
             self.state.c_json=merge_c(self.state.c_json, new_json)
             data=self.state.c_json
@@ -421,7 +453,9 @@ class single_pcdit_flow(Flow[SingleState]):
         if blocking and notes_seen != kind_list(self.step_issues()):
             verdict, message, new_json=run_single_json(self.state, tutor_notes(self.state.check_mode, self.step_issues()))
             #we keep the json of the first pass
-            if step == "C":
+            if step == "P":
+                self.check_p_ref()
+            else:
                 self.check_c_ref()
             blocking=self.is_blocking()
         missing=missing_fields(data, schema_files[step])

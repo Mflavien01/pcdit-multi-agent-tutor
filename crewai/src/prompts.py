@@ -101,7 +101,10 @@ json_step_text={
     "P": (
         "Stage: "+p_prompt["name"]+". Objective: "+p_prompt["objective"]+"\n"
         "Instructions:\n"+bullets(p_prompt["instructions"])
+        + "- Never judge an answer: no \"correct\", \"wrong\", \"right\", \"spot-on\", \"great\" or \"you got it\". Repeat what the student said in neutral words, then ask your next question.\n"
         + "Forbidden:\n"+bullets(p_prompt["forbiddenBehaviors"])
+        + "Do not add a constraint that is already listed in other words. "
+        "The type is the student's words for the kind of value (for example \"a list of integers\", \"an integer\"). When the student answers about the input or the output, update that side only: never copy the output type into the input, or the reverse.\n"
         + "The student may leave P only when they have given: the input, its type, the expected output, its type, "
         "and a short summary of the problem in their own words. Approximate answers are fine; missing ones are not."
     ),

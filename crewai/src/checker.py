@@ -10,6 +10,7 @@ root_dir=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 if root_dir not in sys.path:
     sys.path.append(root_dir)
 from shared.checker.reference import check_example
+from shared.checker.types import rules_check
 
 
 checker_prompts=load_shared("prompts/checker-prompts.json") #load the prompts for the checker
@@ -61,6 +62,32 @@ def check_c(problem_id, input_text, output_text):
         if rewritten != "":
             result=check_example(problem_id, rewritten, output_text)
     return result["status"]
+
+
+
+
+#asks the judge a yes/no question: True, False, or None if its answer can't be read
+def ask_match(prompt):
+    data=ask_judge(prompt)
+    if data is None:
+        return None
+    return data.get("match") == True
+
+
+
+#P: the rules first, the judge only if the rules say no
+def check_type(problem_id, field, text):
+    rules=rules_check(problem_id, field, text)
+    if rules["rulesMatch"]:
+        return True
+    return ask_match(fill(checker_prompts["typeJudge"], {"referenceType": rules["referenceType"], "text": text}))
+
+#P: does the student say the same thing as the teacher about what the function returns
+def check_meaning(problem_id, problem, text):
+    reference=load_shared("datasets/references/"+problem_id+".json")
+    return ask_match(fill(checker_prompts["meaningJudge"], {"problem": problem, "reference": reference["P"]["output"]["answer"], "text": text}))
+
+
 
 #list of the issue kinds
 def kind_list(issues):
