@@ -1,7 +1,6 @@
 import os
 import sys
-from crewai import Agent, Task, Crew, Process
-from llm import get_llm, call_crew
+from llm import call_llm
 from pcdit_utils import load_shared, read_json
 
 
@@ -16,18 +15,6 @@ from shared.checker.types import rules_check
 checker_prompts=load_shared("prompts/checker-prompts.json") #load the prompts for the checker
 
 
-#we creatz an agent to answer one short question, it never see the conversation
-judge=Agent(
-    role="PCDIT checker",
-    goal="answer the question with json only",
-    backstory="you check one answer of a novice programmer",
-    llm=get_llm(),
-    verbose=False,
-    max_iter=1,
-    max_retry_limit=0,
-)
-
-
 #replace <<name>> by its value
 def fill(template, values):
     text=template
@@ -38,12 +25,9 @@ def fill(template, values):
 
 
 
-#asks the judge, returns its json and None if not a json
+#asks the judge with the raw prompt, return its json and None if not a json
 def ask_judge(prompt):
-    task=Task(description="{prompt}", expected_output="only the json object", agent=judge)
-    crew=Crew(agents=[judge], tasks=[task], process=Process.sequential)
-    result=call_crew(crew, {"prompt": prompt})
-    return read_json(result.raw)
+    return read_json(call_llm(prompt))
 
 #if the example can't be read
 def rewrite_example(input_text):
@@ -112,4 +96,15 @@ def tutor_notes(check_mode, issues):
         text += "  - "+note+"\n"
     return text
 
+ 
+
+
+#message after C with the issues still open, fixed texts
+def review_message(kinds):
+    if len(kinds) == 0:
+        return ""
+    text=checker_prompts["reviewIntro"]
+    for kind in kinds:
+        text += "\n- "+checker_prompts["review"][kind]
+    return text
  

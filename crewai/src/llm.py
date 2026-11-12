@@ -167,3 +167,29 @@ def call_crew(crew, inputs):
         stats.add(used, time.time()-start_time)
         return result
     raise RuntimeError(f"all API keys failed: {last_error}")
+
+
+
+
+#one llm call with the raw prompt,counted like call_crew
+def call_llm(prompt):
+    tries=len(gemini_keys)+1
+    last_error=None
+    for attempt in range(tries):
+        llm=get_llm() #a new llm each time, so its token counter is only this call
+        start_time=time.time()
+        try:
+            text=llm.call(prompt)
+        except Exception as e:
+            stats.failed_calls += 1
+            stats.seconds += time.time()-start_time
+            last_error=e
+            failed=key_label()
+            if not next_gemini_key():
+                break
+            print("the call failed with "+failed+", we try "+key_label())
+            continue
+        stats.add(llm.get_token_usage_summary(), time.time()-start_time)
+        return text
+    raise RuntimeError(f"all API keys failed:{last_error}")
+

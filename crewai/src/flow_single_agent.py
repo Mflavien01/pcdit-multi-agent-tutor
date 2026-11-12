@@ -40,7 +40,7 @@ from crewai.flow.flow import Flow, listen, router, start, or_
 from llm import call_crew, stats, current_provider, current_model
 from guardrails import guardrails, guardrail_for_no_code
 from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules
-from checker import check_c, check_type, check_meaning, kind_list, tutor_notes
+from checker import check_c, check_type, check_meaning, kind_list, tutor_notes, review_message
 from pcdit_utils import max_hints, max_back, step_conversation, previous_work, read_answer, run_with_safety, parse_single, save_session_file, load_problem, read_json, missing_fields, shared_dir
 
 
@@ -67,6 +67,7 @@ class SingleState(BaseModel):
     p_checked: dict={} #texts of P already checked and their result
     c_outputs_seen: list=[] #outputs given by the student in C
     check_log: list=[] #issues of each turn, for the run file
+    review: dict={} #issues still open after C and the message shown
     pending_message: str="" #message written by the agent at the end of the previous check
     p_json: dict={} #output of P in shared/schemas/p-output.schema.json
     c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
@@ -352,7 +353,18 @@ class single_pcdit_flow(Flow[SingleState]):
 
 
 
-    #P and C: next only if the agent says next and the fields of the shared schema are there
+    #after C, the message with the issues still open in P and C
+    def make_review(self):
+        open_kinds=[]
+        for issue in self.state.p_issues+self.state.c_issues:
+            if issue["kind"] not in open_kinds:
+                open_kinds.append(issue["kind"])
+        message=review_message(open_kinds)
+        self.state.review={"openIssues": open_kinds, "message": message}
+        if message != "":
+            print("\nTUTOR:", message)
+            transcript.append({"stage": "review", "role": "tutor", "text": message})
+
     #issues of the current step
     def step_issues(self):
         if self.state.step == "P":
@@ -492,6 +504,8 @@ class single_pcdit_flow(Flow[SingleState]):
 
     @listen(or_("P_next", "C_next", "D_next", "I_next"))
     def next_step(self):
+        if self.state.step == "C": #after c, we show the message with the issues still open in p and c
+            self.make_review()
         if script is not None and self.state.step == "C": #the experiment stops after C, no call in D
             self.state.finished=True
             return
@@ -565,6 +579,10 @@ def run_script(flow, problem_id):
     if len(flow.state.c_json) > 0:
         c_data=flow.state.c_json
 
+    review=None #null if c never ended
+    if len(flow.state.review) > 0:
+        review=flow.state.review
+
     now=datetime.now(timezone.utc)
     time_text=now.strftime("%Y-%m-%dT%H:%M:%S")+"."+str(now.microsecond//1000).zfill(3)+"Z" #same as toISOString() in javascript
     run_id="crewai-"+problem_id+"-"+time_text.replace(":", "-").replace(".", "-")
@@ -583,6 +601,7 @@ def run_script(flow, problem_id):
         "checkLog": flow.state.check_log,
         "pOpenIssues": kind_list(flow.state.p_issues),
         "cOpenIssues": kind_list(flow.state.c_issues),
+        "review": review,
         "transcript": transcript,
     }
     runs_dir=os.path.join(shared_dir, "evaluation", "runs")
