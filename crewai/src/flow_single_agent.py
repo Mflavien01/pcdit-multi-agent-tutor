@@ -29,7 +29,8 @@ if "--check-mode" in sys.argv:
 if check_mode not in tutor_policy["checkMode"]["allowed"]:
     print("--check-mode must be one of: "+", ".join(tutor_policy["checkMode"]["allowed"]))
     sys.exit(1)
-hint_limit=tutor_policy["hintLimit"] #max hints in P and C
+hint_limit=tutor_policy["hintLimit"] #max hints in P, C and D
+
 
 
 
@@ -39,12 +40,12 @@ from crewai import Task, Crew, Process
 from crewai.flow.flow import Flow, listen, router, start, or_
 from llm import call_crew, stats, current_provider, current_model
 from guardrails import guardrails, guardrail_for_no_code
-from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules
-from checker import check_c, check_type, check_meaning, kind_list, tutor_notes, review_message
+from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules, json_rules_d
+from checker import check_c, check_type, check_meaning, check_d_rules, check_design_structure, kind_list, tutor_notes, review_message
 from pcdit_utils import max_hints, max_back, step_conversation, previous_work, read_answer, run_with_safety, parse_single, save_session_file, load_problem, read_json, missing_fields, shared_dir
 
 
-schema_files={"P": "p-output.schema.json", "C": "c-output.schema.json"}
+schema_files={"P": "p-output.schema.json", "C": "c-output.schema.json", "D": "d-output.schema.json"}
 
 
 
@@ -64,16 +65,23 @@ class SingleState(BaseModel):
     problem_id: str=""
     p_issues: list=[] #issues of P found by the checker
     c_issues: list=[] #same for C
+    d_issues: list=[] #same for D
+    d_advisories: list=[] #design-structure: only logged, never blocks
+    d_checked: dict={} #last steps given to the design judge, its verdict and its reason
     p_checked: dict={} #texts of P already checked and their result
     c_outputs_seen: list=[] #outputs given by the student in C
     check_log: list=[] #issues of each turn, for the run file
-    review: dict={} #issues still open after C and the message shown
+    review: dict={} #issues still open after the last step and the message shown
     pending_message: str="" #message written by the agent at the end of the previous check
     p_json: dict={} #output of P in shared/schemas/p-output.schema.json
     c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
-    finished: bool=False #scripted run: true after C, the flow stops
+    d_json: dict={} #output of D (shared/schemas/d-output.schema.json)
+    finished: bool=False #scripted run: true after the last step of the script, the flow stops
+    stop_after: str="" #scripted run: C, or D if the script has answers for D
     p_exit: str="" #how P ended: "next": complete answer; or "limit": hint limit
     c_exit: str="" #same for C
+    d_exit: str="" #same for D
+
 
 
     
@@ -153,6 +161,37 @@ def merge_p(old, new):
     return merged
 
 
+
+
+#D:the steps are replaced only if the llm sends new ones, a step keeps only its non empty substeps
+def merge_d(old, new):
+    if type(new) != dict:
+        new={}
+    new_steps=[]
+    if type(new.get("steps")) == list:
+        for step in new["steps"]:
+            if type(step) == dict and type(step.get("text")) == str and step["text"].strip() != "":
+                substeps=[]
+                if type(step.get("substeps")) == list:
+                    for sub in step["substeps"]:
+                        if type(sub) == str and sub.strip() != "":
+                            substeps.append(sub)
+                new_steps.append({"text": step["text"], "substeps": substeps})
+    if len(new_steps) == 0 and type(old.get("steps")) == list:
+        new_steps=old["steps"]
+    return {
+        "pattern": pick(old.get("pattern"), new.get("pattern")),
+        "steps": new_steps,
+        "trace": {
+            "input": pick(part(old, "trace").get("input"), part(new, "trace").get("input")),
+            "result": pick(part(old, "trace").get("result"), part(new, "trace").get("result")),
+        },
+
+    }
+
+
+
+
 #the steps are replaced only if the llm sends new ones, because the student may rewrite all of them
 def merge_c(old, new):
     if type(new) != dict:
@@ -221,6 +260,9 @@ def run_single_json(state, notes=""):
     key=state.step.lower() #"p" or "c"
     answer_format='{"verdict": "hint" or "next", "message": "your next message to the student", "'+key+'": '+json_shape[state.step]+'}'
     feedback="" #why the previous reply was rejected (empty the first time)
+    rules=json_rules
+    if state.step == "D":
+        rules=json_rules_d
     verdict="hint"
     new_json={}
     for attempt in range(3):
@@ -234,7 +276,7 @@ def run_single_json(state, notes=""):
                 "conversation of this step:\n<conversation>{conversation}</conversation>\n"
                 "{feedback}{notes}\n\n"
                 "reply with json only, no text around it:\n{answer_format}\n"
-                + json_rules + ". "
+                + rules + ". "
                 "when the student corrects your summary, update the json and answer next if nothing is missing"
             ),
             expected_output="only the json object",
@@ -310,7 +352,7 @@ def student_confirms(state, data):
 class single_pcdit_flow(Flow[SingleState]):
     #first message of a step: only the agent talks, not the verdict yet
     def open_turn(self):
-        if self.state.step == "P" or self.state.step == "C":
+        if self.state.step == "P" or self.state.step == "C" or self.state.step == "D":
             verdict, message, data=run_single_json(self.state, tutor_notes(self.state.check_mode, self.step_issues())) #first question with the prompt of the group
             self.state.pending_message=message
         else:
@@ -336,7 +378,7 @@ class single_pcdit_flow(Flow[SingleState]):
     #one call=verdict + next message
     def check_turn(self):
         step=self.state.step
-        if step == "P" or step == "C":
+        if step == "P" or step == "C" or step == "D":
             return self.check_json()
         verdict, message=run_single_review(self.state)
         if step == "T" and verdict == "back" and self.state.backs < max_back:
@@ -356,7 +398,7 @@ class single_pcdit_flow(Flow[SingleState]):
     #after C, the message with the issues still open in P and C
     def make_review(self):
         open_kinds=[]
-        for issue in self.state.p_issues+self.state.c_issues:
+        for issue in self.state.p_issues+self.state.c_issues+self.state.d_issues:
             if issue["kind"] not in open_kinds:
                 open_kinds.append(issue["kind"])
         message=review_message(open_kinds)
@@ -369,21 +411,25 @@ class single_pcdit_flow(Flow[SingleState]):
     def step_issues(self):
         if self.state.step == "P":
             return self.state.p_issues
-        return self.state.c_issues
+        if self.state.step == "C":
+            return self.state.c_issues
+        return self.state.d_issues
     
     #stage mode: an issue blocks the step, end mode: never
     def is_blocking(self):
         return self.state.check_mode == "stage" and len(self.step_issues()) > 0
 
     #save the issues of the turn for the run file
-    def log_issues(self, stage, issues):
-        if len(issues) == 0:
+    def log_issues(self, stage, issues, advisories=[]):
+        if len(issues) == 0 and len(advisories) == 0:
             return
         turn=0
         for t in self.state.history:
             if t["step"] == stage:
                 turn += 2 #tutor + student
         entry={"stage": stage, "turn": turn, "issues": kind_list(issues)}
+        if len(advisories) > 0:
+            entry["advisories"]=advisories
         if len(self.state.check_log) > 0 and self.state.check_log[-1] == entry:
             return #already saved (rewrite of the message)
         self.state.check_log.append(entry)
@@ -444,7 +490,39 @@ class single_pcdit_flow(Flow[SingleState]):
 
 
 
-    #P and C: next if the agent says next, the json is complete and no issue is left (stage mode)
+
+
+    #for d:first the checks without llm, then the judge (we only save its answer)
+    def check_d_ref(self):
+        d=self.state.d_json
+        if d.get("pattern", "").strip() == "" and len(d.get("steps", [])) == 0 and d.get("trace", {}).get("input", "") == "":
+            self.state.d_issues=[] #nothing to check yet
+            return
+        c_input=self.state.c_json.get("example", {}).get("input", "")
+        rules=check_d_rules(self.state.problem_id, d, c_input)
+        issues=[]
+        for kind in rules["issues"]:
+            issues.append({"kind": kind})
+        if len(d.get("steps", [])) > 0 and self.state.d_checked.get("stepsText") != rules["stepsText"]: #the judge again only if the steps changed
+            verdict=check_design_structure(self.state.problem_id, self.state.exercise, rules["stepsText"])
+            self.state.d_checked={"stepsText": rules["stepsText"], "ok": verdict["ok"], "reason": verdict["reason"]}
+            if verdict["ok"] == False:
+                print("\n[D] design judge: "+verdict["reason"]+"\n"+rules["stepsText"])
+        advisories=[]
+        if self.state.d_checked.get("ok") == False:
+            advisories.append("design-structure")
+        if len(issues) > 0 or len(advisories) > 0:
+            shown=kind_list(issues)
+            for advisory in advisories:
+                shown.append(advisory+" (not blocking)")
+            print("\n[D] checker:", shown)
+        self.state.d_issues=issues
+        self.state.d_advisories=advisories
+        self.log_issues("D", issues, advisories)
+
+
+        
+    #P, C and D: next if the agent says next, the json is complete and no issue is left in stage mode
     def check_json(self):
         step=self.state.step
         issues=self.step_issues()
@@ -456,10 +534,14 @@ class single_pcdit_flow(Flow[SingleState]):
             self.state.p_json=merge_p(self.state.p_json, new_json)
             data=self.state.p_json
             self.check_p_ref()
-        else:
+        elif step == "C":
             self.state.c_json=merge_c(self.state.c_json, new_json)
             data=self.state.c_json
             self.check_c_ref()
+        else:
+            self.state.d_json=merge_d(self.state.d_json, new_json)
+            data=self.state.d_json
+            self.check_d_ref()
         blocking=self.is_blocking()
         #if the tutor didn't know these issues, we rewrite its message once
         if blocking and notes_seen != kind_list(self.step_issues()):
@@ -467,8 +549,10 @@ class single_pcdit_flow(Flow[SingleState]):
             #we keep the json of the first pass
             if step == "P":
                 self.check_p_ref()
-            else:
+            elif step == "C":
                 self.check_c_ref()
+            else:
+                self.check_d_ref()
             blocking=self.is_blocking()
         missing=missing_fields(data, schema_files[step])
         exit_reason="next"
@@ -480,14 +564,18 @@ class single_pcdit_flow(Flow[SingleState]):
                     print("\nmissing:", missing)
                 if step == "P":
                     stats.p_hints += 1
-                else:
+                elif step == "C":
                     stats.c_hints += 1
+                else:
+                    stats.d_hints += 1
                 self.state.pending_message=message
                 return "hint"
         if step == "P":
             self.state.p_exit=exit_reason
-        else:
+        elif step == "C":
             self.state.c_exit=exit_reason
+        else:
+            self.state.d_exit=exit_reason
         if step == "P" and not student_confirms(self.state, data):
             return self.check_json() #the agent read the correction and update the json
         self.state.hints=0
@@ -504,9 +592,10 @@ class single_pcdit_flow(Flow[SingleState]):
 
     @listen(or_("P_next", "C_next", "D_next", "I_next"))
     def next_step(self):
-        if self.state.step == "C": #after c, we show the message with the issues still open in p and c
+        step=self.state.step
+        if step == "D" or (step == "C" and self.state.stop_after == "C"): #after the last checked step, the message with the issues still open
             self.make_review()
-        if script is not None and self.state.step == "C": #the experiment stops after C, no call in D
+        if self.state.stop_after == step: #scripted run: no call after the last step of the script
             self.state.finished=True
             return
         steps=["P", "C", "D", "I", "T"]
@@ -546,6 +635,8 @@ def run_script(flow, problem_id):
             status="script-exhausted-at-P"
         elif "script-exhausted-at-C" in str(e):
             status="script-exhausted-at-C"
+        elif "script-exhausted-at-D" in str(e):
+            status="script-exhausted-at-D"
         else:
             status="error: "+str(e)
         print("\n[run]", status)
@@ -562,13 +653,17 @@ def run_script(flow, problem_id):
         "invalidJson": stats.json_errors,
         "pHints": stats.p_hints,
         "cHints": stats.c_hints,
+        "dHints": stats.d_hints,
         "pExit": None, #null if the step never ended
         "cExit": None,
+        "dExit": None,
     }
     if flow.state.p_exit != "":
         metrics["pExit"]=flow.state.p_exit
     if flow.state.c_exit != "":
         metrics["cExit"]=flow.state.c_exit
+    if flow.state.d_exit != "":
+        metrics["dExit"]=flow.state.d_exit
     print("\n--- LLM METRICS ---")
     print(stats.summary())
 
@@ -578,8 +673,15 @@ def run_script(flow, problem_id):
     c_data=None
     if len(flow.state.c_json) > 0:
         c_data=flow.state.c_json
+    d_data=None
+    if len(flow.state.d_json) > 0:
+        d_data=flow.state.d_json
 
-    review=None #null if c never ended
+    design_judge=None #steps, verdict and reason of the last design judge call, like langgraph
+    if len(flow.state.d_checked) > 0:
+        design_judge=flow.state.d_checked
+
+    review=None #null if the last step never ended
     if len(flow.state.review) > 0:
         review=flow.state.review
 
@@ -598,9 +700,13 @@ def run_script(flow, problem_id):
         "metrics": metrics,
         "pData": p_data,
         "cData": c_data,
+        "dData": d_data,
         "checkLog": flow.state.check_log,
         "pOpenIssues": kind_list(flow.state.p_issues),
         "cOpenIssues": kind_list(flow.state.c_issues),
+        "dOpenIssues": kind_list(flow.state.d_issues),
+        "dAdvisories": flow.state.d_advisories,
+        "dDesignJudge": design_judge,
         "review": review,
         "transcript": transcript,
     }
@@ -621,6 +727,10 @@ if __name__ == "__main__":
     flow.state.test_cases=test_case
     flow.state.check_mode=check_mode
     flow.state.problem_id=problem_id
+    if script is not None: #the scripted run stops after C, or after D if the script has answers for D
+        flow.state.stop_after="C"
+        if "D" in script["answers"]:
+            flow.state.stop_after="D"
     print("Check mode: "+check_mode)
     if script is None:
         run_with_safety(flow, "session_flow_single_agent_PARTIAL.md") #interactive run, nothing changes

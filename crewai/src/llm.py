@@ -118,6 +118,7 @@ class Stats:
         self.json_errors=0 #answers of P or C that are not a json
         self.p_hints=0 #+1 each time the tutor answers in P without closing the step (same as langgraph)
         self.c_hints=0 #same for C
+        self.d_hints=0 #same for D
 
     def add(self, usage, seconds):
         self.calls += 1
@@ -132,7 +133,7 @@ class Stats:
                 f"calls: {self.calls} | failedCalls: {self.failed_calls} | "
                 f"promptTokens: {self.prompt_tokens} | answerTokens: {self.answer_tokens} | totalTokens: {self.total_tokens} | "
                 f"timeInLLMCallsSeconds: {round(self.seconds, 2)} | "
-                f"invalidJson: {self.json_errors} | pHints: {self.p_hints} | cHints: {self.c_hints}")
+                f"invalidJson: {self.json_errors} | pHints: {self.p_hints} | cHints: {self.c_hints} | dHints: {self.d_hints}")
 
 
 stats=Stats() #counts the calls, the tokens and the time of a run
