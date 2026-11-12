@@ -28,6 +28,11 @@ class NotGeneral(unittest.TestCase):
         steps = [{"text": "start at index 1 and go to the end", "substeps": ["keep the bigger value"]}]
         self.assertFalse(is_not_general(steps, "3,1,4,-11,7,2"))
 
+    def test_pattern_that_copies_the_example(self):
+        # the student answers "what repeats?" with the values of the example
+        self.assertTrue(is_not_general([], "3,1,4,-11,7,2", "I compare 3 with 1 and keep 3, then 3 with 4"))
+        self.assertFalse(is_not_general([], "3,1,4,-11,7,2", "I compare the next number with the biggest so far"))
+
     def test_text_example(self):
         steps = [{"text": "compare the first and last letter of level", "substeps": []}]
         self.assertTrue(is_not_general(steps, "level"))

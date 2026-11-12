@@ -235,7 +235,8 @@ async function checkC(state) {
 // D: rules without LLM (not general, trace), then the design judge, logged only until it is measured.
 async function checkD(state) {
   const d = state.dData ?? {};
-  if (!list(d.steps).length && !d.trace?.input) return { issues: [] }; // nothing to check yet
+  if (!d.pattern?.trim() && !list(d.steps).length && !d.trace?.input)
+    return { issues: [] }; // nothing to check yet
 
   const rules = await checkDesignRules(
     state.problemId,
@@ -243,11 +244,16 @@ async function checkD(state) {
     state.cData?.example?.input ?? "",
   );
   let checked = state.dChecked;
-  if (list(d.steps).length && checked?.stepsText !== rules.stepsText)
-    checked = {
-      stepsText: rules.stepsText,
-      ok: await judgeDesign(state.problemId, state.problem, rules.stepsText),
-    };
+  if (list(d.steps).length && checked?.stepsText !== rules.stepsText) {
+    const verdict = await judgeDesign(
+      state.problemId,
+      state.problem,
+      rules.stepsText,
+    );
+    checked = { stepsText: rules.stepsText, ...verdict };
+    if (verdict.ok === false)
+      console.log(`[D] Design judge: ${verdict.reason}\n${rules.stepsText}`);
+  }
   const advisories = checked?.ok === false ? ["design-structure"] : [];
   return {
     issues: rules.issues.map((kind) => ({ kind })),

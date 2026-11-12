@@ -66,14 +66,20 @@ function fill(template, values) {
   );
 }
 
-// true / false, or null when the LLM reply cannot be read (then the field is not blocked)
-async function judge(template, values) {
+// The judge's JSON reply, or null when it cannot be read
+async function judgeReply(template, values) {
   const reply = await callLLM(fill(template, values));
   try {
-    return JSON.parse(reply.replace(/^\s*```(json)?\s*|\s*```\s*$/g, "")).match === true;
+    return JSON.parse(reply.replace(/^\s*```(json)?\s*|\s*```\s*$/g, ""));
   } catch {
     return null;
   }
+}
+
+// true / false, or null when the LLM reply cannot be read (then the field is not blocked)
+async function judge(template, values) {
+  const reply = await judgeReply(template, values);
+  return reply === null ? null : reply.match === true;
 }
 
 // Hybrid type check: trust the rules when they accept, ask the LLM only when they reject.
@@ -125,10 +131,16 @@ export async function judgeDesign(problemId, problem, stepsText) {
       "utf8",
     ),
   );
-  return judge(checkerPrompts.designJudge, {
+  const reply = await judgeReply(checkerPrompts.designJudge, {
     problem,
     reference: problemFile.referenceSolution.explanation,
     edgeCases: problemFile.edgeCases.map((e) => `- ${e}`).join("\n"),
     steps: stepsText,
   });
+  // the reason is only logged: it helps to understand and measure the judge, never shown to the student
+  if (reply === null) return { ok: null, reason: "" };
+  return {
+    ok: reply.match === true,
+    reason: typeof reply.reason === "string" ? reply.reason : "",
+  };
 }

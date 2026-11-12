@@ -116,6 +116,7 @@ export function dTutorPrompt(state) {
   - ${step.instructions.join("\n- ")}
   - Ask about one thing at a time.
   - Never judge an answer: no "correct", "wrong", "right", "spot-on", "great" or "you got it". Repeat what the student said in neutral words, then ask your next question.
+  - Do not generalise for the student. When they answer with the values of their example, do not rephrase it in general words yourself: ask them to say the repeated action without the numbers of their example.
   Forbidden:
   - ${step.forbiddenBehaviors.join("\n- ")}
 
@@ -134,9 +135,9 @@ export function dTutorPrompt(state) {
   "d": {"pattern": "", "steps": [{"text": "", "substeps": []}], "trace": {"input": "", "result": ""}}}
   Rules for "d":
   - Fill it only with what the student actually said. Leave "" or [] for anything they have not said yet.
-  - "pattern" is the action the student says repeats in their manual steps, in their words.
+  - "pattern" is the action the student says repeats in their manual steps, in their own words, even when they still contain the values of their example.
   - "steps" is the general algorithm, in order. A step repeated for every element holds the repeated actions in "substeps".
-  - "trace" is the student following their own algorithm on one example: the example in "input", the result they reach in "result".
+  - "trace" is the student following their own algorithm on one example: the example in "input", the result they reach in "result". The trace never changes "steps".
   - Always return the full "d", updated with the student's latest words.`;
 }
 

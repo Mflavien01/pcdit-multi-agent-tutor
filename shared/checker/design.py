@@ -1,7 +1,7 @@
 """Checks of the D stage that need no LLM, shared by both frameworks.
 
-- d-not-general: the steps still contain values of the C example ("compare 3 with 1"),
-  so the student has not generalised the manual steps yet.
+- d-not-general: the pattern or the steps still contain values of the C example
+  ("compare 3 with 1"), so the student has not generalised the manual steps yet.
 - trace-mismatch: the result of the student's trace is not the true output on the
   trace input (same check as C, through shared/checker/reference.py).
 The third D issue, design-structure, needs the designJudge prompt of
@@ -41,8 +41,8 @@ def example_values(c_input):
     return {"numbers": set(NUMBER.findall(str(value))), "text": ""}
 
 
-def is_not_general(steps, c_input):
-    """True when the steps still quote the C example.
+def is_not_general(steps, c_input, pattern=""):
+    """True when the pattern or the steps still quote the C example.
 
     Two different numbers of the example are needed, because one number can be
     general ("start at index 1", "add 1 to the count"). For a text example
@@ -51,7 +51,7 @@ def is_not_general(steps, c_input):
     if not c_input or not c_input.strip():
         return False
     found = example_values(c_input)
-    text = all_step_text(steps)
+    text = all_step_text(steps) + "\n" + (pattern or "")
     in_steps = set(NUMBER.findall(text)) & found["numbers"]
     needed = min(2, len(found["numbers"]))
     if needed and len(in_steps) >= needed:
@@ -73,7 +73,7 @@ def check_design(problem_id, d, c_input):
     steps = d.get("steps") or []
     trace = d.get("trace") or {}
     issues = []
-    if is_not_general(steps, c_input):
+    if is_not_general(steps, c_input, d.get("pattern") or ""):
         issues.append("d-not-general")
     trace_input = (trace.get("input") or "").strip()
     trace_result = (trace.get("result") or "").strip()
