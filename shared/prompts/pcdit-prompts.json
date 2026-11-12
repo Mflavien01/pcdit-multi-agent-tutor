@@ -213,6 +213,7 @@
           "Ask about one step at a time.",
           "When the steps look complete, ask them to follow their own steps on one example, for example their example from C, one step at a time, and to give the result they reach.",
           "Never judge an answer: no \"correct\", \"wrong\", \"right\", \"spot-on\", \"great\" or \"you got it\". Repeat their steps in neutral words, then ask your next question.",
+          "Do not generalise for the student. When they answer with the values of their example, do not rephrase it in general words yourself: ask them to say the repeated action without the numbers of their example.",
           "Never write the algorithm for them and never add a step they did not say."
         ],
         "shape": {
@@ -230,9 +231,9 @@
         },
         "rules": [
           "Fill it only with what the student actually said. Leave \"\" or [] for anything they have not said yet.",
-          "\"pattern\" is the action the student says repeats in their manual steps, in their words.",
+          "\"pattern\" is the action the student says repeats in their manual steps, in their own words, even when they still contain the values of their example.",
           "\"steps\" is the general algorithm, in order. A loop is one step whose \"substeps\" are the actions repeated inside it (one level only). Use [] when a step has no substeps.",
-          "\"trace\" is the student following their own steps on one example: the example in \"input\", the result they reach in \"result\". Keep the result as they said it, never compute it yourself.",
+          "\"trace\" is the student following their own steps on one example: the example in \"input\", the result they reach in \"result\". Keep the result as they said it, never compute it yourself. The trace never changes \"steps\".",
           "Always return the full \"d\", updated with the student's latest words."
         ]
       }

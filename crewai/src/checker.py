@@ -10,6 +10,7 @@ if root_dir not in sys.path:
     sys.path.append(root_dir)
 from shared.checker.reference import check_example
 from shared.checker.types import rules_check
+from shared.checker.design import check_design
 
 
 checker_prompts=load_shared("prompts/checker-prompts.json") #load the prompts for the checker
@@ -71,6 +72,26 @@ def check_meaning(problem_id, problem, text):
     reference=load_shared("datasets/references/"+problem_id+".json")
     return ask_match(fill(checker_prompts["meaningJudge"], {"problem": problem, "reference": reference["P"]["output"]["answer"], "text": text}))
 
+
+
+#for d: rules without llm from shared/checker/design.py (d-not-general, trace-mismatch) and the steps as text for the judge
+def check_d_rules(problem_id, d, c_input):
+    return check_design(problem_id, d, c_input)
+
+
+#d: would the steps solve the problem, compared with the explanation and the special cases
+def check_design_structure(problem_id, problem, steps_text):
+    problem_file=load_shared("datasets/problems/"+problem_id+".json")
+    edge_cases=[]
+    for case in problem_file["edgeCases"]:
+        edge_cases.append("- "+case)
+    data=ask_judge(fill(checker_prompts["designJudge"], {"problem": problem, "reference": problem_file["referenceSolution"]["explanation"], "edgeCases": "\n".join(edge_cases), "steps": steps_text}))
+    if data is None:
+        return {"ok": None, "reason": ""} #if the answer can't be read, nothing is logged as an issue
+    reason=data.get("reason")
+    if type(reason) != str:
+        reason=""
+    return {"ok": data.get("match") == True, "reason": reason} #the reason is only for us, never shown to the student
 
 
 #list of the issue kinds

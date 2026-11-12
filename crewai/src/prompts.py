@@ -6,6 +6,8 @@ from pcdit_utils import load_shared
 pcdit_prompts=load_shared("prompts/pcdit-prompts.json") #prompts shared
 p_prompt=pcdit_prompts["steps"]["P"]
 c_prompt=pcdit_prompts["steps"]["C"]
+d_prompt=pcdit_prompts["steps"]["D"]
+d_contract=d_prompt["contract"] #shared D prompt
 
 
 #regroup for the tutor for each step
@@ -42,11 +44,6 @@ tutors={
 
 #the differents prompts for the differents steps
 step_text={
-    "D": (
-        "step D: design\n"
-        "help the student find the steps that are the same in all his examples, "
-        "and write them as pseudo-code (plain words, not python)"
-    ),
     "I": (
         "step I: implementation\n"
         "ask the student to translate his pseudo-code into Python. "
@@ -64,9 +61,6 @@ step_text={
 
 #the word test_cases is replaced by the real test cases
 check_text={
-    "D": ("the student must give all these points: steps in plain words (pseudo-code, not Python), "
-          "steps that work for all the examples of step C, even the special ones (one number only, negative numbers), "
-          "and steps that end by giving the result. if one point is missing, it is not enough"),
     "I": ("the student must give all these points: Python code that translates his pseudo-code of step D, "
           "a function with the name and the parameter asked in the exercise, and a function that returns the result. "
           "if one point is missing, it is not enough"),
@@ -119,6 +113,12 @@ json_step_text={
         "When to give a hint:\n"+bullets(c_prompt["whenToHint"])
         + "Forbidden:\n"+bullets(c_prompt["forbiddenBehaviors"])
     ),
+    "D": (
+        "Stage: "+d_prompt["name"]+". "+d_contract["intro"]+"\n"
+        "Instructions:\n"+bullets(d_contract["instructions"])
+        + "Forbidden:\n"+bullets(d_prompt["forbiddenBehaviors"])
+        + d_contract["exitRule"]
+    ),
 }
 
 
@@ -126,6 +126,7 @@ json_step_text={
 json_shape={
     "P": '{"input": {"answer": "", "type": ""}, "output": {"answer": "", "type": ""}, "problem": "", "constraints": []}',
     "C": '{"example": {"input": "", "expectedOutput": ""}, "steps": []}',
+    "D": '{"pattern": "", "steps": [{"text": "", "substeps": []}], "trace": {"input": "", "result": ""}}',
 }
 
 
@@ -135,3 +136,11 @@ json_rules=(
     "constraints are conditions the student says about the input or the output. "
     "steps are the manual steps of the student, in order, one short sentence each"
 )
+
+
+#rules of the json of D, from the shared D prompt
+json_rules_d="rules for the json:"
+for rule in d_contract["rules"]:
+    json_rules_d += " "+rule
+if json_rules_d.endswith("."):
+    json_rules_d=json_rules_d[:-1] #the flow adds ". " after the rules
