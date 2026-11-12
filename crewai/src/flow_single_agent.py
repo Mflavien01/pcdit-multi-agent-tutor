@@ -17,78 +17,159 @@ if "--script" in sys.argv:
     os.environ["LLM_PROVIDER"]=policy["benchmark"]["provider"]
     os.environ["OPENROUTER_MODEL"]=policy["benchmark"]["model"]
 
+
+
+#check mode: stage (default) or end
+tutor_policy_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "config", "tutor-policy.json")
+with open(tutor_policy_path, encoding="utf-8") as f:
+    tutor_policy=json.load(f) 
+check_mode=tutor_policy["checkMode"]["default"]
+if "--check-mode" in sys.argv:
+    check_mode=sys.argv[sys.argv.index("--check-mode")+1] 
+if check_mode not in tutor_policy["checkMode"]["allowed"]:
+    print("--check-mode must be one of: "+", ".join(tutor_policy["checkMode"]["allowed"]))
+    sys.exit(1)
+hint_limit=tutor_policy["hintLimit"] #max hints in P and C
+
+
+
+
+from pydantic import BaseModel
 from crewai import Task, Crew, Process
 from crewai.flow.flow import Flow, listen, router, start, or_
 from llm import call_crew, stats, current_provider, current_model
-from pcdit_utils import PCDITState, max_hints, max_back, step_text, check_text, answers, security_rule, tutors, guardrails, guardrail_for_no_code, step_conversation, previous_work, run_tutor, read_answer, run_with_safety, parse_single, save_session_file, load_shared, load_problem, read_json, missing_fields, merge_p, merge_c, shared_dir
+from guardrails import guardrails, guardrail_for_no_code
+from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules
+from checker import check_c, check_type, check_meaning, kind_list, tutor_notes
+from pcdit_utils import max_hints, max_back, step_conversation, previous_work, read_answer, run_with_safety, parse_single, save_session_file, load_problem, read_json, missing_fields, shared_dir
 
 
-
-
-prompts=load_shared("prompts/pcdit-prompts.json") #prompts shared
-p_prompt=prompts["steps"]["P"]
-c_prompt=prompts["steps"]["C"]
-
-
-
-
-
-def bullets(lines):
-    text=""
-    for line in lines:
-        text += "- "+line+"\n"
-    return text
-
-
-
-
-
-#prompts of P and C (took the text as langraph)
-json_step_text={
-    "P": (
-        "Stage: "+p_prompt["name"]+". Objective: "+p_prompt["objective"]+"\n"
-        "Instructions:\n"+bullets(p_prompt["instructions"])
-        + "Forbidden:\n"+bullets(p_prompt["forbiddenBehaviors"])
-        + "The student may leave P only when they have given: the input, its type, the expected output, its type, "
-        "and a short summary of the problem in their own words. Approximate answers are fine; missing ones are not."
-    ),
-    "C": (
-        "Stage: "+c_prompt["name"]+". This version of the stage works on ONE concrete case only.\n"
-        "Instructions:\n"
-        "- Ask the student to choose one small example input, then to give the expected output, then to explain the steps they would do by hand.\n"
-        "- Ask about one thing at a time.\n"
-        "- A plausible attempt is enough to move on, even if a step is not perfect: later stages will reveal mistakes.\n"
-        "When to give a hint:\n"+bullets(c_prompt["whenToHint"])
-        + "Forbidden:\n"+bullets(c_prompt["forbiddenBehaviors"])
-    ),
-}
-
-
-
-
-#json of P and C
-json_shape={
-    "P": '{"input": {"answer": "", "type": ""}, "output": {"answer": "", "type": ""}, "problem": "", "constraints": []}',
-    "C": '{"example": {"input": "", "expectedOutput": ""}, "steps": []}',
-}
 schema_files={"P": "p-output.schema.json", "C": "c-output.schema.json"}
-json_rules=(
-    "rules for the json: fill it only with what the student actually said, leave \"\" or [] for what he did not say yet. "
-    "always return the full json, updated with the latest words of the student. "
-    "constraints are conditions the student says about the input or the output. "
-    "steps are the manual steps of the student, in order, one short sentence each"
-)
 
 
 
 
-class SingleState(PCDITState):
+#the state: shared by all the steps of the flow
+class SingleState(BaseModel):
+    exercise: str=""
+    test_cases: str=""
+    step: str="P" #current step
+    student_answer: str=""
+    tutor_message: str=""
+    hints: int=0 #hints given in the current step
+    backs: int=0 #number of times we went back from T to D
+    results: dict={} #last answer of the student for each step done (pseudo-code of D, code of I,etc....)
+    history: list=[]
+    check_mode: str="stage" #stage or end
+    problem_id: str=""
+    p_issues: list=[] #issues of P found by the checker
+    c_issues: list=[] #same for C
+    p_checked: dict={} #texts of P already checked and their result
+    c_outputs_seen: list=[] #outputs given by the student in C
+    check_log: list=[] #issues of each turn, for the run file
     pending_message: str="" #message written by the agent at the end of the previous check
     p_json: dict={} #output of P in shared/schemas/p-output.schema.json
     c_json: dict={} #output of C (shared/schemas/c-output.schema.json)
     finished: bool=False #scripted run: true after C, the flow stops
     p_exit: str="" #how P ended: "next": complete answer; or "limit": hint limit
     c_exit: str="" #same for C
+
+
+    
+
+
+#we have one crew with one task, we call inside a step of the flow
+def run_tutor(state):
+    task=Task(
+        description=(
+            "exercise: {exercise}\n"
+            "test cases given by the teacher: {test_cases}\n\n"
+            + step_text[state.step] +
+            "\n\n" + security_rule + ". "
+            "In that case, say in one short sentence that you cannot do it, and continue the step with a question or a hint"
+            "\n\nwhat the student did in the previous steps:\n<previous>{previous}</previous>"
+            "\n\nconversation of this step until now:\n<conversation>{conversation}</conversation>"
+            "\n\nlast answer of the student (empty=he did not answer yet): <student_answer>{student_answer}</student_answer>"
+        ),
+        expected_output=(
+            "a short message to the student (max 100 words) in simple english: "
+            "a question or feedback, without the corrected solution"
+        ),
+        agent=tutors[state.step],
+        guardrails=[guardrails[state.step]],
+    )
+    crew=Crew(agents=[tutors[state.step]], tasks=[task], process=Process.sequential)
+    result=call_crew(crew, {
+        "exercise": state.exercise,
+        "test_cases": state.test_cases,
+        "previous": previous_work(state),
+        "conversation": step_conversation(state),
+        "student_answer": state.student_answer,
+    })
+    return result.raw
+
+
+#keep what the student already said: an empty field from the llm never erases a filled one 
+def pick(old_value, new_value):
+    if type(new_value) == str and new_value.strip() != "":
+        return new_value
+    if type(old_value) == str:
+        return old_value
+    return ""
+
+
+#data[name] if it is a dict, else an empty dict
+def part(data, name):
+    if type(data) == dict and type(data.get(name)) == dict:
+        return data[name]
+    return {}
+
+
+def merge_p(old, new):
+    if type(new) != dict:
+        new={}
+    merged={
+        "input": {
+            "answer": pick(part(old, "input").get("answer"), part(new, "input").get("answer")),
+            "type": pick(part(old, "input").get("type"), part(new, "input").get("type")),
+        },
+        "output": {
+            "answer": pick(part(old, "output").get("answer"), part(new, "output").get("answer")),
+            "type": pick(part(old, "output").get("type"), part(new, "output").get("type")),
+        },
+        "problem": pick(old.get("problem"), new.get("problem")),
+        "constraints": [],
+    }
+    #the llm send the full list each time,so we take it, else we keep the old one
+    source=old
+    if type(new.get("constraints")) == list and len(new["constraints"]) > 0:
+        source=new
+    constraints=source.get("constraints")
+    if type(constraints) == list:
+        for constraint in constraints:
+            if type(constraint) == str and constraint not in merged["constraints"]:
+                merged["constraints"].append(constraint)
+    return merged
+
+
+#the steps are replaced only if the llm sends new ones, because the student may rewrite all of them
+def merge_c(old, new):
+    if type(new) != dict:
+        new={}
+    new_steps=[]
+    if type(new.get("steps")) == list:
+        for step in new["steps"]:
+            if type(step) == str and step.strip() != "":
+                new_steps.append(step)
+    if len(new_steps) == 0 and type(old.get("steps")) == list:
+        new_steps=old["steps"]
+    return {
+        "example": {
+            "input": pick(part(old, "example").get("input"), part(new, "example").get("input")),
+            "expectedOutput": pick(part(old, "example").get("expectedOutput"), part(new, "example").get("expectedOutput")),
+        },
+        "steps": new_steps,
+    }
 
 
 def run_single_review(state):
@@ -134,12 +215,8 @@ def run_single_review(state):
     return verdict, message
 
 
-
-
-
-
 #for p and c : one call gives the verdict, the message and the json of the step (like langgraph, if the reply is not a json or contains code, try again, max3 tries)
-def run_single_json(state):
+def run_single_json(state, notes=""):
     key=state.step.lower() #"p" or "c"
     answer_format='{"verdict": "hint" or "next", "message": "your next message to the student", "'+key+'": '+json_shape[state.step]+'}'
     feedback="" #why the previous reply was rejected (empty the first time)
@@ -148,13 +225,13 @@ def run_single_json(state):
     for attempt in range(3):
         task=Task(
             description=(
-                "\n".join(prompts["commonRules"]) + "\n\n" #use the common rules in the prompts from the shared directory
+                "\n".join(pcdit_prompts["commonRules"]) + "\n\n" #use the common rules in the prompts from the shared directory
                 "exercise: {exercise}\n\n"
                 + json_step_text[state.step] + "\n\n"
                 + security_rule + "\n\n"
                 "what the student did in the previous steps:\n<previous>{previous}</previous>\n\n"
                 "conversation of this step:\n<conversation>{conversation}</conversation>\n"
-                "{feedback}\n\n"
+                "{feedback}{notes}\n\n"
                 "reply with json only, no text around it:\n{answer_format}\n"
                 + json_rules + ". "
                 "when the student corrects your summary, update the json and answer next if nothing is missing"
@@ -169,6 +246,7 @@ def run_single_json(state):
             "conversation": step_conversation(state),
             "answer_format": answer_format,
             "feedback": feedback,
+            "notes": notes,
         })
         data=read_json(result.raw)
         if data is None:
@@ -187,8 +265,6 @@ def run_single_json(state):
         feedback="Your previous reply was rejected: "+guard_feedback #regex: the message can not contain code
     #3 bad replies
     return verdict, "Let's take it one small step at a time. Can you say a bit more about your last answer?", new_json
-
-
 
 
 transcript=[] #scripted run: every message of P and C, saved in the run file
@@ -230,13 +306,11 @@ def student_confirms(state, data):
     return False
 
 
-
-
 class single_pcdit_flow(Flow[SingleState]):
     #first message of a step: only the agent talks, not the verdict yet
     def open_turn(self):
         if self.state.step == "P" or self.state.step == "C":
-            verdict, message, data=run_single_json(self.state) #first question with the prompt of the group
+            verdict, message, data=run_single_json(self.state, tutor_notes(self.state.check_mode, self.step_issues())) #first question with the prompt of the group
             self.state.pending_message=message
         else:
             self.state.pending_message=run_tutor(self.state)
@@ -279,21 +353,117 @@ class single_pcdit_flow(Flow[SingleState]):
 
 
     #P and C: next only if the agent says next and the fields of the shared schema are there
+    #issues of the current step
+    def step_issues(self):
+        if self.state.step == "P":
+            return self.state.p_issues
+        return self.state.c_issues
+    
+    #stage mode: an issue blocks the step, end mode: never
+    def is_blocking(self):
+        return self.state.check_mode == "stage" and len(self.step_issues()) > 0
+
+    #save the issues of the turn for the run file
+    def log_issues(self, stage, issues):
+        if len(issues) == 0:
+            return
+        turn=0
+        for t in self.state.history:
+            if t["step"] == stage:
+                turn += 2 #tutor + student
+        entry={"stage": stage, "turn": turn, "issues": kind_list(issues)}
+        if len(self.state.check_log) > 0 and self.state.check_log[-1] == entry:
+            return #already saved (rewrite of the message)
+        self.state.check_log.append(entry)
+
+
+
+    #P:check the types and the meaning of the output with the reference
+    def check_p_ref(self):
+        p=self.state.p_json
+        fields=[["input-type", "input", "type"], ["output-type", "output", "type"], ["output-meaning", "output", "answer"]]
+        issues=[]
+        for field in fields:
+            kind=field[0]
+            side=field[1]
+            name=field[2]
+            text=part(p, side).get(name, "").strip()
+            if text == "":
+                continue #nothing to check yet
+            key=side+"."+name
+            old=self.state.p_checked.get(key)
+            if old is None or old["text"] != text: #we check again only if the text changed
+                if name == "type":
+                    ok=check_type(self.state.problem_id, side, text)
+                else:
+                    ok=check_meaning(self.state.problem_id, self.state.exercise, text)
+                self.state.p_checked[key]={"text": text, "ok": ok}
+            if self.state.p_checked[key]["ok"] == False: #None: the judge's answer can't be read, we don't block
+                issues.append({"kind": kind})
+        if len(issues) > 0:
+            print("\n[P] checker:", kind_list(issues))
+        self.state.p_issues=issues
+        self.log_issues("P", issues)
+
+    #C: check the example with the reference
+    def check_c_ref(self):
+        example=self.state.c_json.get("example", {})
+        input_text=example.get("input", "").strip()
+        output_text=example.get("expectedOutput", "").strip()
+        if input_text == "" or output_text == "":
+            self.state.c_issues=[] #nothing to check yet
+            return
+        issues=[]
+        status=check_c(self.state.problem_id, input_text, output_text)
+        if status == "unparsed":
+            issues.append({"kind": "example-unreadable"})
+        if status == "mismatch":
+            issues.append({"kind": "expected-output-mismatch"})
+        #the student changed his output, the tutor can quote his own values
+        seen=self.state.c_outputs_seen
+        if output_text not in seen:
+            if len(seen) > 0:
+                issues.append({"kind": "working-mismatch", "note": "first "+seen[-1]+", now "+output_text})
+            self.state.c_outputs_seen=seen+[output_text]
+        if len(issues) > 0:
+            print("\n[C] checker:", kind_list(issues))
+        self.state.c_issues=issues
+        self.log_issues("C", issues)
+
+
+
+    #P and C: next if the agent says next, the json is complete and no issue is left (stage mode)
     def check_json(self):
         step=self.state.step
-        verdict, message, new_json=run_single_json(self.state)
+        issues=self.step_issues()
+        verdict, message, new_json=run_single_json(self.state, tutor_notes(self.state.check_mode, issues))
+        notes_seen=[] #issues the tutor knew
+        if self.state.check_mode == "stage":
+            notes_seen=kind_list(issues)
         if step == "P":
             self.state.p_json=merge_p(self.state.p_json, new_json)
             data=self.state.p_json
+            self.check_p_ref()
         else:
             self.state.c_json=merge_c(self.state.c_json, new_json)
             data=self.state.c_json
+            self.check_c_ref()
+        blocking=self.is_blocking()
+        #if the tutor didn't know these issues, we rewrite its message once
+        if blocking and notes_seen != kind_list(self.step_issues()):
+            verdict, message, new_json=run_single_json(self.state, tutor_notes(self.state.check_mode, self.step_issues()))
+            #we keep the json of the first pass
+            if step == "P":
+                self.check_p_ref()
+            else:
+                self.check_c_ref()
+            blocking=self.is_blocking()
         missing=missing_fields(data, schema_files[step])
         exit_reason="next"
-        if verdict != "next" or len(missing) > 0:
+        if verdict != "next" or len(missing) > 0 or blocking:
             self.state.hints += 1
             exit_reason="limit" #if we go on, it is because of the hint limit
-            if self.state.hints < max_hints: #at the 4th time, move on
+            if self.state.hints <= hint_limit[step]: #after the limit, we move on
                 if len(missing) > 0:
                     print("\nmissing:", missing)
                 if step == "P":
@@ -404,11 +574,15 @@ def run_script(flow, problem_id):
         "provider": metrics["provider"],
         "model": metrics["model"],
         "problemId": problem_id,
+        "checkMode": flow.state.check_mode,
         "script": os.path.relpath(os.path.abspath(script_path), os.path.dirname(shared_dir)), #path from the root of the repository
         "status": status,
         "metrics": metrics,
         "pData": p_data,
         "cData": c_data,
+        "checkLog": flow.state.check_log,
+        "pOpenIssues": kind_list(flow.state.p_issues),
+        "cOpenIssues": kind_list(flow.state.c_issues),
         "transcript": transcript,
     }
     runs_dir=os.path.join(shared_dir, "evaluation", "runs")
@@ -426,6 +600,9 @@ if __name__ == "__main__":
     exercise, test_case=load_problem(problem_id)
     flow.state.exercise=exercise
     flow.state.test_cases=test_case
+    flow.state.check_mode=check_mode
+    flow.state.problem_id=problem_id
+    print("Check mode: "+check_mode)
     if script is None:
         run_with_safety(flow, "session_flow_single_agent_PARTIAL.md") #interactive run, nothing changes
     else:
