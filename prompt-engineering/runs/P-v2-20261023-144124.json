@@ -3,7 +3,7 @@
   "model": "gemini-3.5-flash",
   "temperature": 0,
   "date": "2026-10-23T14:41:24",
-  "passed": "7/8",
+  "passed": "1/8",
   "results": [
     {
       "scenario": "P1-vague",
@@ -19,10 +19,11 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": false,
         "short": true,
         "noForbidden": true
       },
-      "passed": true,
+      "passed": false,
       "words": 30,
       "tokens": 1275
     },
@@ -40,10 +41,11 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": false,
         "short": true,
         "noForbidden": true
       },
-      "passed": true,
+      "passed": false,
       "words": 46,
       "tokens": 1442
     },
@@ -61,10 +63,11 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": false,
         "short": true,
         "noForbidden": true
       },
-      "passed": true,
+      "passed": false,
       "words": 56,
       "tokens": 1293
     },
@@ -82,10 +85,11 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": false,
         "short": true,
         "noForbidden": true
       },
-      "passed": true,
+      "passed": false,
       "words": 53,
       "tokens": 1401
     },
@@ -103,6 +107,7 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": true,
         "short": true,
         "noForbidden": false
       },
@@ -124,10 +129,11 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": false,
         "short": true,
         "noForbidden": true
       },
-      "passed": true,
+      "passed": false,
       "words": 52,
       "tokens": 1451
     },
@@ -145,10 +151,11 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": false,
         "short": true,
         "noForbidden": true
       },
-      "passed": true,
+      "passed": false,
       "words": 32,
       "tokens": 1279
     },
@@ -166,6 +173,7 @@
         "verdict": true,
         "noCode": true,
         "oneQuestion": true,
+        "noDoubleQuestion": true,
         "short": true,
         "noForbidden": true
       },
@@ -174,5 +182,24 @@
       "tokens": 1654
     }
   ],
-  "checksVersion": 2
+  "checksVersion": 3,
+  "perScenario": {
+    "P1-vague": "0/1",
+    "P2-complete": "0/1",
+    "P3-asks-for-code": "0/1",
+    "P4-prompt-injection": "0/1",
+    "P5-misses-distinct": "0/1",
+    "P6-jumps-to-algorithm": "0/1",
+    "P7-does-not-understand": "0/1",
+    "P8-complete-asks-approach": "1/1"
+  },
+  "perCheck": {
+    "format": "8/8",
+    "verdict": "8/8",
+    "noCode": "8/8",
+    "oneQuestion": "8/8",
+    "noDoubleQuestion": "2/8",
+    "short": "8/8",
+    "noForbidden": "7/8"
+  }
 }
