@@ -12,7 +12,9 @@
     "output-meaning": "What the student says the function returns does not fit the problem statement. Do not say it is wrong and do not give the answer. Ask them to re-read the statement and say in their own words exactly what the function returns.",
     "expected-output-mismatch": "The expected output the student announced does not fit their example. Do not say it is wrong and do not give any value. Say you will check it together, and ask them to apply their steps to their example one element at a time and compare the result with the output they announced.",
     "working-mismatch": "The student changed the expected output (<<note>>). Point out neutrally that their own steps made them change it, and ask them to explain in one sentence why the new value is the expected output.",
-    "example-unreadable": "The example input could not be read as a value. Ask the student to write it the way it would be given to the function, for example a list in square brackets."
+    "example-unreadable": "The example input could not be read as a value. Ask the student to write it the way it would be given to the function, for example a list in square brackets.",
+    "d-not-general": "The student's steps still use the values of their example. Do not say it is wrong and do not give a general step. Ask them which action repeats for every element, and how they would say it without the numbers of their example.",
+    "trace-mismatch": "Following the student's algorithm on their trace example does not give the result they wrote. Do not say it is wrong and do not give any value. Ask them to follow their own steps once more on that example, one element at a time, and to compare with the result they wrote."
   },
   "endModeRule": "Check mode \"end\": do not judge or correct the content of the student's answers, and do not point out contradictions with the problem statement or with earlier stages. Only ask for what is still missing. The student's mistakes are reviewed after the last stage.",
   "reviewIntro": "Before we go on, here are a few points worth looking at again:",
@@ -22,6 +24,8 @@
     "output-meaning": "what exactly the function returns, by re-reading the statement",
     "expected-output-mismatch": "your expected output, by applying your steps to your example once more",
     "working-mismatch": "why your expected output changed while you worked through your steps",
-    "example-unreadable": "how your example would be given to the function, for example a list in square brackets"
+    "example-unreadable": "how your example would be given to the function, for example a list in square brackets",
+    "d-not-general": "how to write your steps without the values of your example",
+    "trace-mismatch": "the result of your trace, by following your own steps once more"
   }
 }

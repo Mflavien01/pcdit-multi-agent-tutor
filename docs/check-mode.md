@@ -17,40 +17,54 @@ so that runs stay comparable.
 1. Default: `shared/config/tutor-policy.json` (`checkMode.default`), set by the instructor.
 2. Override for one run: `--check-mode stage|end` on the command line (both frameworks).
 3. The mode used is printed at start and written as `checkMode` in every run file.
-4. The hint limit of each stage is in the same file (`hintLimit`).
+4. The hint limit of each stage (P, C, D) is in the same file (`hintLimit`).
 
 ## What the checker does (both modes)
 
 After each tutor turn, as soon as the stage data contains what the check needs (for C:
-an example input and an expected output), the checker compares the stage data with the reference (`shared/datasets/references/<problemId>.json`) and returns a
-list of issues. An empty list means the stage is correct.
+an example input and an expected output; for D: steps or a trace), the checker compares
+the stage data with the reference and returns a list of issues. An empty list means the
+stage is correct.
 
-| Stage | Issue                      | How it is detected                                                                      |
-| ----- | -------------------------- | --------------------------------------------------------------------------------------- |
-| P     | `input-type`               | hybrid type check: rules of `shared/checker/types.py`, then `typeJudge` (`shared/prompts/checker-prompts.json`) only when the rules reject |
-| P     | `output-type`              | same hybrid type check                                                                  |
-| P     | `output-meaning`           | `meaningJudge` compares `output.answer` with the reference answer                       |
-| C     | `example-unreadable`       | `shared/checker/reference.py` returns `unparsed` and the LLM rewrite fails too          |
-| C     | `expected-output-mismatch` | `reference.py` returns `mismatch`                                                       |
-| C     | `working-mismatch`         | the expected output changed during the stage (e.g. 4, then 7 at the end of the working) |
+| Stage | Issue                      | How it is detected                                                                                                                                                                                                                              |
+| ----- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P     | `input-type`               | hybrid type check: rules of `shared/checker/types.py`, then `typeJudge` (`shared/prompts/checker-prompts.json`) only when the rules reject                                                                                                      |
+| P     | `output-type`              | same hybrid type check                                                                                                                                                                                                                          |
+| P     | `output-meaning`           | `meaningJudge` compares `output.answer` with the reference answer                                                                                                                                                                               |
+| C     | `example-unreadable`       | `shared/checker/reference.py` returns `unparsed` and the LLM rewrite fails too                                                                                                                                                                  |
+| C     | `expected-output-mismatch` | `reference.py` returns `mismatch`                                                                                                                                                                                                               |
+| C     | `working-mismatch`         | the expected output changed during the stage (e.g. 4, then 7 at the end of the working)                                                                                                                                                         |
+| D     | `d-not-general`            | `shared/checker/design.py`: the steps still quote two numbers of the C example (or the whole text of a text example)                                                                                                                            |
+| D     | `trace-mismatch`           | `design.py` runs `check_example` on the trace input and the trace result                                                                                                                                                                        |
+| D     | `design-structure`         | `designJudge`, with the instructor's `referenceSolution.explanation` and the `edgeCases` of the problem file (one per line, each starting with `- `) and the steps as numbered by `format_steps()`. **Logged only, never blocking** (see below) |
 
-A P field is checked again only when its text changed. When a judge reply cannot be read,
-the field is not blocked.
+A P field is checked again only when its text changed; the design judge runs again only when
+the steps text changed. When a judge reply cannot be read, nothing is blocked.
 
 The checker runs in both modes. Only what is done with the issues changes.
 
+## Issues that are logged but never block
+
+`design-structure` is an LLM judging a whole algorithm. Until it has been measured on labelled
+designs, as the type check was, it is an advisory: it is written to the run file (`dAdvisories`
+and the `advisories` of `checkLog`) but the tutor is not told, the student is not blocked and the
+final review does not mention it.
+
 ## Behaviour
 
-|                                     | `stage`                                                                     | `end`                                          |
-| ----------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
-| Issues found during a stage         | verdict forced to `hint`; the tutor receives the issue kinds                | stored only; the tutor is not told and is instructed not to correct the content on its own            |
-| Can the student leave the stage?    | no, until the issues are gone or the hint limit is reached                  | yes, as soon as the schema is complete         |
-| Hint limit reached with issues left | the stage ends (`exit: "limit"`) and the issues stay in the unresolved list | does not apply                                 |
-| After the last checked stage (currently C) | one neutral message lists the issues still open, if any | same |
+|                                     | `stage`                                                                     | `end`                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Issues found during a stage         | verdict forced to `hint`; the tutor receives the issue kinds                | stored only; the tutor is not told and is instructed not to correct the content on its own |
+| Can the student leave the stage?    | no, until the issues are gone or the hint limit is reached                  | yes, as soon as the schema is complete                                                     |
+| Hint limit reached with issues left | the stage ends (`exit: "limit"`) and the issues stay in the unresolved list | does not apply                                                                             |
+| After the last checked stage (D)    | one neutral message lists the issues still open in P, C and D, if any       | same                                                                                       |
 
 The final message uses fixed texts (`reviewIntro` and `review` in `shared/prompts/checker-prompts.json`),
 with no LLM call and no reference value. In `stage` mode an issue is still open only when a stage
 ended at its hint limit; in `end` mode it is any issue the student did not fix alone.
+
+A scripted run stops after the last stage of its script: after C when the script has no D
+answers, after D otherwise. The final review always runs before the run stops.
 
 ## What the tutor may receive
 
@@ -66,22 +80,21 @@ ended at its hint limit; in `end` mode it is any issue the student did not fix a
 - The expected output stays as the student announced it: the tutor never changes it on its own,
   it asks the student which value is the expected one.
 
-
 ## Rewriting the tutor message
 
 The tutor writes its message and reads the student's answer in the same LLM call, so it
 writes before the checker runs. In `stage` mode, when the checker finds an issue the tutor
 did not know about, the tutor message is written again, once, with the checker notes.
-At most one rewrite per student turn.
-
+At most one rewrite per student turn, and the rewrite keeps the stage data of the first pass.
 
 ## Recorded in the run file
 
 - `checkMode`;
-- `checkLog`: one entry per student turn where the checker found issues (`stage`, `turn`, issue kinds);
-- `pOpenIssues`: issue kinds still open when P ended;
-- `cOpenIssues`: issue kinds still open when C ended.
-- `review`: the issues still open after C and the message shown to the student.
+- `checkLog`: one entry per student turn where the checker found issues (`stage`, `turn`, issue kinds,
+  and `advisories` when there are some);
+- `pOpenIssues`, `cOpenIssues`, `dOpenIssues`: issue kinds still open when each stage ended;
+- `dAdvisories`: advisories still raised when D ended;
+- `review`: the issues still open after the last stage and the message shown to the student.
 
 ## Why the stage ends at the hint limit
 

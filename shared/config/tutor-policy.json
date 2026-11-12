@@ -8,6 +8,7 @@
     "hintLimit": {
     "P": 5,
     "C": 5,
-    "reason": "Number of tutor messages that do not close a stage before the stage ends anyway. Once the checker is on, resolving one issue takes about two turns, so both stages get the same margin."
+    "D": 5,
+    "reason": "Number of tutor messages that do not close a stage before the stage ends anyway. Once the checker is on, resolving one issue takes about two turns, so every stage gets the same margin."
   }
 }

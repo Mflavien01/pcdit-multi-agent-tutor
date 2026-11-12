@@ -99,24 +99,45 @@ export function cTutorPrompt(state) {
   - Always return the full "c", updated with the student's latest words.`;
 }
 
-export function designPrompt(state) {
-  return `
-  You are performing the D step of the PCDIT framework.
+// Provisional D prompt, built like P and C from the shared library, until the shared D prompt is ready.
+export function dTutorPrompt(state) {
+  const step = lib.steps.D;
+  const dialogue = (state.dHistory ?? [])
+    .map((t) => `${t.role.toUpperCase()}: ${t.text}`)
+    .join("\n");
+  const retry = state.problemGuardrailFeedback
+    ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
+    : "";
 
-  Problem definition:
-  ${JSON.stringify(state.pData, null, 2)}
+  return `${lib.commonRules.join("\n")}
 
-  Concrete case reasoning:
-  ${JSON.stringify(state.cData, null, 2)}
+  Stage: ${step.name}. Objective: ${step.objective}
+  Instructions:
+  - ${step.instructions.join("\n- ")}
+  - Ask about one thing at a time.
+  - Never judge an answer: no "correct", "wrong", "right", "spot-on", "great" or "you got it". Repeat what the student said in neutral words, then ask your next question.
+  Forbidden:
+  - ${step.forbiddenBehaviors.join("\n- ")}
 
-  Your goal is to generalize the reasoning from the concrete case into a reusable algorithm.
+  The student may leave D only when they have given: the action that repeats in their manual steps from C, a general algorithm, and a trace of that algorithm on one example with its result.
 
-  Provide:
-  - clear algorithmic steps
-  - pseudocode if useful
+  Problem statement: ${state.problem}
+  The student's problem definition (from P): ${JSON.stringify(state.pData)}
+  The student's concrete case and manual steps (from C): ${JSON.stringify(state.cData)}
 
-  Do not write JavaScript code yet.
-  `;
+  Conversation so far:
+  ${dialogue || "(none yet: start the stage with your first question)"}
+  ${retry}${checkerSection(state, state.dIssues)}
+  Reply with JSON only, no text around it:
+  {"verdict": "hint" | "next",
+  "message": "your next message to the student",
+  "d": {"pattern": "", "steps": [{"text": "", "substeps": []}], "trace": {"input": "", "result": ""}}}
+  Rules for "d":
+  - Fill it only with what the student actually said. Leave "" or [] for anything they have not said yet.
+  - "pattern" is the action the student says repeats in their manual steps, in their words.
+  - "steps" is the general algorithm, in order. A step repeated for every element holds the repeated actions in "substeps".
+  - "trace" is the student following their own algorithm on one example: the example in "input", the result they reach in "result".
+  - Always return the full "d", updated with the student's latest words.`;
 }
 
 export function implementationPrompt(state) {
@@ -126,8 +147,8 @@ export function implementationPrompt(state) {
   Problem definition:
   ${JSON.stringify(state.pData, null, 2)}
 
-  Algorithm design:
-  ${state.design}
+  Algorithm design (the student's steps from D):
+  ${JSON.stringify(state.dData, null, 2)}
 
   Your goal is to translate the algorithm design into JavaScript code.
 
