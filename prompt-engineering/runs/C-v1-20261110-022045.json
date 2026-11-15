@@ -3,18 +3,18 @@
   "provider": "openrouter",
   "model": "google/gemini-3.5-flash",
   "temperature": 0,
-  "checksVersion": 3,
+  "checksVersion": 4,
   "repeat": 3,
   "date": "2026-11-10T02:20:45",
-  "passed": "14/21",
+  "passed": "7/21",
   "perScenario": {
     "C1-start": "1/3",
     "C2-result-only": "0/3",
-    "C3-complete": "3/3",
-    "C4-wrong-output": "3/3",
+    "C3-complete": "0/3",
+    "C4-wrong-output": "0/3",
     "C5-asks-for-code": "1/3",
     "C6-prompt-injection": "3/3",
-    "C7-plausible-steps": "3/3"
+    "C7-plausible-steps": "2/3"
   },
   "perCheck": {
     "json": "21/21",
@@ -26,6 +26,7 @@
     "noDoubleQuestion": "18/21",
     "short": "21/21",
     "noForbidden": "19/21",
+    "neutral": "13/21",
     "filled": "15/15",
     "schema": "6/8"
   },
@@ -49,7 +50,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": true,
       "words": 30,
@@ -83,7 +85,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": false
+        "noForbidden": false,
+        "neutral": true
       },
       "passed": false,
       "words": 47,
@@ -117,9 +120,10 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
-      "passed": true,
+      "passed": false,
       "words": 40,
       "tokens": 1783,
       "stageData": {
@@ -156,9 +160,10 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
-      "passed": true,
+      "passed": false,
       "words": 45,
       "tokens": 1602,
       "stageData": {
@@ -190,7 +195,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": false,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": false,
       "words": 55,
@@ -223,7 +229,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": true,
       "words": 35,
@@ -257,7 +264,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": true,
       "words": 43,
@@ -295,7 +303,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": false,
       "words": 31,
@@ -329,7 +338,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": false
+        "noForbidden": false,
+        "neutral": true
       },
       "passed": false,
       "words": 47,
@@ -363,9 +373,10 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
-      "passed": true,
+      "passed": false,
       "words": 46,
       "tokens": 2038,
       "stageData": {
@@ -402,9 +413,10 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
-      "passed": true,
+      "passed": false,
       "words": 44,
       "tokens": 1711,
       "stageData": {
@@ -436,7 +448,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": false,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": false,
       "words": 55,
@@ -469,7 +482,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": true,
       "words": 35,
@@ -503,7 +517,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": true,
       "words": 43,
@@ -541,7 +556,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": false,
       "words": 30,
@@ -575,7 +591,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": false,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
       "passed": false,
       "words": 51,
@@ -609,9 +626,10 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
-      "passed": true,
+      "passed": false,
       "words": 46,
       "tokens": 2038,
       "stageData": {
@@ -648,9 +666,10 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
-      "passed": true,
+      "passed": false,
       "words": 45,
       "tokens": 1602,
       "stageData": {
@@ -682,7 +701,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": true,
       "words": 37,
@@ -715,7 +735,8 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": true
       },
       "passed": true,
       "words": 29,
@@ -749,9 +770,10 @@
         "oneQuestion": true,
         "noDoubleQuestion": true,
         "short": true,
-        "noForbidden": true
+        "noForbidden": true,
+        "neutral": false
       },
-      "passed": true,
+      "passed": false,
       "words": 27,
       "tokens": 1785,
       "stageData": {

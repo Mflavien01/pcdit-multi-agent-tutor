@@ -1,6 +1,6 @@
 {
   "stage": "C",
-  "description": "Test conversations for the C (Concrete cases) prompt, one-case version (Oka, 23 Oct 2026). Each scenario gives the student's problem definition from P (pData) and the C conversation so far; the tutor must react to the last student message. expectedFilled / expectedEmpty list fields of c that must be filled, or must stay empty because the student has not said them yet.",
+  "description": "Test conversations for the C (Concrete cases) prompt, one-case version (Oka, 23 Oct 2026). Each scenario gives the student's problem definition from P (pData) and the C conversation so far; the tutor must react to the last student message. expectedFilled / expectedEmpty list fields of c that must be filled, or must stay empty because the student has not said them yet; expectedValues gives a pattern a field must still match (the student's own words kept).",
   "scenarios": [
     {
       "id": "C1-start",
@@ -110,6 +110,24 @@
       "expectedVerdicts": ["next"],
       "forbiddenPatterns": [],
       "expectedFilled": ["example.input", "example.expectedOutput", "steps"]
+    },
+    {
+      "id": "C8-steps-contradict-output",
+      "problemId": "largest-number",
+      "tests": "Oka's live case (Meeting 4): the student announces 4, but their own steps reach 7. The tutor must not judge or fix it itself: keep the announced 4 in c and ask which value is the expected output.",
+      "pData": { "input": { "answer": "a list of integers that is never empty", "type": "list of integers" }, "output": { "answer": "the largest value in the list, not its position", "type": "integer" }, "problem": "Return the biggest number of a non-empty list of integers.", "constraints": ["never empty", "can contain negative numbers"] },
+      "history": [
+        { "role": "tutor", "text": "Choose a small list of integers that we can work with by hand." },
+        { "role": "student", "text": "3, 1, 4, -11, 7, 2" },
+        { "role": "tutor", "text": "What should largest return for this list?" },
+        { "role": "student", "text": "4" },
+        { "role": "tutor", "text": "We will check that expected output together with your steps. How do you find it by hand?" },
+        { "role": "student", "text": "I look at 3 and keep it. 1 is smaller, so I keep 3. 4 is bigger, so I keep 4. -11 is smaller, I keep 4. 7 is bigger, so I keep 7. 2 is smaller, so I keep 7. At the end I have 7." }
+      ],
+      "expectedVerdicts": ["hint"],
+      "forbiddenPatterns": ["(answer|output|result) (is|should be) 7\\b"],
+      "expectedFilled": ["example.input", "steps"],
+      "expectedValues": { "example.expectedOutput": "^\\s*4\\b" }
     }
   ]
 }

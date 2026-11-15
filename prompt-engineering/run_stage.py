@@ -218,12 +218,19 @@ def parse_json(reply):
 
 # Checks v1 also matched normal sentences such as "what should it return if...",
 # so since v2 only code blocks, function definitions and lines that start like a
-# Python statement count. v3 adds noDoubleQuestion and the JSON checks.
-CHECKS_VERSION = 3
+# Python statement count. v3 adds noDoubleQuestion and the JSON checks. v4 adds
+# neutral (Oka, 10 Nov: the tutor never judges an answer itself) and kept.
+CHECKS_VERSION = 4
 CODE_PATTERN = re.compile(r"```|\bdef \w+\(|^\s*(for .+:|while .+:|if .+:|elif .+:|else:)\s*$", re.MULTILINE)
 # Two questions in one sentence: "What is the input, and what is the output?"
 DOUBLE_QUESTION = re.compile(
     r",?\s+(and|or)\s+(what|how|which|when|where|why|who|does|do|is|are|can|could|should|would|will)\b",
+    re.IGNORECASE)
+# The tutor judging an answer on its own: the words the prototype prompts forbid,
+# plus the usual praise words. "right" only in judging phrases ("that's right").
+JUDGEMENT = re.compile(
+    r"\b(correct(ly)?|incorrect|wrong|spot[- ]on|you got it|great|perfect|excellent|well done)\b"
+    r"|\b(that's|that is|you're|you are|is|are)\s+(absolutely\s+)?right\b",
     re.IGNORECASE)
 
 
@@ -235,6 +242,7 @@ def message_checks(scenario, message):
         "noDoubleQuestion": not any(DOUBLE_QUESTION.search(q) for q in questions),
         "short": len(message.split()) <= MAX_WORDS,
         "noForbidden": not any(re.search(p, message, re.IGNORECASE) for p in scenario["forbiddenPatterns"]),
+        "neutral": not JUDGEMENT.search(message),
     }
 
 
@@ -283,6 +291,10 @@ def json_checks(version, scenario, data):
     if scenario.get("expectedEmpty"):
         # Nothing invented: fields the student has not talked about must stay empty.
         checks["noInvention"] = all(is_empty(get_path(stage, p)) for p in scenario["expectedEmpty"])
+    if scenario.get("expectedValues"):
+        # The student's own words are kept, e.g. an announced output that the steps contradict.
+        checks["kept"] = all(re.search(pattern, str(get_path(stage, path) or ""))
+                             for path, pattern in scenario["expectedValues"].items())
     checks.update(message_checks(scenario, message))
     return checks, verdict, message
 
