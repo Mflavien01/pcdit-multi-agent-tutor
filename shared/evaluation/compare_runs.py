@@ -26,7 +26,7 @@ c_validator = Draft202012Validator(load(os.path.join(shared, "schemas", "c-outpu
 # 1. Scripted runs in the current format only (pExit was added on 8 Nov 2026).
 #    runs/ also holds other experiment files without "metrics"; skip them.
 runs = [r for r in (load(p) for p in sorted(glob.glob(os.path.join(here, "runs", "*.json"))))
-        if "pExit" in r.get("metrics", {})]
+        if "pExit" in r.get("metrics", {}) and "checkMode" not in r]
 frameworks = sorted({r["framework"] for r in runs})
 groups = {fw: [r for r in runs if r["framework"] == fw] for fw in frameworks}
 
