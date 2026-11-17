@@ -232,7 +232,7 @@
         "rules": [
           "Fill it only with what the student actually said. Leave \"\" or [] for anything they have not said yet.",
           "\"pattern\" is the action the student says repeats in their manual steps, in their own words, even when they still contain the values of their example.",
-          "\"steps\" is the general algorithm, in order. A loop is one step whose \"substeps\" are the actions repeated inside it (one level only). Use [] when a step has no substeps.",
+          "\"steps\" is the general algorithm, in order. A loop is one step whose \"substeps\" are the actions repeated inside it (one level only). Use [] when a step has no substeps. Each substep is a plain sentence (a string), never an object.",
           "\"trace\" is the student following their own steps on one example: the example in \"input\", the result they reach in \"result\". Keep the result as they said it, never compute it yourself. The trace never changes \"steps\".",
           "Always return the full \"d\", updated with the student's latest words."
         ]

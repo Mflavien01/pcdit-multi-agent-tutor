@@ -157,7 +157,7 @@ export function dTutorPrompt(state) {
   Rules for "d":
   - Fill it only with what the student actually said. Leave "" or [] for anything they have not said yet.
   - "pattern" is the action the student says repeats in their manual steps, in their own words, even when they still contain the values of their example.
-  - "steps" is the general algorithm, in order. A step repeated for every element holds the repeated actions in "substeps".
+  - "steps" is the general algorithm, in order. A step repeated for every element holds the repeated actions in "substeps". Each substep is a plain sentence (a string), never an object.
   - "trace" is the student following their own algorithm on one example: the example in "input", the result they reach in "result". The trace never changes "steps".
   - Always return the full "d", updated with the student's latest words.`;
 }
