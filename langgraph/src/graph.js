@@ -157,9 +157,10 @@ function mergeD(previous = {}, next = {}) {
     .filter((s) => typeof s?.text === "string" && s.text.trim())
     .map((s) => ({
       text: s.text,
-      substeps: list(s.substeps).filter(
-        (x) => typeof x === "string" && x.trim(),
-      ),
+      // a substep is a sentence; the LLM sometimes sends {"text": ...} instead, keep its text
+      substeps: list(s.substeps)
+        .map((x) => (typeof x === "string" ? x : x?.text))
+        .filter((x) => typeof x === "string" && x.trim()),
     }));
   return {
     pattern: pick(previous.pattern, next.pattern),
