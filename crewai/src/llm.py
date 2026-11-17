@@ -141,14 +141,44 @@ stats=Stats() #counts the calls, the tokens and the time of a run
 
 
 
+#openrouter: same call again after these waits in seconds, only for 429 and 5..
+retry_waits=[15, 30, 60, 90, 120]
+
+def error_status(error):
+    for name in ["status_code", "status"]:
+        status=getattr(error, name, None)
+        if type(status)==int:
+            return status
+    text=type(error).__name__+" "+str(error)
+    if "429" in text or "rate limit" in text.lower() or "RateLimitError" in text:
+        return 429
+    return None
+
+
+
+
+
+
+#waits and returns true if the same call can be tried again
+def wait_for_retry(error, retry):
+    if current_provider() !="openrouter" or retry >=len(retry_waits):
+        return False
+    status=error_status(error)
+    if status is None or (status !=429 and status<500):
+        return False
+    wait=retry_waits[retry]
+    print(f"OpenRouter {status}: retry {retry+1}/{len(retry_waits)} in {wait} s")
+    time.sleep(wait)
+    return True
+
 
 
 
 #for all the LLM calls: counts calls, tokens, time ;if a call fails, we try the next key
 def call_crew(crew, inputs):
-    tries=len(gemini_keys)+1 #the gemini keys, then openrouter
     last_error=None
-    for attempt in range(tries):
+    retry=0 #retries of the same openrouter call
+    while True: #ends with the result or when there is no next key
         for agent in crew.agents: #the agents of this crew use the current key
             agent.llm=get_llm()
         before=crew.calculate_usage_metrics() #the counters only grow, so we keep the value before the call
@@ -159,6 +189,9 @@ def call_crew(crew, inputs):
             stats.failed_calls += 1
             stats.seconds += time.time()-start_time
             last_error=e
+            if wait_for_retry(e, retry):
+                retry +=1
+                continue
             failed=key_label()
             if not next_gemini_key():
                 break
@@ -174,9 +207,9 @@ def call_crew(crew, inputs):
 
 #one llm call with the raw prompt,counted like call_crew
 def call_llm(prompt):
-    tries=len(gemini_keys)+1
     last_error=None
-    for attempt in range(tries):
+    retry=0
+    while True:
         llm=get_llm() #a new llm each time, so its token counter is only this call
         start_time=time.time()
         try:
@@ -185,6 +218,9 @@ def call_llm(prompt):
             stats.failed_calls += 1
             stats.seconds += time.time()-start_time
             last_error=e
+            if wait_for_retry(e, retry):
+                retry += 1
+                continue
             failed=key_label()
             if not next_gemini_key():
                 break
