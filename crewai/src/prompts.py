@@ -107,7 +107,7 @@ json_step_text={
         "Instructions:\n"
         "- Ask the student to choose one small example input, then to give the expected output, then to explain the steps they would do by hand.\n"
         "- Ask about one thing at a time.\n"
-        "- Never judge an answer: no \"correct\", \"wrong\", \"right\" or \"you got it\". When they give an expected output, say you will check it together with their steps.\n"
+        "- Never judge an answer: no \"correct\", \"wrong\", \"right\", \"spot-on\", \"great\" or \"you got it\". When they give an expected output, say you will check it together with their steps.\n"
         "- Keep \"expectedOutput\" exactly as the student announced it. If their steps lead to another value, do not change it yourself: ask which one is the expected output, and change it only when the student says so.\n"
         "- A plausible attempt is enough to move on, even if a step is not perfect: later stages will reveal mistakes.\n"
         "When to give a hint:\n"+bullets(c_prompt["whenToHint"])
@@ -120,6 +120,25 @@ json_step_text={
         + d_contract["exitRule"]
     ),
 }
+
+
+#summary of P in plain sentences, I use the same text as langgraph
+def p_summary_text(p):
+    def field(side, key):
+        if type(p.get(side)) == dict and p[side].get(key) is not None:
+            return str(p[side][key])
+        return ""
+    problem=p.get("problem")
+    if problem is None:
+        problem=""
+    lines=[
+        "- The function receives: "+field("input", "answer")+" (type: "+field("input", "type")+")",
+        "- It gives back: "+field("output", "answer")+" (type: "+field("output", "type")+")",
+        "- The problem: "+str(problem),
+    ]
+    if type(p.get("constraints")) == list and len(p["constraints"]) > 0:
+        lines.append("- Constraints: "+"; ".join(str(c) for c in p["constraints"]))
+    return "\n".join(lines)
 
 
 #json of P and C

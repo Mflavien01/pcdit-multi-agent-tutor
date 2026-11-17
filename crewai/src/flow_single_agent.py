@@ -40,7 +40,7 @@ from crewai import Task, Crew, Process
 from crewai.flow.flow import Flow, listen, router, start, or_
 from llm import call_crew, stats, current_provider, current_model
 from guardrails import guardrails, guardrail_for_no_code
-from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules, json_rules_d
+from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules, json_rules_d, p_summary_text
 from checker import check_c, check_type, check_meaning, check_d_rules, check_design_structure, kind_list, tutor_notes, review_message
 from pcdit_utils import max_hints, max_back, step_conversation, previous_work, read_answer, run_with_safety, parse_single, save_session_file, load_problem, read_json, missing_fields, shared_dir
 
@@ -330,9 +330,10 @@ def scripted_answer(step, question):
 
 #end of P: the student checks the summary asked by the teacher
 def student_confirms(state, data):
+    summary=p_summary_text(data)
     print("\nTUTOR: Here is what I understood:")
-    print(json.dumps(data, indent=2))
-    transcript.append({"stage": "P", "role": "tutor", "text": "Summary: "+json.dumps(data, separators=(",", ":"), ensure_ascii=False)})
+    print(summary)
+    transcript.append({"stage": "P", "role": "tutor", "text": "Here is what I understood:\n"+summary})
     if script is None:
         answer=input("Is this right? (yes, or say what is wrong): ")
     else:
@@ -343,7 +344,7 @@ def student_confirms(state, data):
         return True
     state.history.append({
         "step": "P",
-        "tutor": "Here is my summary: "+json.dumps(data)+". Is it right?",
+        "tutor": "Here is my summary:\n"+summary+"\nIs it right?",
         "student": answer,
     })
     return False
