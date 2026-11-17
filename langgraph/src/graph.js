@@ -13,6 +13,7 @@ import {
   pTutorPrompt,
   cTutorPrompt,
   dTutorPrompt,
+  pSummaryText,
   implementationPrompt,
   testingPrompt,
 } from "./prompts.js";
@@ -444,22 +445,16 @@ function routeAfterGuard(state) {
   return "rejected";
 }
 
-// End of P only: the student confirms the summary.
+// End of P only: the student confirms the summary, written in plain sentences.
 function pConfirmNode(state) {
-  const answer = interrupt({
-    type: "confirm",
-    stage: "P",
-    summary: state.pData,
-  });
+  const summary = pSummaryText(state.pData ?? {});
+  const answer = interrupt({ type: "confirm", stage: "P", summary });
   if (/^\s*y(es)?\b/i.test(answer)) return { pConfirmed: true };
   return {
     pConfirmed: false,
     history: [
       ...(state.history ?? []),
-      {
-        role: "tutor",
-        text: `Here is my summary: ${JSON.stringify(state.pData)}. Is it right?`,
-      },
+      { role: "tutor", text: `Here is my summary:\n${summary}\nIs it right?` },
       { role: "student", text: answer },
     ],
     pRewritten: false,
@@ -484,7 +479,7 @@ function reviewNode(state) {
   return { review: { openIssues: open, message } };
 }
 
-// I and T are still done by the LLM alone.
+// I and T are still done by the LLM alone: I translates the student's design, T traces it on the C example and one test.
 async function implementationNode(state) {
   console.log("\n[I] Implementation");
   const answer = await callLLM(implementationPrompt(state));

@@ -110,11 +110,11 @@ async function main() {
         answer = await studentAnswer(request, "STUDENT: ");
       } else if (request.type === "confirm") {
         console.log("\nTUTOR: Here is what I understood:");
-        console.log(JSON.stringify(request.summary, null, 2));
+        console.log(request.summary);
         transcript.push({
           stage: request.stage,
           role: "tutor",
-          text: `Summary: ${JSON.stringify(request.summary)}`,
+          text: `Here is what I understood:\n${request.summary}`,
         });
         answer = await studentAnswer(
           request,
