@@ -88,7 +88,7 @@ async function callGemini(prompt) {
 
 // OpenRouter :
 
-async function callOpenRouter(prompt) {
+async function callOpenRouterOnce(prompt) {
   const apiKey = process.env.OPENROUTER_API_KEY;
 
   if (!apiKey) {
@@ -120,7 +120,9 @@ async function callOpenRouter(prompt) {
     if (!response.ok) {
       const errorText = await response.text();
 
-      throw new Error(`OpenRouter error ${response.status}: ${errorText}`);
+      const error = new Error(`OpenRouter error ${response.status}: ${errorText}`);
+      error.status = response.status;
+      throw error;
     }
 
     const data = await response.json();
@@ -154,6 +156,25 @@ async function callProvider(providerName, prompt) {
   }
 
   throw new Error(`Unknown LLM provider: ${providerName}`);
+}
+
+// The shared pool of a model can be rate-limited upstream (429) or briefly down (5xx):
+// wait and retry the same call, so one busy minute does not end a whole scripted run.
+// Each failed attempt still counts in failedCalls; the waiting time is not LLM time.
+const retryWaitsSeconds = [15, 30, 60, 90, 120];
+
+async function callOpenRouter(prompt) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await callOpenRouterOnce(prompt);
+    } catch (error) {
+      const wait = retryWaitsSeconds[attempt];
+      const retryable = error.status === 429 || error.status >= 500;
+      if (!retryable || wait === undefined) throw error;
+      console.error(`OpenRouter ${error.status}: retry ${attempt + 1}/${retryWaitsSeconds.length} in ${wait} s`);
+      await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+    }
+  }
 }
 
 //manage API :
