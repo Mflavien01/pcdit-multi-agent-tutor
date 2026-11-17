@@ -163,7 +163,7 @@ def merge_p(old, new):
 
 
 
-#D:the steps are replaced only if the llm sends new ones, a step keeps only its non empty substeps
+#D:the steps are replaced only if the llm sends new ones, a step keeps only its non empty substeps(strings or the text of an object)
 def merge_d(old, new):
     if type(new) != dict:
         new={}
@@ -174,6 +174,8 @@ def merge_d(old, new):
                 substeps=[]
                 if type(step.get("substeps")) == list:
                     for sub in step["substeps"]:
+                        if type(sub) == dict and type(sub.get("text")) == str: #the llm sometimes sends a substep as an object
+                            sub=sub["text"]
                         if type(sub) == str and sub.strip() != "":
                             substeps.append(sub)
                 new_steps.append({"text": step["text"], "substeps": substeps})
