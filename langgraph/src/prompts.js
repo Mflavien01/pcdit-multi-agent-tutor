@@ -25,6 +25,27 @@ function checkerSection(state, issues) {
 }
 
 
+// The problem file (language, signature, rules): read by I and T, never shown to the tutor of P, C or D
+function problemFile(problemId) {
+  return JSON.parse(
+    readFileSync(
+      new URL(`../../shared/datasets/problems/${problemId}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+}
+
+// End of P: the student checks this text before C. Plain sentences, no JSON, no LLM call.
+export function pSummaryText(p) {
+  const lines = [
+    `- The function receives: ${p.input?.answer ?? ""} (type: ${p.input?.type ?? ""})`,
+    `- It gives back: ${p.output?.answer ?? ""} (type: ${p.output?.type ?? ""})`,
+    `- The problem: ${p.problem ?? ""}`,
+  ];
+  if (p.constraints?.length) lines.push(`- Constraints: ${p.constraints.join("; ")}`);
+  return lines.join("\n");
+}
+
 export function pTutorPrompt(state) {
   const step = lib.steps.P;
   const dialogue = (state.history ?? [])
@@ -75,7 +96,7 @@ export function cTutorPrompt(state) {
   Instructions:
   - Ask the student to choose one small example input, then to give the expected output, then to explain the steps they would do by hand.
   - Ask about one thing at a time.
-  - Never judge an answer: no "correct", "wrong", "right" or "you got it". When they give an expected output, say you will check it together with their steps.
+    - Never judge an answer: no "correct", "wrong", "right", "spot-on", "great" or "you got it". When they give an expected output, say you will check it together with their steps.
   - Keep "expectedOutput" exactly as the student announced it. If their steps lead to another value, do not change it yourself: ask which one is the expected output, and change it only when the student says so.
   - A plausible attempt is enough to move on, even if a step is not perfect: later stages will reveal mistakes.
   When to give a hint:
@@ -142,47 +163,56 @@ export function dTutorPrompt(state) {
 }
 
 export function implementationPrompt(state) {
+  const file = problemFile(state.problemId);
   return `
   You are performing the I step of the PCDIT framework.
 
-  Problem definition:
+  Problem: ${state.problem}
+
+  Problem definition (the student's words, step P):
   ${JSON.stringify(state.pData, null, 2)}
 
-  Algorithm design (the student's steps from D):
+  Algorithm design (the student's steps, step D):
   ${JSON.stringify(state.dData, null, 2)}
 
-  Your goal is to translate the algorithm design into JavaScript code.
+  Your goal is to translate the student's algorithm into ${file.language} code.
 
   Requirements:
-  - Follow the algorithm design closely.
-  - Write simple and readable JavaScript.
-  - Do not change the algorithm unnecessarily.
-  - Return the complete JavaScript implementation.
+  - Start with exactly this line: ${file.signature}
+  - Follow the student's steps in order. Put each step as a short comment above its code.
+  - Translate faithfully. Do not add a step the student did not write and do not fix their algorithm, even if you see a mistake: the T step must be able to show it.
+  - Rules of the problem: ${file.constraints.join(" ")}
+  - Return only the code, in one ${file.language} code block, with no text before or after.
   - Do not perform testing yet.
   `;
 }
 
 export function testingPrompt(state) {
+  const file = problemFile(state.problemId);
+  const example = state.cData?.example ?? {};
+  const tests = [];
+  if (example.input?.trim())
+    tests.push(
+      `Test ${tests.length + 1}, the student's own example from step C: input ${example.input}, expected output ${example.expectedOutput ?? ""}`,
+    );
+  tests.push(
+    `Test ${tests.length + 1}, a test case from the instructor: ${state.testCase}`,
+  );
   return `
   You are performing the T step of the PCDIT framework.
 
-  Problem definition:
-  ${JSON.stringify(state.pData, null, 2)}
+  Problem: ${state.problem}
 
-  JavaScript implementation:
+  ${file.language} implementation:
   ${state.implementation}
 
-  Test case:
-  ${state.testCase}
+  ${tests.join("\n  ")}
 
-  Your goal is to test the implementation using the provided concrete test case.
-
-  For the test case:
-  1. Identify the input.
-  2. Identify the expected output.
-  3. Trace what the implementation would produce.
-  4. Compare the actual result with the expected result.
-  5. State PASS or FAIL.
+  For each test:
+  1. Write the call with its input.
+  2. Trace the code line by line on this input and give the value it returns.
+  3. Compare it with the expected output.
+  4. State PASS or FAIL.
 
   Do not modify the implementation.
   `;
