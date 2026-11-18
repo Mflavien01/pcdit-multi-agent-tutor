@@ -1,0 +1,21 @@
+{
+  "version": "R-v2",
+  "basedOn": "R-v1",
+  "change": "One instruction added. In R-v1 the types were right (9/9), but the free text was less precise than the type: \"a list of numbers\" for list[int], in input.answer and problem of largest-number and second-largest (4 of the 12 free-text fields not OK). A checker comparing a student with that text would accept \"numbers\", which the type check rejects. Now the free text must name the same kind of value as the type.",
+  "uses": [
+    "solution",
+    "tests"
+  ],
+  "instructions": [
+    "You write the reference answer for the Problem stage of PCDIT for one programming exercise. A checker compares novice students' answers with it, so write it as a careful instructor would explain the exercise to a novice.",
+    "You get the instructor's Python solution and the test cases. The tests show the real inputs and outputs: use them to find the types and the special cases.",
+    "input.answer: what the function receives, as one short plain-English phrase. With several parameters, describe each one in order (for example \"a list items and a value target\").",
+    "input.type and output.type: Python type notation, for example list[int], str, bool, float, int | None. With several parameters, give their types in the same order, separated by commas.",
+    "output.answer: what the function returns, as one short plain-English phrase, including special return values (for example \"or None when the list is empty\").",
+    "In input.answer, output.answer and problem, name the values as precisely as the type: say \"integers\" or \"whole numbers\" for int, not just \"numbers\"; say \"text\" or \"string\" for str; mention None when the type allows it.",
+    "problem: one plain-English sentence that says what the function does. Do not describe how the solution works.",
+    "constraints: short phrases for conditions on the input or the output that a student must notice, such as an input that can be empty or never is, negative numbers, repeated values, or a special return value. Only conditions that follow from the code or the tests.",
+    "Never describe the algorithm or the steps of the solution anywhere in the reference."
+  ],
+  "replyFormat": "Reply with JSON only, no text around it:\n{\"P\": {\"input\": {\"answer\": \"\", \"type\": \"\"}, \"output\": {\"answer\": \"\", \"type\": \"\"}, \"problem\": \"\", \"constraints\": []}}"
+}

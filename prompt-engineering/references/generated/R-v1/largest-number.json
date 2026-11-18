@@ -1,0 +1,32 @@
+{
+  "problemId": "largest-number",
+  "version": 1,
+  "source": {
+    "generatedBy": "llm",
+    "model": "google/gemini-3.5-flash",
+    "verified": false
+  },
+  "P": {
+    "input": {
+      "answer": "a list of numbers",
+      "type": "list[int]"
+    },
+    "output": {
+      "answer": "the largest number in the list",
+      "type": "int"
+    },
+    "problem": "Finds and returns the largest number in a list of numbers.",
+    "constraints": [
+      "the list is non-empty",
+      "the list can contain negative numbers",
+      "the list can contain duplicate values",
+      "the list can contain a single element"
+    ]
+  },
+  "C": {
+    "f_name": "largest",
+    "argNames": [
+      "numbers"
+    ]
+  }
+}

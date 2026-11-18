@@ -1,0 +1,132 @@
+{
+  "description": "Held-out descriptions of a type, as a novice could write them in P, labelled by hand. Written without looking at the type rules (shared/checker/types.py) and checked for overlap with answers.json, so they can test the type check on wordings it was not built on.",
+  "labellingRule": "match = true when the description names the same container AND the same element type as the reference, in any wording. 'numbers' alone does not say integer, so it is not a match for int. When the reference can be None, the None case must be mentioned.",
+  "items": [
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "a number",
+      "match": false
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "only numbers, no words",
+      "match": false
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "decimal numbers",
+      "match": false
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "the 5 biggest digits",
+      "match": false
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "the result is one whole number",
+      "match": true
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "the result is the biggest whole number",
+      "match": true
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "a list with numbers, ordered from biggest to smallest",
+      "match": false
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "numbers one after another",
+      "match": false
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "floats in a list",
+      "match": false
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "its a list with integers",
+      "match": true
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "whole numbers in a list",
+      "match": true
+    },
+    {
+      "problemId": "second-largest",
+      "field": "output",
+      "text": "the second largest whole number from a list",
+      "match": false
+    },
+    {
+      "problemId": "second-largest",
+      "field": "output",
+      "text": "the second largest whole number, or none if there is only one kind of integer",
+      "match": true
+    },
+    {
+      "problemId": "second-largest",
+      "field": "output",
+      "text": "it gives the second number from a list",
+      "match": false
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "its text so str i guess",
+      "match": true
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "a number",
+      "match": false
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "something with brackets in it",
+      "match": false
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "output",
+      "text": "the word True",
+      "match": false
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "a piece of text, like a line of code",
+      "match": true
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "output",
+      "text": "it says true when the brackets match and false when they dont",
+      "match": true
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "output",
+      "text": "a truth value",
+      "match": true
+    }
+  ]
+}

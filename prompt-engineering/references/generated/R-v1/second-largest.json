@@ -1,0 +1,32 @@
+{
+  "problemId": "second-largest",
+  "version": 1,
+  "source": {
+    "generatedBy": "llm",
+    "model": "google/gemini-3.5-flash",
+    "verified": false
+  },
+  "P": {
+    "input": {
+      "answer": "a list of numbers",
+      "type": "list[int]"
+    },
+    "output": {
+      "answer": "the second largest distinct number in the list, or None if it does not exist",
+      "type": "int | None"
+    },
+    "problem": "Find the second largest distinct number in a list of numbers.",
+    "constraints": [
+      "The input list can be empty or contain fewer than two elements.",
+      "The input list can contain duplicate values, but the second largest number must be strictly less than the largest.",
+      "The input list can contain negative numbers.",
+      "Returns None if there are fewer than two distinct numbers in the list."
+    ]
+  },
+  "C": {
+    "f_name": "second_largest",
+    "argNames": [
+      "numbers"
+    ]
+  }
+}

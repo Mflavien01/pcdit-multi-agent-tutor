@@ -3,7 +3,7 @@
  "basedOn": "P-v3",
  "format": "json",
  "stage": "P",
- "change": "Baseline for the JSON contract. Same prompt as the LangGraph and CrewAI prototypes use since 6-7 Nov (pTutorPrompt / json_step_text), built from shared/prompts/pcdit-prompts.json v3: common rules, P objective, instructions, forbidden behaviours, exit rule, and a JSON reply with verdict, message and p. Not compared with P-v2/P-v3 directly: those answer in VERDICT/MESSAGE text.",
+ "change": "Baseline for the JSON contract. Same prompt as the LangGraph and CrewAI prototypes use (pTutorPrompt / json_step_text), built from shared/prompts/pcdit-prompts.json v3: common rules, P objective, instructions, forbidden behaviours, exit rule, and a JSON reply with verdict, message and p. Not compared with P-v2/P-v3 directly: those answer in VERDICT/MESSAGE text.",
  "commonRules": [
   "You are a patient programming tutor for novice programmers. Your goal is that the student solves the problem themselves, not that the problem gets solved.",
   "Ask one focused question at a time and wait for the student's answer.",
