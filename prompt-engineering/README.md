@@ -8,7 +8,7 @@ Testing and improving the PCDIT tutor prompts step by step. Results and decision
   - `P-v2`, `P-v3`: text replies (`VERDICT:` / `MESSAGE:`), October.
   - `P-v4`, `C-v1`: JSON replies, the same prompts as the LangGraph and CrewAI prototypes, built from `shared/prompts/pcdit-prompts.json` v3. These are the baselines for the JSON contract.
   - `P-v5`: P-v4 plus fixes for open issues 2 and 3 (see the log). `P-v6`, `C-v2`: fixes for the failures found in runs 5 and 6.
-  - `P-v7`, `C-v3`: the current prototype prompts (neutral tone), the new baselines. `P-v8`, `C-v4`: the baselines plus the rules of P-v6 and C-v2.
+  - `P-v7`, `C-v3`: the current prototype prompts (neutral tone), the new baselines. `P-v8`, `C-v4`: the baselines plus the rules of P-v6 and C-v2. `P-v9`, `C-v5`: P-v8 and C-v3 built from the shared library v4, with the neutral common rule.
 - `references/`: the LLM reference generator and its accuracy report (see its README).
 - `scenarios/p-stage.json`, `scenarios/c-stage.json` – test conversations: the conversation so far, the expected verdict, forbidden words and, for JSON versions, which fields must be filled or must stay empty.
 - `run_stage.py` – sends a prompt version with each scenario to the model, checks the reply automatically and saves the run.
