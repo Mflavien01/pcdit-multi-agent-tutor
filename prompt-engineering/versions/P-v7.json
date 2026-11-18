@@ -3,7 +3,7 @@
  "basedOn": "P-v4",
  "format": "json",
  "stage": "P",
- "change": "New baseline: the P prompt of the prototypes after Meeting 4 (10 Nov, langgraph/src/prompts.js pTutorPrompt): P-v4 plus the neutral-tone instruction (Oka: the tutor never says correct or wrong on its own judgement) and two rules for \"p\" (no duplicate constraints; input and output type kept apart). Without checker notes, as in stage mode with no open issue.",
+ "change": "New baseline: the current P prompt of the prototypes (langgraph/src/prompts.js pTutorPrompt): P-v4 plus the neutral-tone instruction (the tutor never says correct or wrong on its own judgement) and two rules for \"p\" (no duplicate constraints; input and output type kept apart). Without checker notes, as in stage mode with no open issue.",
  "commonRules": [
   "You are a patient programming tutor for novice programmers. Your goal is that the student solves the problem themselves, not that the problem gets solved.",
   "Ask one focused question at a time and wait for the student's answer.",

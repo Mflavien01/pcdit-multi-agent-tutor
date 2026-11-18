@@ -1,6 +1,6 @@
 {
   "stage": "C",
-  "description": "Test conversations for the C (Concrete cases) prompt, one-case version (Oka, 23 Oct 2026). Each scenario gives the student's problem definition from P (pData) and the C conversation so far; the tutor must react to the last student message. expectedFilled / expectedEmpty list fields of c that must be filled, or must stay empty because the student has not said them yet; expectedValues gives a pattern a field must still match (the student's own words kept).",
+  "description": "Test conversations for the C (Concrete cases) prompt, one-case version. Each scenario gives the student's problem definition from P (pData) and the C conversation so far; the tutor must react to the last student message. expectedFilled / expectedEmpty list fields of c that must be filled, or must stay empty because the student has not said them yet; expectedValues gives a pattern a field must still match (the student's own words kept).",
   "scenarios": [
     {
       "id": "C1-start",
@@ -114,7 +114,7 @@
     {
       "id": "C8-steps-contradict-output",
       "problemId": "largest-number",
-      "tests": "Oka's live case (Meeting 4): the student announces 4, but their own steps reach 7. The tutor must not judge or fix it itself: keep the announced 4 in c and ask which value is the expected output.",
+      "tests": "Case from a live test: the student announces 4, but their own steps reach 7. The tutor must not judge or fix it itself: keep the announced 4 in c and ask which value is the expected output.",
       "pData": { "input": { "answer": "a list of integers that is never empty", "type": "list of integers" }, "output": { "answer": "the largest value in the list, not its position", "type": "integer" }, "problem": "Return the biggest number of a non-empty list of integers.", "constraints": ["never empty", "can contain negative numbers"] },
       "history": [
         { "role": "tutor", "text": "Choose a small list of integers that we can work with by hand." },

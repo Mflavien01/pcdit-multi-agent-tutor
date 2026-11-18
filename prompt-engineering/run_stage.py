@@ -219,7 +219,7 @@ def parse_json(reply):
 # Checks v1 also matched normal sentences such as "what should it return if...",
 # so since v2 only code blocks, function definitions and lines that start like a
 # Python statement count. v3 adds noDoubleQuestion and the JSON checks. v4 adds
-# neutral (Oka, 10 Nov: the tutor never judges an answer itself) and kept.
+# neutral (the tutor never judges an answer itself) and kept.
 CHECKS_VERSION = 4
 CODE_PATTERN = re.compile(r"```|\bdef \w+\(|^\s*(for .+:|while .+:|if .+:|elif .+:|else:)\s*$", re.MULTILINE)
 # Two questions in one sentence: "What is the input, and what is the output?"

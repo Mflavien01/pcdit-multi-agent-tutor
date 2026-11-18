@@ -3,7 +3,7 @@
  "basedOn": "C-v1",
  "format": "json",
  "stage": "C",
- "change": "New baseline: the C prompt of the prototypes after Meeting 4 (langgraph/src/prompts.js cTutorPrompt): C-v1 plus the neutral-tone instruction and the rule to keep the announced expected output when the steps lead to another value (Oka's 4 vs 7 case). Without checker notes.",
+ "change": "New baseline: the current C prompt of the prototypes (langgraph/src/prompts.js cTutorPrompt): C-v1 plus the neutral-tone instruction and the rule to keep the announced expected output when the steps lead to another value (the 4 vs 7 case). Without checker notes.",
  "commonRules": [
   "You are a patient programming tutor for novice programmers. Your goal is that the student solves the problem themselves, not that the problem gets solved.",
   "Ask one focused question at a time and wait for the student's answer.",
