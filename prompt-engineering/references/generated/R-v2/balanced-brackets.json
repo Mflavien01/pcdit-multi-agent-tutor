@@ -1,0 +1,31 @@
+{
+  "problemId": "balanced-brackets",
+  "version": 1,
+  "source": {
+    "generatedBy": "llm",
+    "model": "google/gemini-3.5-flash",
+    "verified": false
+  },
+  "P": {
+    "input": {
+      "answer": "a string of text",
+      "type": "str"
+    },
+    "output": {
+      "answer": "a boolean indicating whether all parentheses, square brackets, and curly braces in the string are correctly balanced",
+      "type": "bool"
+    },
+    "problem": "Determine whether all parentheses, square brackets, and curly braces in a given string of text are correctly paired and nested.",
+    "constraints": [
+      "the input string can be empty",
+      "the input string can contain characters other than brackets, which should be ignored",
+      "brackets must be closed in the correct order of nesting"
+    ]
+  },
+  "C": {
+    "f_name": "is_balanced",
+    "argNames": [
+      "text"
+    ]
+  }
+}

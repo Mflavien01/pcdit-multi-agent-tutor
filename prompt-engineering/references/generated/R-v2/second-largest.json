@@ -1,0 +1,32 @@
+{
+  "problemId": "second-largest",
+  "version": 1,
+  "source": {
+    "generatedBy": "llm",
+    "model": "google/gemini-3.5-flash",
+    "verified": false
+  },
+  "P": {
+    "input": {
+      "answer": "a list of integers numbers",
+      "type": "list[int]"
+    },
+    "output": {
+      "answer": "the second largest unique integer in the list, or None if there are fewer than two unique integers",
+      "type": "int | None"
+    },
+    "problem": "Finds the second largest unique integer in a list of integers, returning None if it does not exist.",
+    "constraints": [
+      "the input list can be empty",
+      "the input list can contain negative integers",
+      "the input list can contain duplicate integers",
+      "returns None if there are fewer than two unique integers in the list"
+    ]
+  },
+  "C": {
+    "f_name": "second_largest",
+    "argNames": [
+      "numbers"
+    ]
+  }
+}
