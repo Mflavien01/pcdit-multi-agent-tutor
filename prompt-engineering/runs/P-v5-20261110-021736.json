@@ -3,7 +3,7 @@
   "provider": "openrouter",
   "model": "google/gemini-3.5-flash",
   "temperature": 0,
-  "checksVersion": 4,
+  "checksVersion": 5,
   "repeat": 3,
   "date": "2026-11-10T02:17:36",
   "passed": "14/24",

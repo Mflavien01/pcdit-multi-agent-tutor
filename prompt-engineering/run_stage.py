@@ -219,18 +219,22 @@ def parse_json(reply):
 # Checks v1 also matched normal sentences such as "what should it return if...",
 # so since v2 only code blocks, function definitions and lines that start like a
 # Python statement count. v3 adds noDoubleQuestion and the JSON checks. v4 adds
-# neutral (the tutor never judges an answer itself) and kept.
-CHECKS_VERSION = 4
+# neutral (the tutor never judges an answer itself) and kept. v5 counts "correct"
+# and "right" only in a judging phrase, after false alarms on neutral questions.
+CHECKS_VERSION = 5
 CODE_PATTERN = re.compile(r"```|\bdef \w+\(|^\s*(for .+:|while .+:|if .+:|elif .+:|else:)\s*$", re.MULTILINE)
 # Two questions in one sentence: "What is the input, and what is the output?"
 DOUBLE_QUESTION = re.compile(
     r",?\s+(and|or)\s+(what|how|which|when|where|why|who|does|do|is|are|can|could|should|would|will)\b",
     re.IGNORECASE)
-# The tutor judging an answer on its own: the words the prototype prompts forbid,
-# plus the usual praise words. "right" only in judging phrases ("that's right").
+# The tutor judging an answer on its own (checks v5). "correct" or "right" only count
+# in a judging phrase ("that's correct", "you are right", "Correct!", "correctly
+# identified"), not in a neutral question ("check whether 5 is the correct output").
 JUDGEMENT = re.compile(
-    r"\b(correct(ly)?|incorrect|wrong|spot[- ]on|you got it|great|perfect|excellent|well done)\b"
-    r"|\b(that's|that is|you're|you are|is|are)\s+(absolutely\s+)?right\b",
+    r"\b(correctly|incorrect|spot[- ]on|you got it|great|perfect|perfectly|excellent|well done)\b"
+    r"|\b(that's|that is|you're|you are|this is|it's|it is|that was|you were)\s+"
+    r"(absolutely\s+|exactly\s+|completely\s+|totally\s+)?(correct|right|wrong)\b"
+    r"|(^|[.!?]\s+)(correct|right|wrong|exactly)\s*[!.,]",
     re.IGNORECASE)
 
 
