@@ -18,6 +18,7 @@ python references/generate_reference.py references/versions/R-v1.json --all  # t
 
 - `generated/<version>/<problemId>.json`: the generated references.
 - `runs/`: prompt, raw reply and tokens per problem.
+- `reference-log.md`: every version, its result and the next change.
 - `report-<version>.md`: generated vs hand-written. C and the types are compared automatically (types normalised, so `Optional[int]` = `int | None`); the free-text fields have an "OK?" column to fill in by hand.
 
 Generated references stay here until they are checked. A checked reference can be copied to `shared/datasets/references/` with `"verified": true`.
