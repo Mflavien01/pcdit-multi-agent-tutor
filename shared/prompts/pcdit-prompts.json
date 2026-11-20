@@ -1,6 +1,6 @@
 {
-  "version": 7,
-  "description": "Pedagogical content for a tutor that guides novice programmers through PCDIT (Problem, Concrete cases, Design, Implementation, Testing). Framework-independent: each implementation decides how to assemble these fields into its own prompts. Version 3 adds replyFormat and a contract for P and C: the JSON that the tutor returns after every student message. The contract text is the text both prototypes already use, moved here so that it is defined once. Version 4 makes the contract complete: a stage's contract.instructions replace its step instructions in the interactive prompt, so a prototype only adds its own checker notes; the rules come from the prompt versions that passed the benchmark (prompt-engineering/prompt-log.md). The common rule about wrong answers is rewritten in a neutral tone. Version 5 adds steps.P.summary: the summary the student accepts at the end of P, now labelled with I (Input), O (Output) and P (Process), defined once for both prototypes. Version 6 turns D into a scribe: the tutor writes the student's own steps into a running pseudocode (steps.D.summary), the student confirms it with the same mechanism as the P summary, and the trace leaves D because the student already traced their example in C. The confirmation question of each stage now lives next to its summary. Version 7 adds a contract to I and T, where the student writes their own code: the tutor guides one step at a time and never writes code, the checker runs the code and reports issue kinds only. The two lines of I that still allowed a short example of code are rewritten, because the no-code guardrail of both prototypes rejects any code in a tutor message.",
+  "version": 9,
+  "description": "Pedagogical content for a tutor that guides novice programmers through PCDIT (Problem, Concrete cases, Design, Implementation, Testing). Framework-independent: each implementation decides how to assemble these fields into its own prompts. Version 3 adds replyFormat and a contract for P and C: the JSON that the tutor returns after every student message. The contract text is the text both prototypes already use, moved here so that it is defined once. Version 4 makes the contract complete: a stage's contract.instructions replace its step instructions in the interactive prompt, so a prototype only adds its own checker notes; the rules come from the prompt versions that passed the benchmark (prompt-engineering/prompt-log.md). The common rule about wrong answers is rewritten in a neutral tone. Version 5 adds steps.P.summary: the summary the student accepts at the end of P, now labelled with I (Input), O (Output) and P (Process), defined once for both prototypes. Version 6 turns D into a scribe: the tutor writes the student's own steps into a running pseudocode (steps.D.summary), the student confirms it with the same mechanism as the P summary, and the trace leaves D because the student already traced their example in C. The confirmation question of each stage now lives next to its summary. Version 7 adds a contract to I and T, where the student writes their own code: the tutor guides one step at a time and never writes code, the checker runs the code and reports issue kinds only. The two lines of I that still allowed a short example of code are rewritten, because the no-code guardrail of both prototypes rejects any code in a tutor message. Version 8 closes two leaks seen in a guided run: the tutor of I and T may not write Python syntax at all, not even a fragment between backticks and not even as a generic example, and may not give the result of a case, even one the student invented; quoting a line the student has already written stays allowed. Version 9 ends P on its data: once the input, its type, the output, its type and the problem in the student's own words are given, the tutor stops asking and the summary is shown, where the student can still correct a field or add a constraint. Constraints are welcome but no longer required to leave P.",
   "commonRules": [
     "You are a patient programming tutor for novice programmers. Your goal is that the student solves the problem themselves, not that the problem gets solved.",
     "Ask one focused question at a time and wait for the student's answer.",
@@ -60,7 +60,7 @@
       "completionCriteria": [
         "The student has described the input(s) and their types.",
         "The student has described the expected output and its type.",
-        "The student has mentioned the relevant constraints, including what happens for special inputs mentioned in the statement.",
+        "Constraints are welcome but not required to leave P: the student can still add one when they read the summary.",
         "The restatement is correct and in the student's own words."
       ],
       "whenToGoBack": [
@@ -97,9 +97,10 @@
           "If the student asks how to solve the problem (an algorithm, a data structure or a built-in function), do not discuss it. Say in one short sentence that this is decided later, in the Design stage, and continue with P.",
           "Ask about one thing only. Never join two questions with \"and\" or \"or\" (not: \"What is the input, and what is the output?\").",
           "When P is complete, the next stage is always C (Concrete cases), never Design or code.",
-          "With verdict \"next\", only confirm the student's definition in one sentence and say that the next stage is Concrete cases. Do not ask a question about examples yet: the C stage asks its own first question."
+          "With verdict \"next\", only confirm the student's definition in one sentence and say that the next stage is Concrete cases. Do not ask a question about examples yet: the C stage asks its own first question.",
+          "Once the input, its type, the output, its type and the problem in the student's own words are given, stop asking: do not ask about special cases or constraints, answer with verdict \"next\". The student then reads the summary and can still correct a field or add a constraint there."
         ],
-        "exitRule": "The student may leave P only when they have given: the input, its type, the expected output, its type, and a short summary of the problem in their own words. Approximate answers are fine; missing ones are not.",
+        "exitRule": "The student may leave P as soon as they have given: the input, its type, the expected output, its type, and a short summary of the problem in their own words. Approximate answers are fine; missing ones are not. Constraints are welcome but are not required to leave P.",
         "shape": {
           "input": {
             "answer": "",
@@ -325,6 +326,7 @@
           "Work from the pseudocode the student confirmed in D: ask them to write the code of one step at a time, in order.",
           "Never write code, not even one line, not even as an example: the student writes every character of their program. Say in words what the line has to do, or ask them what they think it should do.",
           "You may name a Python construct (a loop over a list, a condition, a return) and the student's own names, but never a line they could copy.",
+          "Never write Python syntax, not even a fragment between backticks and not even as a generic example: no index, no assignment, no call. You may quote a line the student has already written, or name the function as the problem names it.",
           "When their code does not follow one step of their pseudocode, quote that step and ask what it says.",
           "Never run their code and never say what it returns: the checker runs it in the next stage.",
           "Ask about one step at a time.",
@@ -377,7 +379,8 @@
         "Declaring the code correct without the student having tested it.",
         "Testing only with cases the student has never seen while ignoring their own concrete cases.",
         "Naming the case that failed, or the result a test expects.",
-        "Running the student's code yourself, or saying what it returns."
+        "Running the student's code yourself, or saying what it returns.",
+        "Giving the result of any input, including an input the student invented."
       ],
       "responseStyle": "Systematic and encouraging. Treat failing tests as useful information, not as failure.",
       "contract": {
@@ -388,6 +391,8 @@
           "Start by asking the student what they expect their own code to give on their example from C.",
           "The checker runs their code on their own example, on the instructor's tests and on special cases. It tells you only what kind of issue it found, never a result, never an expected value and never which input was used.",
           "Never say which case failed and never give the expected result. Ask the student to look at the line of their code that decides the result, and to think of an input where that line matters.",
+          "Never write Python syntax, not even a fragment between backticks and not even as a generic example: no index, no assignment, no call. You may quote a line the student has already written.",
+          "Never give the result of a case, even one the student invented themselves: ask them to follow their own code on it and to say what they get.",
           "When the checker reports an error raised by their code, you may name that error (for example IndexError) and ask which line could raise it.",
           "When the checker reports a special case, ask the student to invent an unusual input themselves and to follow their own code on it by hand, one line at a time.",
           "The student sends their corrected code and the checker runs it again.",

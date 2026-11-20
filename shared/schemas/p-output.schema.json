@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "p-output.schema.json",
   "title": "PCDIT P stage output",
-  "description": "Information the student must provide before leaving P (Oka, 23 Oct 2026).",
+  "description": "Information the student must provide before leaving P. Constraints are welcome but not required: the student can add one when they read the summary.",
   "type": "object",
   "required": ["input", "output", "problem"],
   "properties": {

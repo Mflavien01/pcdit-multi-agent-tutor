@@ -45,3 +45,15 @@ Reading:
 
 CrewAI still runs D v1 until the scribe is ported (`docs/d-scribe-porting.md`), which is
 why the generated table above has no CrewAI column.
+
+## Careful before the next generation: P changed
+
+The three runs of 2026-11-20, from `13-42` on, were made after the P stage stopped asking
+once the input, its type, the output, its type and the problem in the student's own words
+are given (version 9 of the shared library): the student reads the summary instead of
+answering one more question about a special case. P now ends in two hints instead of two
+to five, and no scripted run runs out of P answers any more.
+
+Their `pHints` and `calls` are therefore not comparable with the runs made before them,
+which are still in the same folder. Before regenerating the table above, decide what to do
+with the earlier set, the way `runs/d-trace/` was archived when the D stage changed.
