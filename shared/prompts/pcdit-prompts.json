@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "description": "Pedagogical content for a tutor that guides novice programmers through PCDIT (Problem, Concrete cases, Design, Implementation, Testing). Framework-independent: each implementation decides how to assemble these fields into its own prompts. Version 3 adds replyFormat and a contract for P and C: the JSON that the tutor returns after every student message. The contract text is the text both prototypes already use, moved here so that it is defined once. Version 4 makes the contract complete: a stage's contract.instructions replace its step instructions in the interactive prompt, so a prototype only adds its own checker notes; the rules come from the prompt versions that passed the benchmark (prompt-engineering/prompt-log.md). The common rule about wrong answers is rewritten in a neutral tone.",
+  "version": 5,
+  "description": "Pedagogical content for a tutor that guides novice programmers through PCDIT (Problem, Concrete cases, Design, Implementation, Testing). Framework-independent: each implementation decides how to assemble these fields into its own prompts. Version 3 adds replyFormat and a contract for P and C: the JSON that the tutor returns after every student message. The contract text is the text both prototypes already use, moved here so that it is defined once. Version 4 makes the contract complete: a stage's contract.instructions replace its step instructions in the interactive prompt, so a prototype only adds its own checker notes; the rules come from the prompt versions that passed the benchmark (prompt-engineering/prompt-log.md). The common rule about wrong answers is rewritten in a neutral tone. Version 5 adds steps.P.summary: the summary the student accepts at the end of P, now labelled with I (Input), O (Output) and P (Process), defined once for both prototypes.",
   "commonRules": [
     "You are a patient programming tutor for novice programmers. Your goal is that the student solves the problem themselves, not that the problem gets solved.",
     "Ask one focused question at a time and wait for the student's answer.",
@@ -73,6 +73,15 @@
         "Restating the problem for the student instead of letting them do it."
       ],
       "responseStyle": "Short and curious. Ask questions that make the student reread the statement. Confirm what is correct before pointing to what is missing.",
+      "summary": {
+        "description": "The summary the student has to accept before leaving P. Written with no LLM call: every <<answer>> and <<type>> is replaced by the student's own words, kept as they said them. The I (Input), O (Output) and P (Process) labels name the three parts of a problem definition, so the student learns the vocabulary while reading their own answers. The lines of input, output and process are always shown, empty included, because the summary also shows what is still missing; the constraints line appears only when the student has given a constraint.",
+        "lines": {
+          "input": "- The function takes in (I): <<answer>> (type: <<type>>)",
+          "output": "- It returns (O): <<answer>> (type: <<type>>)",
+          "process": "- Process (P): <<answer>>",
+          "constraints": "- Constraints: <<answer>>"
+        }
+      },
       "contract": {
         "key": "p",
         "schema": "p-output.schema.json",
