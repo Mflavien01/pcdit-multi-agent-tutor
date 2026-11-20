@@ -33,11 +33,15 @@ Nothing of this has to be written again; CrewAI only has to read it.
 | `shared/schemas/d-output.schema.json` | `{pattern, steps}`, where a step is `{text, substeps}` and a substep is a step at any depth. No `trace`, and `additionalProperties: false`. |
 | `shared/checker/design.py` | `check_design(d, c_input)` returns `issues` and `stepsText`. `stepsText` **is** the pseudocode: `format_steps()` is the single formatter for both prototypes and for the design judge, so the rendering cannot drift. `d-not-general` now reads every depth of the substeps. `trace-mismatch` is gone. Note the signature: `problem_id` is still accepted on the command line but no longer passed to `check_design`. |
 | `shared/prompts/checker-prompts.json` (version 2) | `trace-mismatch` removed from `tutorNotes` and from `review`. |
-| `shared/config/tutor-policy.json` (version 2) | `hintLimit.D` back to 5, `countHints` (what counts as a hint per stage) and `turnLimit.D`. |
+| `shared/config/tutor-policy.json` (version 2 and later) | `hintLimit.D` back to 5, `countHints` (what counts as a hint per stage) and `turnLimit.D`. |
+| `shared/prompts/pcdit-prompts.json` (version 9) | `steps.P.contract`: the tutor stops asking once the input, its type, the output, its type and the problem in the student's own words are given, and constraints are no longer required to leave P. |
 | `shared/evaluation/scripts/largest-number-p-c-d.json` | The scripted student of the new flow: one step per answer, then "no step left", then the confirmation. |
 | `docs/check-mode.md` | The D rows of the issue table and the new section "What counts as a hint". |
 
 ## Left to do in `crewai/`
+
+Points 1 to 6 are the D scribe itself; point 7 is the P stage, which changed afterwards
+and matters just as much for the comparison.
 
 1. **Recursive `merge_d`** (`crewai/src/flow_single_agent.py`). It currently flattens a
    substep to its text, which loses every level below the first. A substep is now a step:
@@ -81,6 +85,20 @@ Nothing of this has to be written again; CrewAI only has to read it.
    (`refNode` in `langgraph/src/graph.js`). This is the number that compares `stage` with
    `end`, and the comparison script shows one row per stage.
 
+7. **End P on its data, not on the tutor's verdict.** Version 9 of the shared library tells
+   the tutor to stop asking once the input, its type, the output, its type and the problem
+   in the student's own words are given, but an instruction is not a guarantee: in
+   LangGraph the stage ends on the data itself, so the two prototypes behave the same way
+   whatever the LLM answers. The counterpart is the `exitWhenComplete` option of
+   `makeStage` in `langgraph/src/graph.js`, read in its `checkNode`: when the stage data
+   validates against its schema and nothing blocks, the route is `done` even if the verdict
+   is still `hint`. In CrewAI the same place is `check_json` in
+   `crewai/src/flow_single_agent.py`, where `missing_fields(data, schema_files[step])`
+   already says whether the data is complete: for P, an empty `missing` with no blocking
+   issue has to end the stage and go to the confirmation, whatever the verdict. This one
+   matters for the comparison: without it, P does not count the same number of hints in the
+   two prototypes, and the P-to-D comparison is biased.
+
 ## How to check the port
 
 ```bash
@@ -91,8 +109,9 @@ cd crewai && .venv/bin/python src/flow_single_agent.py --script ../shared/evalua
 ```
 
 Expected in the run file: a `dData` with nested substeps and no `trace`, `dExit: "next"`,
-`dHints` of 0 or 1, `dIssueTurns` of 1 in both check modes, `d-not-general` found on the
-student's first concrete answer, and a
+`dHints` of 0 or 1, `dIssueTurns` of 1 in both check modes, `pHints` of 2 and two spare P
+answers left in the script, `d-not-general` found on the student's first concrete answer,
+and a
 `dDesignJudge` whose `stepsText` is the confirmed pseudocode. Then run three runs per
 check mode and regenerate the table:
 
@@ -100,10 +119,12 @@ check mode and regenerate the table:
 crewai/.venv/bin/python shared/evaluation/compare_checked_runs.py shared/evaluation/scripts/largest-number-p-c-d.json
 ```
 
-The CrewAI columns will come back in `shared/evaluation/comparison-checked-runs.md`. The
-runs of the first D stage are archived in `shared/evaluation/runs/d-trace/` and are left
-out of that table on purpose; their figures are kept in the D v1 / D v2 section, which
-lives in `comparison-checked-runs-notes.md` and is appended to the generated file.
+The CrewAI columns will come back in `shared/evaluation/comparison-checked-runs.md`. Two
+earlier sets of runs are archived on purpose and left out of that table: the runs of the
+first D stage in `shared/evaluation/runs/d-trace/`, and the runs made before P stopped
+asking in `shared/evaluation/runs/p-v1/`. Their figures are kept in the D v1 / D v2 and
+P v1 / P v2 sections, which live in `comparison-checked-runs-notes.md` and are appended to
+the generated file.
 
 ## Until then
 

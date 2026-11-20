@@ -4,7 +4,10 @@ The D stage was rewritten: the tutor used to ask for the whole algorithm and the
 trace of it (D v1); it is now a scribe that asks for one step at a time and writes the
 student's own words into a running pseudocode, confirmed at the end (D v2). The scripted
 student changed with it, so the two sets of runs are not in the generated table above:
-the D v1 runs are archived in `runs/d-trace/` and their figures are kept here.
+the D v1 runs are archived in `runs/d-trace/`, and the D v2 runs of this table were
+archived later in `runs/p-v1/`, when the P stage changed. Both sets ran with the same P, so
+this table compares the D stage with everything else held constant; their figures are kept
+here.
 
 Same problem (`largest-number`), same provider and model (`google/gemini-3.5-flash`).
 3 runs per check mode for D v1, 6 for D v2.
@@ -46,14 +49,32 @@ Reading:
 CrewAI still runs D v1 until the scribe is ported (`docs/d-scribe-porting.md`), which is
 why the generated table above has no CrewAI column.
 
-## Careful before the next generation: P changed
+## P v1 (the tutor decided) vs P v2 (the data decides), LangGraph
 
-The three runs of 2026-11-20, from `13-42` on, were made after the P stage stopped asking
-once the input, its type, the output, its type and the problem in the student's own words
-are given (version 9 of the shared library): the student reads the summary instead of
-answering one more question about a special case. P now ends in two hints instead of two
-to five, and no scripted run runs out of P answers any more.
+Since version 9 of the shared library, P ends as soon as the student has given the input,
+its type, the output, its type and the problem in their own words: the tutor stops asking
+about special cases and the summary is shown, where the student can still correct a field
+or add a constraint (`exitWhenComplete` in `langgraph/src/graph.js`). The runs made before
+that are archived in `runs/p-v1/` and left out of the generated table.
 
-Their `pHints` and `calls` are therefore not comparable with the runs made before them,
-which are still in the same folder. Before regenerating the table above, decide what to do
-with the earlier set, the way `runs/d-trace/` was archived when the D stage changed.
+| Metric | P v1 (12 runs) | P v2 (6 runs) |
+|---|---|---|
+| P ended by next | 12/12 | 6/6 |
+| Runs that ran out of P answers | 0/12 | 0/6 |
+| pHints | 2.2 ± 0.4 | 2.0 ± 0.0 |
+| P answers used, out of the 6 in the script | 5.0 ± 0.0 | 5.0 ± 0.0 |
+| calls | 21.7 ± 1.0 | 21.7 ± 1.2 |
+
+Reading:
+
+- The gain is in the shape of the stage, not in its cost: P costs the same number of calls
+  and the same number of answers, but the tutor no longer asks about negative numbers or
+  duplicates once the required fields are in. The scripted student now spends its fourth
+  answer correcting the summary ("no, the list can also contain negative numbers"), and
+  that correction is what adds the constraint.
+- `pHints` becomes deterministic: 2 in every run, against 2 or 3 before. P can no longer
+  drift to four or five questions on this script, which is what used to empty the P answers:
+  it happened in 3 of the 12 runs of the older set archived in `runs/d-trace/`, where
+  `pHints` was 2.4 ± 1.4.
+- Nothing else moved: C and D are untouched, and `dIssueTurns` stays at 1.0 in both check
+  modes.
