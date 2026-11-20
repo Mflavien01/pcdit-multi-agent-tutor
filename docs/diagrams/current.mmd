@@ -54,7 +54,7 @@ flowchart TB
         D_CONFIRM -->|"confirmed"| D_JUDGE
     end
 
-    REVIEW["Review: the issues still open, fixed texts, no LLM call"]
+    REVIEW["Review of P, C and D: the issues still open, fixed texts, no LLM call"]
 
     subgraph I_STAGE["I: Implementation, the student writes the code"]
         I_TUTOR["Tutor (LLM): one step of the pseudocode at a time, never code"]
@@ -86,6 +86,7 @@ flowchart TB
         T_STUDENT --> T_TUTOR
     end
 
+    REVIEW_FINAL["Review of I and T: the issues still open, fixed texts, no LLM call"]
     I_GENERATED["I and T, option itMode=generated: the LLM writes the code and traces it alone"]
     END([End])
 
@@ -98,5 +99,6 @@ flowchart TB
     REVIEW -->|"guided"| I_TUTOR
     REVIEW -->|"generated"| I_GENERATED
     I_CHECK -->|"done"| T_TUTOR
-    T_CHECK -->|"done"| END
+    T_CHECK -->|"done"| REVIEW_FINAL
+    REVIEW_FINAL --> END
     I_GENERATED --> END

@@ -210,6 +210,7 @@ async function main() {
       code: result.code ?? null, // guided mode: the code the student wrote
       tResults: result.tResults ?? null, // one entry per case the checker ran
       review: result.review ?? null,
+      reviewFinal: result.reviewFinal ?? null, // guided mode: the review after I and T
       transcript: session.transcript,
     };
     const runsDir = new URL("../../shared/evaluation/runs/", import.meta.url);

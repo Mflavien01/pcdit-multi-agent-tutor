@@ -22,7 +22,7 @@ import {
   testingPrompt,
 } from "./prompts.js";
 import { callLLM } from "./llm.js";
-import { noCodeGuardrail } from "./guardrails.js";
+import { noCodeGuardrail, noCodeFragmentGuardrail } from "./guardrails.js";
 import {
   checkExample,
   checkType,
@@ -99,7 +99,8 @@ const State = new StateSchema({
   tResults: z.array(z.any()).optional(), // one entry per case run, for the run file
 
   checkLog: z.array(z.any()).optional(), // every issue found, for the run file
-  review: z.any().optional(), // issues still open after the last checked stage and the message shown
+  review: z.any().optional(), // issues still open after P, C and D, and the message shown
+  reviewFinal: z.any().optional(), // same after I and T, guided mode only
   implementation: z.string().optional(), // generated mode only
   testing: z.string().optional(), // generated mode only
 });
@@ -336,6 +337,8 @@ function makeStage({
   summary,
   hintsOnlyWithIssues = false,
   onStudent, // extra state updates read from the student's own message (I and T: their code)
+  guard = plainGuard, // what the no-code guardrail accepts in this stage
+  exitWhenComplete = false, // the stage ends on its data, not on the tutor's verdict
 }) {
   const k = key.toLowerCase();
   const f = (name) => `${k}${name}`; // f("Data") is "pData" for P
@@ -412,7 +415,11 @@ function makeStage({
     // In "stage" mode the checker's issues keep the student in the stage; in "end" mode they never block.
     const blocking = state.checkMode !== "end" && (open?.length ?? 0) > 0;
 
-    if (state[f("Verdict")] === "next" && schemaOk && !blocking)
+    // A stage with exitWhenComplete ends as soon as its required data is there, even when
+    // the tutor would rather ask one more question: in P, the student reads the summary
+    // instead and can still correct it or add a constraint there.
+    const complete = exitWhenComplete || state[f("Verdict")] === "next";
+    if (complete && schemaOk && !blocking)
       return { [f("Hints")]: hints, [f("Exit")]: "next", [f("Route")]: "done" };
     // The message was written before the tutor knew these issues: rewrite it once, with the notes.
     if (
@@ -490,7 +497,7 @@ function makeStage({
   return (doneTarget) =>
     new StateGraph(State)
       .addNode(`${key}_TUTOR`, tutorNode)
-      .addNode(`${key}_GUARD`, guardNode)
+      .addNode(`${key}_GUARD`, makeGuardNode(guard))
       .addNode(`${key}_REF`, refNode)
       .addNode(`${key}_CHECK`, checkNode)
       .addNode(`${key}_STUDENT`, studentNode)
@@ -512,32 +519,43 @@ function makeStage({
 
 // ---------- Nodes shared by every stage ----------
 
-function guardNode(state) {
-  console.log("\n[guard] No-code guardrail");
-  const attempts = state.problemGuardrailAttempts ?? 0;
-  const result = state.tutorMessage
-    ? noCodeGuardrail(state.tutorMessage)
-    : {
-        passed: false,
-        feedback:
-          "Your previous reply was not valid JSON. Reply with the JSON object only.",
-      };
+// P, C and D: no code at all in a tutor message. I and T: no Python syntax either, not
+// even a fragment between backticks, unless the student has already written it.
+const plainGuard = (state) => noCodeGuardrail(state.tutorMessage);
+const codeStageGuard = (state) =>
+  noCodeFragmentGuardrail(state.tutorMessage, {
+    code: state.code,
+    problem: state.problem,
+  });
 
-  if (result.passed)
-    return {
-      problemGuardrailPassed: true,
-      problemGuardrailFeedback: undefined,
-      problemGuardrailAttempts: 0,
+function makeGuardNode(check) {
+  return function guardNode(state) {
+    console.log("\n[guard] No-code guardrail");
+    const attempts = state.problemGuardrailAttempts ?? 0;
+    const result = state.tutorMessage
+      ? check(state)
+      : {
+          passed: false,
+          feedback:
+            "Your previous reply was not valid JSON. Reply with the JSON object only.",
+        };
+
+    if (result.passed)
+      return {
+        problemGuardrailPassed: true,
+        problemGuardrailFeedback: undefined,
+        problemGuardrailAttempts: 0,
+      };
+    const update = {
+      problemGuardrailPassed: false,
+      problemGuardrailFeedback: result.feedback,
+      problemGuardrailAttempts: attempts + 1,
     };
-  const update = {
-    problemGuardrailPassed: false,
-    problemGuardrailFeedback: result.feedback,
-    problemGuardrailAttempts: attempts + 1,
+    if (attempts + 1 >= 3)
+      update.tutorMessage =
+        "Let's take it one small step at a time. Can you say a bit more about your last answer?";
+    return update;
   };
-  if (attempts + 1 >= 3)
-    update.tutorMessage =
-      "Let's take it one small step at a time. Can you say a bit more about your last answer?";
-  return update;
 }
 
 function routeAfterGuard(state) {
@@ -608,21 +626,38 @@ async function dJudgeNode(state) {
   };
 }
 
-// After the last checked stage: one neutral message listing what is still open, in both check
-// modes (docs/check-mode.md). Fixed texts, no LLM call, never a reference value.
-function reviewNode(state) {
-  const all = [
-    ...(state.pIssues ?? []),
-    ...(state.cIssues ?? []),
-    ...(state.dIssues ?? []),
+// One neutral message listing what is still open, in both check modes
+// (docs/check-mode.md). Fixed texts, no LLM call, never a reference value.
+// Shown by the caller (src/session.js).
+export function reviewOf(issueLists, intro = checkerPrompts.reviewIntro) {
+  const open = [
+    ...new Set(issueLists.flatMap((list) => (list ?? []).map((i) => i.kind))),
   ];
-  const open = [...new Set(all.map((i) => i.kind))];
-  if (!open.length) return { review: { openIssues: [], message: "" } };
-  const message = [
-    checkerPrompts.reviewIntro,
-    ...open.map((kind) => `- ${checkerPrompts.review[kind]}`),
-  ].join("\n");
-  return { review: { openIssues: open, message } }; // shown by the caller (src/session.js)
+  if (!open.length) return { openIssues: [], message: "" };
+  return {
+    openIssues: open,
+    message: [
+      intro,
+      ...open.map((kind) => `- ${checkerPrompts.review[kind]}`),
+    ].join("\n"),
+  };
+}
+
+// After the last stage that works on the student's words: P, C and D.
+function reviewNode(state) {
+  return {
+    review: reviewOf([state.pIssues, state.cIssues, state.dIssues]),
+  };
+}
+
+// After the last stage that works on the student's code: I and T (guided mode only).
+function reviewFinalNode(state) {
+  return {
+    reviewFinal: reviewOf(
+      [state.iIssues, state.tIssues],
+      checkerPrompts.reviewFinalIntro,
+    ),
+  };
 }
 
 // Generated mode (itMode): the LLM alone writes the code and traces it, as in the first
@@ -652,6 +687,7 @@ const pGraph = makeStage({
   check: checkP,
   historyKey: "history",
   summary: pDefinition,
+  exitWhenComplete: true, // input, output, their types and the problem: then the summary
 })("P_CONFIRM")
   .addNode("P_CONFIRM", pConfirmNode)
   .addConditionalEdges(
@@ -705,6 +741,7 @@ const iGraph = makeStage({
   summary: dPseudocode,
   hintsOnlyWithIssues: true, // one question per step of the pseudocode: those are not hints
   onStudent: codeFromStudent("i"),
+  guard: codeStageGuard,
 })(END).compile();
 const tGraph = makeStage({
   key: "T",
@@ -715,6 +752,7 @@ const tGraph = makeStage({
   summary: dPseudocode,
   hintsOnlyWithIssues: true,
   onStudent: codeFromStudent("t"),
+  guard: codeStageGuard,
 })(END).compile();
 
 const checkpointer = new MemorySaver();
@@ -727,6 +765,7 @@ export const graph = new StateGraph(State)
   .addNode("C", cGraph)
   .addNode("D", dGraph)
   .addNode("REVIEW", reviewNode)
+  .addNode("REVIEW_FINAL", reviewFinalNode)
   .addNode("I", iGraph)
   .addNode("T", tGraph)
   .addNode("I_GENERATED", implementationNode)
@@ -753,7 +792,8 @@ export const graph = new StateGraph(State)
     },
   )
   .addEdge("I", "T")
-  .addEdge("T", END)
+  .addEdge("T", "REVIEW_FINAL")
+  .addEdge("REVIEW_FINAL", END)
   .addEdge("I_GENERATED", "T_GENERATED")
   .addEdge("T_GENERATED", END)
   .compile({ checkpointer });

@@ -1,8 +1,12 @@
 # Porting the guided I and T stages to CrewAI
 
+**This port is optional.** The comparison between the two frameworks runs on P, C and D:
+those three stages must stay aligned (`docs/d-scribe-porting.md`), and CrewAI can keep its
+own I and T. This file is here for the day the guided stages are wanted there too.
+
 The I and T stages were rewritten in the LangGraph prototype: the student writes their own
-code and the checker runs it. This file lists what is already shared and what is left to
-do in `crewai/`. The D stage has its own list in `docs/d-scribe-porting.md`.
+code and the checker runs it. It lists what is already shared and what would be left to
+do in `crewai/`.
 
 ## What the two stages do now
 

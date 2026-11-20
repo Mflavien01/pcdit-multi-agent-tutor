@@ -47,8 +47,10 @@ export function createSession({
 
   let loaded; // graph.js and llm.js, imported on start() so the caller can pick the provider first
   let state = {}; // last state of the graph
-  let queue = []; // replies the graph produced without stopping (REVIEW, I, T, DONE)
+  let queue = []; // replies the graph produced without stopping (a review, I, T, DONE)
   let last = null; // last reply returned
+  let shownReview = false; // the review after D has been handed back
+  let shownFinal = false; // the review after T has been handed back
   const transcript = [];
 
   // llm.js reads the provider and the model when it is loaded, and graph.js loads it.
@@ -98,19 +100,41 @@ export function createSession({
     };
   }
 
-  // The graph reached its end: REVIEW, I and T wrote their text without stopping for the
-  // student, so they are handed back one reply at a time, then the final "DONE" reply.
-  function fromEnd() {
+  // A reply the agent writes on its own, with nothing to answer
+  function notice(stage, message, summary, logStage = stage) {
+    record(logStage, "tutor", message);
+    return { stage, message, summary, awaiting: "none", done: false };
+  }
+
+  // The two reviews: after D, and after T in guided mode. Each one is shown once, before
+  // the next question of the agent, since a review comes between two stages.
+  // "review" in the transcript: the run files already use that name.
+  function reviews(summary) {
+    const out = [];
+    for (const [field, done] of [
+      ["review", () => (shownReview = true)],
+      ["reviewFinal", () => (shownFinal = true)],
+    ]) {
+      const shown = field === "review" ? shownReview : shownFinal;
+      const message = state[field]?.message;
+      if (shown || !message) continue;
+      done();
+      out.push(notice("REVIEW", message, summary, "review"));
+    }
+    return out;
+  }
+
+  // The graph reached its end: what it wrote without stopping for the student (a review,
+  // and in generated mode the code and the trace) is handed back one reply at a time,
+  // then the final "DONE" reply.
+  function endReplies() {
     const summary = summaryAtEnd();
-    const replies = [];
-    const add = (stage, message, logStage = stage) => {
-      if (!message) return;
-      record(logStage, "tutor", message);
-      replies.push({ stage, message, summary, awaiting: "none", done: false });
-    };
-    add("REVIEW", state.review?.message, "review"); // "review" in the transcript: the run files use it
-    add("I", state.implementation);
-    add("T", state.testing);
+    const replies = reviews(summary);
+    for (const [stage, message] of [
+      ["I", state.implementation],
+      ["T", state.testing],
+    ])
+      if (message) replies.push(notice(stage, message, summary));
     replies.push({
       stage: "DONE",
       message: doneMessage,
@@ -125,12 +149,11 @@ export function createSession({
     const { graph } = await graphModules();
     state = await graph.invoke(input, config);
     const request = state.__interrupt__?.[0]?.value; // the object passed to interrupt(...)
-    if (request) {
-      last = fromInterrupt(request);
-      return last;
-    }
-    queue = fromEnd();
-    last = queue.shift();
+    const replies = request
+      ? [...reviews(request.summary ?? null), fromInterrupt(request)]
+      : endReplies();
+    last = replies.shift();
+    queue = replies;
     return last;
   }
 

@@ -70,9 +70,14 @@ while (!reply.done) {
   question, `summary` the text to accept. Anything starting with `yes` accepts it;
   anything else is read as what has to be changed, and the stage continues. It happens
   twice: at the end of P for the definition, and at the end of D for the pseudocode.
-- `awaiting: "none"`: nothing is asked. The agent still has something to say (the final
-  review, and in `generated` mode the `I` and `T` texts), so call `send("")` again; the
-  text is ignored. The last reply has `stage: "DONE"` and `done: true`.
+- `awaiting: "none"`: nothing is asked. The agent still has something to say (a review,
+  and in `generated` mode the `I` and `T` texts), so call `send("")` again; the text is
+  ignored. The last reply has `stage: "DONE"` and `done: true`.
+
+A `stage: "REVIEW"` reply can arrive twice in a session, always with `awaiting: "none"`:
+once after D, listing what the checker still finds open in P, C and D, and once after T,
+listing what it still finds open in I and T. Both are fixed texts with no LLM call and no
+reference value, and a review with nothing open is not sent at all.
 
 ## The I and T stages
 

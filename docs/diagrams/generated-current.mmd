@@ -25,6 +25,7 @@ graph TD;
 	D_D_CONFIRM(D_CONFIRM)
 	D_D_JUDGE(D_JUDGE)
 	REVIEW(REVIEW)
+	REVIEW_FINAL(REVIEW_FINAL)
 	I___start__(<p>__start__</p>)
 	I_I_TUTOR(I_TUTOR)
 	I_I_GUARD(I_GUARD)
@@ -46,7 +47,8 @@ graph TD;
 	I___end__ --> T___start__;
 	I_GENERATED --> T_GENERATED;
 	P___end__ --> C___start__;
-	T___end__ --> __end__;
+	REVIEW_FINAL --> __end__;
+	T___end__ --> REVIEW_FINAL;
 	T_GENERATED --> __end__;
 	__start__ --> P___start__;
 	C___end__ -. &nbsp;review&nbsp; .-> REVIEW;
