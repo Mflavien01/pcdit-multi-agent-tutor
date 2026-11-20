@@ -122,7 +122,18 @@ json_step_text={
 }
 
 
-#summary of P in plain sentences, I use the same text as langgraph
+#summary of P in plain sentences, with the I / O / P labels.
+#the lines come from the shared library (steps.P.summary), so langgraph shows the same text
+p_summary_lines=p_prompt["summary"]["lines"]
+
+
+def fill(template, values):
+    text=template
+    for key in values:
+        text=text.replace("<<"+key+">>", values[key])
+    return text
+
+
 def p_summary_text(p):
     def field(side, key):
         if type(p.get(side)) == dict and p[side].get(key) is not None:
@@ -132,12 +143,12 @@ def p_summary_text(p):
     if problem is None:
         problem=""
     lines=[
-        "- The function receives: "+field("input", "answer")+" (type: "+field("input", "type")+")",
-        "- It gives back: "+field("output", "answer")+" (type: "+field("output", "type")+")",
-        "- The problem: "+str(problem),
+        fill(p_summary_lines["input"], {"answer": field("input", "answer"), "type": field("input", "type")}),
+        fill(p_summary_lines["output"], {"answer": field("output", "answer"), "type": field("output", "type")}),
+        fill(p_summary_lines["process"], {"answer": str(problem)}),
     ]
     if type(p.get("constraints")) == list and len(p["constraints"]) > 0:
-        lines.append("- Constraints: "+"; ".join(str(c) for c in p["constraints"]))
+        lines.append(fill(p_summary_lines["constraints"], {"answer": "; ".join(str(c) for c in p["constraints"])}))
     return "\n".join(lines)
 
 

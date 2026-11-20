@@ -77,7 +77,22 @@
         "whenToGoBack": { "$ref": "#/$defs/stringList" },
         "forbiddenBehaviors": { "$ref": "#/$defs/stringList" },
         "responseStyle": { "type": "string", "minLength": 1 },
+        "summary": { "$ref": "#/$defs/summary" },
         "contract": { "$ref": "#/$defs/contract" }
+      },
+      "additionalProperties": false
+    },
+    "summary": {
+      "description": "Lines of the summary the student accepts at the end of a stage, with <<answer>> and <<type>> replaced by the student's words (version 5).",
+      "type": "object",
+      "required": ["lines"],
+      "properties": {
+        "description": { "type": "string" },
+        "lines": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
       },
       "additionalProperties": false
     },

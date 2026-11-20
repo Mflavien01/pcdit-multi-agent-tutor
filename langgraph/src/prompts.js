@@ -42,13 +42,27 @@ export const confirmQuestion = {
 };
 
 // End of P: the student checks this text before C. Plain sentences, no JSON, no LLM call.
+// The lines and their I / O / P labels come from the shared library (steps.P.summary),
+// so both prototypes show the student the same summary.
+const pSummaryLines = lib.steps.P.summary.lines;
+
+const fill = (template, values) =>
+  template.replace(/<<(\w+)>>/g, (_, key) => values[key] ?? "");
+
 export function pSummaryText(p) {
   const lines = [
-    `- The function receives: ${p.input?.answer ?? ""} (type: ${p.input?.type ?? ""})`,
-    `- It gives back: ${p.output?.answer ?? ""} (type: ${p.output?.type ?? ""})`,
-    `- The problem: ${p.problem ?? ""}`,
+    fill(pSummaryLines.input, {
+      answer: p.input?.answer ?? "",
+      type: p.input?.type ?? "",
+    }),
+    fill(pSummaryLines.output, {
+      answer: p.output?.answer ?? "",
+      type: p.output?.type ?? "",
+    }),
+    fill(pSummaryLines.process, { answer: p.problem ?? "" }),
   ];
-  if (p.constraints?.length) lines.push(`- Constraints: ${p.constraints.join("; ")}`);
+  if (p.constraints?.length)
+    lines.push(fill(pSummaryLines.constraints, { answer: p.constraints.join("; ") }));
   return lines.join("\n");
 }
 
