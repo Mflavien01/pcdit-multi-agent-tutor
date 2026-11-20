@@ -19,6 +19,10 @@ import re
 
 NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 
+# What a C example can raise when it is not a Python value. A bracket example such as
+# "{[()]}" is valid syntax, a set holding a list, and raises TypeError when it is built.
+LITERAL_ERRORS = (ValueError, SyntaxError, TypeError, MemoryError, RecursionError)
+
 
 def step_text(step):
     """A substep used to be a plain sentence, so a string is still read as a step."""
@@ -48,7 +52,7 @@ def example_values(c_input):
     """The values a student would copy from their C example: numbers, or the whole text."""
     try:
         value = ast.literal_eval(c_input.strip())  # same safe reading as reference.py
-    except (ValueError, SyntaxError):
+    except LITERAL_ERRORS:
         value = c_input.strip()
     if isinstance(value, str):
         text = value.strip("'\"")

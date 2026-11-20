@@ -2,8 +2,11 @@
 
 Usage (from the repository root):
     python shared/evaluation/compare_checked_runs.py shared/evaluation/scripts/largest-number-p-c-d.json
-Only the run files made with this script and with a check mode are used.
+Only the run files made with this script and with a check mode are used; subfolders of
+runs/ are left out, so an archived set of runs does not mix with the current one.
 Writes shared/evaluation/comparison-checked-runs.md (generated, do not edit by hand).
+What has to be written by hand goes in comparison-checked-runs-notes.md, which is added
+at the end of the generated file.
 """
 import glob
 import json
@@ -111,6 +114,12 @@ for r in runs:
     lines.append(f"| {r['runId']} | {r['checkMode']} | {r['status']} | {m['calls']} | {m.get('pHints')} | "
                  f"{m.get('cHints')} | {m.get('dHints')} | {', '.join(sorted(found(r))) or '-'} | "
                  f"{', '.join(sorted(still_open(r))) or '-'} |")
+
+# Hand-written part, kept in its own file so that it survives a new generation
+notes_path = os.path.join(here, "comparison-checked-runs-notes.md")
+if os.path.exists(notes_path):
+    with open(notes_path, encoding="utf-8") as f:
+        lines += ["", f.read().strip()]
 
 out = os.path.join(here, "comparison-checked-runs.md")
 with open(out, "w", encoding="utf-8") as f:

@@ -17,7 +17,20 @@ so that runs stay comparable.
 1. Default: `shared/config/tutor-policy.json` (`checkMode.default`), set by the instructor.
 2. Override for one run: `--check-mode stage|end` on the command line (both frameworks).
 3. The mode used is printed at start and written as `checkMode` in every run file.
-4. The hint limit of each stage (P, C, D) is in the same file (`hintLimit`).
+4. The hint limit of each stage (P, C, D) is in the same file (`hintLimit`), with what
+   counts as a hint (`countHints`) and the turn limit of D (`turnLimit`).
+
+## What counts as a hint
+
+A hint is a tutor message that does not close the stage. In P and C every such message
+pushes for something the student has not given, so every turn counts as a hint.
+
+In D the tutor is a scribe: it asks one question per step, so the number of turns follows
+the length of the student's algorithm and not their mistakes. There, **only a turn where
+the checker has an open issue counts as a hint**, so the limit keeps measuring the same
+thing in every stage: how long the student may stay blocked. The turns that are not hints
+are bounded by `turnLimit.D`, a safety net against a student who never ends the stage; it
+also ends the stage with `exit: "limit"`.
 
 ## What the checker does (both modes)
 
@@ -102,4 +115,5 @@ At most one rewrite per student turn, and the rewrite keeps the stage data of th
 
 Blocking a student forever on one stage stops the whole exercise. When the hint limit
 is reached, the stage ends and the open issues are reported after the last stage, so
-the student still gets feedback on every mistake.
+the student still gets feedback on every mistake. In `end` mode nothing blocks, so the
+limit of a stage that counts only blocked turns, D, is never reached there.

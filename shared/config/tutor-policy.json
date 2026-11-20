@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "checkMode": {
     "default": "stage",
     "allowed": ["stage", "end"],
@@ -8,7 +8,17 @@
     "hintLimit": {
     "P": 5,
     "C": 5,
-    "D": 8,
-    "reason": "Number of tutor messages that do not close a stage before the stage ends anyway. Once the checker is on, resolving one issue takes about two turns, so P and C get the same margin. D is higher since the scribe asks for one step at a time: a four-step algorithm already takes six turns, and 8 leaves D the same margin as the other two stages."
+    "D": 5,
+    "reason": "Number of tutor messages that do not close a stage before the stage ends anyway. Once the checker is on, resolving one issue takes about two turns, so every stage gets the same margin."
+  },
+  "countHints": {
+    "P": "every turn",
+    "C": "every turn",
+    "D": "turns where an open issue blocks the student",
+    "reason": "In P and C every tutor message pushes for something the student has not given, so every turn counts. In D the tutor is a scribe and asks one question per step, so the number of turns follows the length of the algorithm, not the student's mistakes: only a turn where the checker has an open issue counts as a hint, and the limit keeps measuring the same thing in every stage, how long the student may stay blocked. In check mode \"end\" nothing blocks, so D counts no hint there; the cost of the stage is read from the number of D turns in the transcript."
+  },
+  "turnLimit": {
+    "D": 20,
+    "reason": "Safety net for the only stage that does not count every turn as a hint: without it, a student who never says they have no step left would stay in D forever. 20 turns is about twice the longest algorithm of the problem set."
   }
 }

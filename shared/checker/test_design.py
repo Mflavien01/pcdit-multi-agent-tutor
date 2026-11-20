@@ -56,6 +56,12 @@ class NotGeneral(unittest.TestCase):
         self.assertTrue(is_not_general([], "3,1,4,-11,7,2", "I compare 3 with 1 and keep 3, then 3 with 4"))
         self.assertFalse(is_not_general([], "3,1,4,-11,7,2", "I compare the next number with the biggest so far"))
 
+    def test_bracket_example_is_read_as_text(self):
+        # "{[()]}" is valid Python syntax, a set holding a list: reading it raises TypeError
+        steps = [{"text": "check the brackets of {[()]} one by one", "substeps": []}]
+        self.assertTrue(is_not_general(steps, "{[()]}"))
+        self.assertFalse(is_not_general([{"text": "check every bracket of the text", "substeps": []}], "{[()]}"))
+
     def test_text_example(self):
         steps = [{"text": "compare the first and last letter of level", "substeps": []}]
         self.assertTrue(is_not_general(steps, "level"))

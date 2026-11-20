@@ -98,7 +98,9 @@ const validate = {
   C: ajv.compile(load("../../shared/schemas/c-output.schema.json")),
   D: ajv.compile(load("../../shared/schemas/d-output.schema.json")),
 };
-const hintLimit = load("../../shared/config/tutor-policy.json").hintLimit; // per stage
+const policy = load("../../shared/config/tutor-policy.json");
+const hintLimit = policy.hintLimit; // per stage
+const turnLimit = policy.turnLimit; // only for a stage that does not count every turn as a hint
 
 // Counters for the run file (same metric as invalidJson in the CrewAI flow)
 export const runStats = { invalidJson: 0 };
@@ -255,7 +257,15 @@ async function checkD(state) {
 
 // ---------- One interactive stage: tutor, guard, checker, decision, student ----------
 
-function makeStage({ key, prompt, merge, check, historyKey, summary }) {
+function makeStage({
+  key,
+  prompt,
+  merge,
+  check,
+  historyKey,
+  summary,
+  hintsOnlyWithIssues = false,
+}) {
   const k = key.toLowerCase();
   const f = (name) => `${k}${name}`; // f("Data") is "pData" for P
 
@@ -344,6 +354,26 @@ function makeStage({ key, prompt, merge, check, historyKey, summary }) {
         [f("Hints")]: hints,
         [f("Route")]: "student",
       };
+    // A stage where the tutor asks one question per step of the student's answer (the D
+    // scribe) counts a hint only when the checker has an open issue: there, the number of
+    // turns follows the length of the algorithm, and the limit must follow the mistakes.
+    if (hintsOnlyWithIssues && !blocking) {
+      const turns = Math.floor((state[historyKey]?.length ?? 0) / 2);
+      if (turns >= turnLimit[key]) {
+        console.log(`[${key}] Turn limit reached (${turnLimit[key]})`);
+        return {
+          [f("Verdict")]: "hint",
+          [f("Hints")]: hints,
+          [f("Exit")]: "limit",
+          [f("Route")]: "done",
+        };
+      }
+      return {
+        [f("Verdict")]: "hint",
+        [f("Hints")]: hints,
+        [f("Route")]: "student",
+      };
+    }
     if (hints + 1 > hintLimit[key])
       return {
         [f("Verdict")]: "hint",
@@ -570,6 +600,7 @@ const dGraph = makeStage({
   check: checkD,
   historyKey: "dHistory",
   summary: dPseudocode,
+  hintsOnlyWithIssues: true, // the scribe asks one question per step: those are not hints
 })("D_CONFIRM")
   .addNode("D_CONFIRM", dConfirmNode)
   .addNode("D_JUDGE", dJudgeNode)

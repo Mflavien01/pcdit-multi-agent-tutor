@@ -38,7 +38,8 @@ def parse_value(text, expected_type):
         return True, words[text.lower()]
     try:
         value = ast.literal_eval(text)  # only literals: numbers, strings, lists... never code
-    except (ValueError, SyntaxError):
+    # "{[()]}" is valid syntax, a set holding a list, and raises TypeError when it is built
+    except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
         return False, None
     if expected_type.startswith("list") and isinstance(value, tuple):
         value = list(value)  # "3,1,4" is read as a tuple, the student means a list
