@@ -1,14 +1,73 @@
 flowchart LR
     START([Start])
-    START --> P
-    P[P: Problem Definition]
-    P --> C
-    C[C: Concrete cases]
-    C --> D
-    D[D: Design of Algorithm]
-    D --> I
-    I[I: Implementation]
-    I --> T
-    T[T: Testing]
-    T --> END
+
+    subgraph P_STAGE["P: Problem Definition"]
+        direction TB
+        P_TUTOR["Tutor (LLM): message + P data"]
+        P_GUARD{"No-code guardrail"}
+        P_REF["Checker: input type, output type, output meaning"]
+        P_CHECK{"Data complete? issue open? hint limit?"}
+        P_STUDENT["Student answers"]
+        P_CONFIRM{"Student confirms the I / O / P summary"}
+        P_TUTOR --> P_GUARD
+        P_GUARD -->|"accepted, or rejected 3 times"| P_REF
+        P_GUARD -->|"retry"| P_TUTOR
+        P_REF --> P_CHECK
+        P_CHECK -->|"rewrite with the checker notes, once"| P_TUTOR
+        P_CHECK -->|"ask again"| P_STUDENT
+        P_STUDENT --> P_TUTOR
+        P_CHECK -->|"done"| P_CONFIRM
+        P_CONFIRM -->|"revise"| P_TUTOR
+    end
+
+    subgraph C_STAGE["C: Concrete Cases"]
+        direction TB
+        C_TUTOR["Tutor (LLM): message + C data"]
+        C_GUARD{"No-code guardrail"}
+        C_REF["Checker: the reference solution on the student's example"]
+        C_CHECK{"Data complete? issue open? hint limit?"}
+        C_STUDENT["Student answers"]
+        C_TUTOR --> C_GUARD
+        C_GUARD -->|"accepted, or rejected 3 times"| C_REF
+        C_GUARD -->|"retry"| C_TUTOR
+        C_REF --> C_CHECK
+        C_CHECK -->|"rewrite with the checker notes, once"| C_TUTOR
+        C_CHECK -->|"ask again"| C_STUDENT
+        C_STUDENT --> C_TUTOR
+    end
+
+    subgraph D_STAGE["D: Design, the tutor is a scribe"]
+        direction TB
+        D_TUTOR["Tutor (LLM): message + one more step"]
+        D_GUARD{"No-code guardrail"}
+        D_REF["Checker: d-not-general + the pseudocode of the steps"]
+        D_CHECK{"Data complete? issue open? hint or turn limit?"}
+        D_STUDENT["Student gives the next step"]
+        D_CONFIRM{"Is this the overall pseudocode?"}
+        D_JUDGE["Checker: design judge on the confirmed pseudocode (advisory)"]
+        D_TUTOR --> D_GUARD
+        D_GUARD -->|"accepted, or rejected 3 times"| D_REF
+        D_GUARD -->|"retry"| D_TUTOR
+        D_REF --> D_CHECK
+        D_CHECK -->|"rewrite with the checker notes, once"| D_TUTOR
+        D_CHECK -->|"ask again"| D_STUDENT
+        D_STUDENT --> D_TUTOR
+        D_CHECK -->|"done"| D_CONFIRM
+        D_CONFIRM -->|"revise"| D_TUTOR
+        D_CONFIRM -->|"confirmed"| D_JUDGE
+    end
+
+    REVIEW["Review: the issues still open, fixed texts, no LLM call"]
+    I["I: Implementation (LLM translates the pseudocode)"]
+    T["T: Testing (LLM traces the code)"]
     END([End])
+
+    START --> P_TUTOR
+    P_CONFIRM -->|"confirmed"| C_TUTOR
+    C_CHECK -->|"done"| D_TUTOR
+    C_CHECK -->|"done, scripted run stopping after C"| REVIEW
+    D_JUDGE --> REVIEW
+    REVIEW -->|"scripted run"| END
+    REVIEW --> I
+    I --> T
+    T --> END

@@ -1,19 +1,83 @@
 %%{init: {'flowchart': {'curve': 'linear'}}}%%
 graph TD;
 	__start__([<p>__start__</p>]):::first
-	P(P)
-	C(C)
-	D(D)
+	P___start__(<p>__start__</p>)
+	P_P_TUTOR(P_TUTOR)
+	P_P_GUARD(P_GUARD)
+	P_P_REF(P_REF)
+	P_P_CHECK(P_CHECK)
+	P_P_STUDENT(P_STUDENT)
+	P_P_CONFIRM(P_CONFIRM)
+	P___end__(<p>__end__</p>)
+	C___start__(<p>__start__</p>)
+	C_C_TUTOR(C_TUTOR)
+	C_C_GUARD(C_GUARD)
+	C_C_REF(C_REF)
+	C_C_CHECK(C_CHECK)
+	C_C_STUDENT(C_STUDENT)
+	C___end__(<p>__end__</p>)
+	D___start__(<p>__start__</p>)
+	D_D_TUTOR(D_TUTOR)
+	D_D_GUARD(D_GUARD)
+	D_D_REF(D_REF)
+	D_D_CHECK(D_CHECK)
+	D_D_STUDENT(D_STUDENT)
+	D_D_CONFIRM(D_CONFIRM)
+	D_D_JUDGE(D_JUDGE)
+	REVIEW(REVIEW)
 	I(I)
 	T(T)
 	__end__([<p>__end__</p>]):::last
-	C --> D;
-	D --> I;
+	D_D_JUDGE --> REVIEW;
 	I --> T;
-	P --> C;
+	P___end__ --> C___start__;
 	T --> __end__;
-	__start__ --> P;
-	classDef default fill:#f2f0ff,line-height:1.2;
-	classDef first fill-opacity:0;
-	classDef last fill:#bfb6fc;
+	__start__ --> P___start__;
+	C___end__ -. &nbsp;review&nbsp; .-> REVIEW;
+	C___end__ -. &nbsp;design&nbsp; .-> D___start__;
+	REVIEW -. &nbsp;stop&nbsp; .-> __end__;
+	REVIEW -. &nbsp;implement&nbsp; .-> I;
+	subgraph P
+	P_P_REF --> P_P_CHECK;
+	P_P_STUDENT --> P_P_TUTOR;
+	P_P_TUTOR --> P_P_GUARD;
+	P___start__ --> P_P_TUTOR;
+	P_P_GUARD -. &nbsp;accepted&nbsp; .-> P_P_REF;
+	P_P_GUARD -. &nbsp;retry&nbsp; .-> P_P_TUTOR;
+	P_P_GUARD -. &nbsp;rejected&nbsp; .-> P_P_REF;
+	P_P_CHECK -. &nbsp;done&nbsp; .-> P_P_CONFIRM;
+	P_P_CHECK -. &nbsp;student&nbsp; .-> P_P_STUDENT;
+	P_P_CHECK -. &nbsp;rewrite&nbsp; .-> P_P_TUTOR;
+	P_P_CONFIRM -. &nbsp;confirmed&nbsp; .-> P___end__;
+	P_P_CONFIRM -. &nbsp;revise&nbsp; .-> P_P_TUTOR;
+	end
+	subgraph C
+	C_C_REF --> C_C_CHECK;
+	C_C_STUDENT --> C_C_TUTOR;
+	C_C_TUTOR --> C_C_GUARD;
+	C___start__ --> C_C_TUTOR;
+	C_C_GUARD -. &nbsp;accepted&nbsp; .-> C_C_REF;
+	C_C_GUARD -. &nbsp;retry&nbsp; .-> C_C_TUTOR;
+	C_C_GUARD -. &nbsp;rejected&nbsp; .-> C_C_REF;
+	C_C_CHECK -. &nbsp;done&nbsp; .-> C___end__;
+	C_C_CHECK -. &nbsp;student&nbsp; .-> C_C_STUDENT;
+	C_C_CHECK -. &nbsp;rewrite&nbsp; .-> C_C_TUTOR;
+	end
+	subgraph D
+	D_D_REF --> D_D_CHECK;
+	D_D_STUDENT --> D_D_TUTOR;
+	D_D_TUTOR --> D_D_GUARD;
+	D___start__ --> D_D_TUTOR;
+	D_D_GUARD -. &nbsp;accepted&nbsp; .-> D_D_REF;
+	D_D_GUARD -. &nbsp;retry&nbsp; .-> D_D_TUTOR;
+	D_D_GUARD -. &nbsp;rejected&nbsp; .-> D_D_REF;
+	D_D_CHECK -. &nbsp;done&nbsp; .-> D_D_CONFIRM;
+	D_D_CHECK -. &nbsp;student&nbsp; .-> D_D_STUDENT;
+	D_D_CHECK -. &nbsp;rewrite&nbsp; .-> D_D_TUTOR;
+	D_D_CONFIRM -. &nbsp;confirmed&nbsp; .-> D_D_JUDGE;
+	D_D_CONFIRM -. &nbsp;revise&nbsp; .-> D_D_TUTOR;
+	end
+	classDef default fill:#ffffff,stroke:#1f2937,color:#111827,line-height:1.2;
+	classDef first fill:#dcfce7,stroke:#166534,color:#14532d,line-height:1.2;
+	classDef last fill:#fee2e2,stroke:#991b1b,color:#7f1d1d,line-height:1.2;
 
