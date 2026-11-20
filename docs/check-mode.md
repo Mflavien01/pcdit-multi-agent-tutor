@@ -32,6 +32,13 @@ thing in every stage: how long the student may stay blocked. The turns that are 
 are bounded by `turnLimit.D`, a safety net against a student who never ends the stage; it
 also ends the stage with `exit: "limit"`.
 
+A hint therefore depends on the check mode, since nothing blocks in `end` mode. Next to
+it, every stage counts `pIssueTurns`, `cIssueTurns` and `dIssueTurns`: the student turns
+where the checker had an issue open, blocking or not. That number is built the same way in
+both modes, so it is the one to compare `stage` with `end`. Advisories are not counted
+there: `design-structure` judges the whole algorithm once, after the confirmation, and not
+one turn.
+
 ## What the checker does (both modes)
 
 After each tutor turn, as soon as the stage data contains what the check needs (for C:
@@ -107,6 +114,8 @@ At most one rewrite per student turn, and the rewrite keeps the stage data of th
 - `checkMode`;
 - `checkLog`: one entry per student turn where the checker found issues (`stage`, `turn`, issue kinds,
   and `advisories` when there are some);
+- `pIssueTurns`, `cIssueTurns`, `dIssueTurns` in `metrics`: student turns where the checker
+  had an issue open, counted the same way in both modes;
 - `pOpenIssues`, `cOpenIssues`, `dOpenIssues`: issue kinds still open when each stage ended;
 - `dAdvisories`: advisories still raised when D ended;
 - `review`: the issues still open after the last stage and the message shown to the student.

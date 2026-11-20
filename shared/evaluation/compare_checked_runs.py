@@ -34,7 +34,10 @@ columns = sorted({(r["framework"], r["checkMode"]) for r in runs})
 groups = {col: [r for r in runs if (r["framework"], r["checkMode"]) == col] for col in columns}
 
 NUMERIC = ["calls", "failedCalls", "invalidJson", "pHints", "cHints", "dHints",
+           "pIssueTurns", "cIssueTurns", "dIssueTurns",
            "totalTokens", "timeInLLMCallsSeconds"]
+# Metrics a run file may not have: a dash is shown instead of a mean of zeros
+OPTIONAL = {"pIssueTurns", "cIssueTurns", "dIssueTurns"}
 
 
 def mean_sd(values):
@@ -91,7 +94,11 @@ lines = [
     row("Completed", [count(c, lambda r: r["status"] == "completed") for c in columns]),
 ]
 for m in NUMERIC:
-    lines.append(row(m, [mean_sd([r["metrics"].get(m, 0) for r in groups[c]]) for c in columns]))
+    lines.append(row(m, [
+        mean_sd([r["metrics"][m] for r in groups[c] if r["metrics"].get(m) is not None])
+        if m in OPTIONAL else
+        mean_sd([r["metrics"].get(m, 0) for r in groups[c]])
+        for c in columns]))
 for stage in ["p", "c", "d"]:
     lines.append(row(f"{stage.upper()} ended by next",
                      [count(c, lambda r, s=stage: r["metrics"].get(f"{s}Exit") == "next") for c in columns]))
@@ -106,14 +113,14 @@ lines += [
     "",
     "## Runs",
     "",
-    "| Run | Mode | Status | Calls | pHints | cHints | dHints | Found | Still open |",
-    "|---|---|---|---|---|---|---|---|---|",
+    "| Run | Mode | Status | Calls | pHints | cHints | dHints | dIssueTurns | Found | Still open |",
+    "|---|---|---|---|---|---|---|---|---|---|",
 ]
 for r in runs:
     m = r["metrics"]
     lines.append(f"| {r['runId']} | {r['checkMode']} | {r['status']} | {m['calls']} | {m.get('pHints')} | "
-                 f"{m.get('cHints')} | {m.get('dHints')} | {', '.join(sorted(found(r))) or '-'} | "
-                 f"{', '.join(sorted(still_open(r))) or '-'} |")
+                 f"{m.get('cHints')} | {m.get('dHints')} | {m.get('dIssueTurns', '-')} | "
+                 f"{', '.join(sorted(found(r))) or '-'} | {', '.join(sorted(still_open(r))) or '-'} |")
 
 # Hand-written part, kept in its own file so that it survives a new generation
 notes_path = os.path.join(here, "comparison-checked-runs-notes.md")

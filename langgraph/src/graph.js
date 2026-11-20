@@ -46,6 +46,7 @@ function stageFields(k) {
     [`${k}Verdict`]: z.enum(["hint", "next"]).optional(),
     [`${k}Data`]: z.any().optional(), // the stage JSON, validated by shared/schemas/<k>-output.schema.json
     [`${k}Hints`]: z.number().int().optional(),
+    [`${k}IssueTurns`]: z.number().int().optional(), // student turns with an issue open, in both check modes
     [`${k}Exit`]: z.enum(["next", "limit"]).optional(), // how the stage ended: complete answer or hint limit
     [`${k}Issues`]: issues, // checker result for the current stage data
     [`${k}NotesSeen`]: z.string().optional(), // issue kinds the tutor knew about when it wrote its last message
@@ -315,7 +316,13 @@ function makeStage({
           ...advisories.map((a) => `${a} (not blocking)`),
         ].join(","),
       );
+    // Student turns where the checker had an issue open, whether it blocked the student or
+    // not: the same number in both check modes, so the two modes stay comparable. The
+    // rewrite runs this node twice on the same turn, which "repeated" catches.
+    const issueTurns =
+      (state[f("IssueTurns")] ?? 0) + (found.length && !repeated ? 1 : 0);
     return {
+      [f("IssueTurns")]: issueTurns,
       [f("Issues")]: found,
       ...update,
       checkLog: any && !repeated ? [...log, entry] : log,

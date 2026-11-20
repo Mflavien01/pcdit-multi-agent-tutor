@@ -116,6 +116,10 @@ async function main() {
     pHints: result.pHints ?? 0,
     cHints: result.cHints ?? 0,
     dHints: result.dHints ?? 0,
+    // Turns where the checker had an issue open, blocking or not: comparable between modes
+    pIssueTurns: result.pIssueTurns ?? 0,
+    cIssueTurns: result.cIssueTurns ?? 0,
+    dIssueTurns: result.dIssueTurns ?? 0,
     pExit: result.pExit ?? null,
     cExit: result.cExit ?? null,
     dExit: result.dExit ?? null,

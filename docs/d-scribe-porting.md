@@ -71,6 +71,15 @@ Nothing of this has to be written again; CrewAI only has to read it.
    `turnLimit.D`, which ends the stage with `exit: "limit"` like the hint limit. In check
    mode `end` nothing blocks, so `dHints` is 0 there by construction.
 
+6. **The `*IssueTurns` metrics.** Because a hint now depends on the check mode, every
+   stage also counts the student turns where the checker had an issue open, blocking or
+   not: `pIssueTurns`, `cIssueTurns` and `dIssueTurns` in the `metrics` of the run file.
+   Count one per student turn where the checker returned at least one issue, advisories
+   excluded, and do not count the same turn twice when the tutor message is rewritten —
+   the LangGraph version uses the guard that already keeps `checkLog` free of duplicates
+   (`refNode` in `langgraph/src/graph.js`). This is the number that compares `stage` with
+   `end`, and the comparison script shows one row per stage.
+
 ## How to check the port
 
 ```bash
@@ -81,7 +90,8 @@ cd crewai && .venv/bin/python src/flow_single_agent.py --script ../shared/evalua
 ```
 
 Expected in the run file: a `dData` with nested substeps and no `trace`, `dExit: "next"`,
-`dHints` of 0 or 1, `d-not-general` found on the student's first concrete answer, and a
+`dHints` of 0 or 1, `dIssueTurns` of 1 in both check modes, `d-not-general` found on the
+student's first concrete answer, and a
 `dDesignJudge` whose `stepsText` is the confirmed pseudocode. Then run three runs per
 check mode and regenerate the table:
 
