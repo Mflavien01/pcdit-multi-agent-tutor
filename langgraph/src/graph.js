@@ -13,6 +13,8 @@ import {
   pTutorPrompt,
   cTutorPrompt,
   dTutorPrompt,
+  iTutorPrompt,
+  tTutorPrompt,
   pSummaryText,
   confirmQuestion,
   dPseudocodeEmpty,
@@ -26,6 +28,7 @@ import {
   checkType,
   checkOutputMeaning,
   checkDesignRules,
+  checkStudentCode,
   judgeDesign,
   checkerPrompts,
 } from "./checker.js";
@@ -76,6 +79,8 @@ const State = new StateSchema({
   ...stageFields("c"),
   cOutputsSeen: z.array(z.string()).optional(), // every expected output the student has announced, in order
 
+  itMode: z.enum(["guided", "generated"]).optional(), // I and T: the student writes the code, or the LLM does
+
   dHistory: turns,
   ...stageFields("d"),
   dConfirmed: z.boolean().optional(),
@@ -83,10 +88,20 @@ const State = new StateSchema({
   dChecked: z.any().optional(), // last pseudocode given to the design judge and its answer
   dAdvisories: z.array(z.string()).optional(), // issues logged but not blocking (design-structure)
 
+  // I and T, guided mode: the student writes and corrects their own code
+  code: z.string().optional(), // the student's current code, read from their own messages
+  iHistory: turns,
+  ...stageFields("i"),
+  iChecked: z.any().optional(), // last code read by the static checks and its issues
+  tHistory: turns,
+  ...stageFields("t"),
+  tChecked: z.any().optional(), // last code the checker ran and its issues
+  tResults: z.array(z.any()).optional(), // one entry per case run, for the run file
+
   checkLog: z.array(z.any()).optional(), // every issue found, for the run file
   review: z.any().optional(), // issues still open after the last checked stage and the message shown
-  implementation: z.string().optional(),
-  testing: z.string().optional(),
+  implementation: z.string().optional(), // generated mode only
+  testing: z.string().optional(), // generated mode only
 });
 
 // ---------- Shared files ----------
@@ -94,10 +109,16 @@ const State = new StateSchema({
 const load = (path) =>
   JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const ajv = new Ajv2020({ allErrors: true });
+// I and T share one schema: in both stages the data is the code the student wrote.
+const studentCode = ajv.compile(
+  load("../../shared/schemas/student-code.schema.json"),
+);
 const validate = {
   P: ajv.compile(load("../../shared/schemas/p-output.schema.json")),
   C: ajv.compile(load("../../shared/schemas/c-output.schema.json")),
   D: ajv.compile(load("../../shared/schemas/d-output.schema.json")),
+  I: studentCode,
+  T: studentCode,
 };
 const policy = load("../../shared/config/tutor-policy.json");
 const hintLimit = policy.hintLimit; // per stage
@@ -174,6 +195,24 @@ function mergeD(previous = {}, next = {}) {
     steps: newSteps.length ? newSteps : (previous.steps ?? []),
   };
 }
+
+// I and T: the code is the student's own text, taken from their message and never from a
+// tutor reply. A fenced block if there is one, otherwise a message that defines a function.
+export function extractCode(message) {
+  if (typeof message !== "string") return "";
+  const fenced = [...message.matchAll(/```[\w+-]*\n?([\s\S]*?)```/g)].map(
+    (m) => m[1],
+  );
+  if (fenced.length) return fenced.join("\n").trim();
+  return /^\s*def\s+\w+\s*\(/m.test(message) ? message.trim() : "";
+}
+
+// The stage data of I and T is the code, so it is written here and not by the merge.
+const codeFromStudent = (k) => (answer) => {
+  const code = extractCode(answer);
+  return code ? { code, [`${k}Data`]: { code } } : {};
+};
+const keepData = (previous) => previous; // I and T: the tutor returns no stage data
 
 // ---------- Checker of each stage (docs/check-mode.md) ----------
 // Each one returns the blocking issues, the issues only logged (advisories) and its own state updates.
@@ -256,6 +295,36 @@ async function checkD(state) {
   };
 }
 
+// I: static checks of the student's code, nothing is executed. The same code is read once.
+async function checkI(state) {
+  const code = state.code?.trim();
+  if (!code) return { issues: [] }; // no code yet: the schema check asks for it
+  if (state.iChecked?.code === code) return { issues: state.iChecked.issues };
+  const { issues } = await checkStudentCode(state.problemId, code);
+  return { issues, update: { iChecked: { code, issues } } };
+}
+
+// T: the checker runs the student's code in its own process, on their example from C, on
+// the instructor's tests and on the special cases. Only the issue kinds reach the tutor;
+// which case failed stays here and in the run file, never on the student's screen.
+async function checkT(state) {
+  const code = state.code?.trim();
+  const update = { tData: { code: code ?? "" } }; // the stage data is the student's code
+  if (!code) return { issues: [], update };
+  if (state.tChecked?.code === code)
+    return { issues: state.tChecked.issues, update };
+  const { issues, results } = await checkStudentCode(state.problemId, code, {
+    run: true,
+    cInput: state.cData?.example?.input ?? "",
+  });
+  const passed = results.filter((r) => r.status === "pass").length;
+  console.log(`[T] Cases: ${passed}/${results.length} pass`); // no case name: the student reads this screen
+  return {
+    issues,
+    update: { ...update, tChecked: { code, issues }, tResults: results },
+  };
+}
+
 // ---------- One interactive stage: tutor, guard, checker, decision, student ----------
 
 function makeStage({
@@ -266,6 +335,7 @@ function makeStage({
   historyKey,
   summary,
   hintsOnlyWithIssues = false,
+  onStudent, // extra state updates read from the student's own message (I and T: their code)
 }) {
   const k = key.toLowerCase();
   const f = (name) => `${k}${name}`; // f("Data") is "pData" for P
@@ -412,6 +482,7 @@ function makeStage({
       ],
       problemGuardrailAttempts: 0,
       [f("Rewritten")]: false, // a new student turn allows a new rewrite
+      ...(onStudent ? onStudent(answer, state) : {}),
     };
   }
 
@@ -554,7 +625,8 @@ function reviewNode(state) {
   return { review: { openIssues: open, message } }; // shown by the caller (src/session.js)
 }
 
-// I and T are still done by the LLM alone: I translates the student's design, T traces it on the C example and one test.
+// Generated mode (itMode): the LLM alone writes the code and traces it, as in the first
+// version of the prototype. Kept so that the earlier experiments can be reproduced.
 async function implementationNode(state) {
   console.log("\n[I] Implementation");
   const answer = await callLLM(implementationPrompt(state));
@@ -622,16 +694,43 @@ const dGraph = makeStage({
   .addEdge("D_JUDGE", END)
   .compile();
 
+// I and T, guided mode: the student writes the code, the checker reads it (I) and runs it
+// (T). Both show the pseudocode confirmed in D, which is what the code must follow.
+const iGraph = makeStage({
+  key: "I",
+  prompt: iTutorPrompt,
+  merge: keepData,
+  check: checkI,
+  historyKey: "iHistory",
+  summary: dPseudocode,
+  hintsOnlyWithIssues: true, // one question per step of the pseudocode: those are not hints
+  onStudent: codeFromStudent("i"),
+})(END).compile();
+const tGraph = makeStage({
+  key: "T",
+  prompt: tTutorPrompt,
+  merge: keepData,
+  check: checkT,
+  historyKey: "tHistory",
+  summary: dPseudocode,
+  hintsOnlyWithIssues: true,
+  onStudent: codeFromStudent("t"),
+})(END).compile();
+
 const checkpointer = new MemorySaver();
 
-// P → C → D → REVIEW → I → T. A scripted run that stops after C skips D; one that stops after D skips I and T.
+// P → C → D → REVIEW → I → T. A scripted run that stops after C skips D; one that stops
+// after D skips I and T. I and T are two stages in guided mode and two single nodes in
+// generated mode (itMode in shared/config/tutor-policy.json).
 export const graph = new StateGraph(State)
   .addNode("P", pGraph)
   .addNode("C", cGraph)
   .addNode("D", dGraph)
   .addNode("REVIEW", reviewNode)
-  .addNode("I", implementationNode)
-  .addNode("T", testingNode)
+  .addNode("I", iGraph)
+  .addNode("T", tGraph)
+  .addNode("I_GENERATED", implementationNode)
+  .addNode("T_GENERATED", testingNode)
   .addEdge(START, "P")
   .addEdge("P", "C")
   .addConditionalEdges(
@@ -643,10 +742,18 @@ export const graph = new StateGraph(State)
     },
   )
   .addEdge("D", "REVIEW")
-  .addConditionalEdges("REVIEW", (s) => (s.stopAfter ? "stop" : "implement"), {
-    stop: END,
-    implement: "I",
-  })
+  .addConditionalEdges(
+    "REVIEW",
+    (s) =>
+      s.stopAfter ? "stop" : s.itMode === "generated" ? "generated" : "guided",
+    {
+      stop: END,
+      guided: "I",
+      generated: "I_GENERATED",
+    },
+  )
   .addEdge("I", "T")
   .addEdge("T", END)
+  .addEdge("I_GENERATED", "T_GENERATED")
+  .addEdge("T_GENERATED", END)
   .compile({ checkpointer });

@@ -25,18 +25,35 @@ graph TD;
 	D_D_CONFIRM(D_CONFIRM)
 	D_D_JUDGE(D_JUDGE)
 	REVIEW(REVIEW)
-	I(I)
-	T(T)
+	I___start__(<p>__start__</p>)
+	I_I_TUTOR(I_TUTOR)
+	I_I_GUARD(I_GUARD)
+	I_I_REF(I_REF)
+	I_I_CHECK(I_CHECK)
+	I_I_STUDENT(I_STUDENT)
+	I___end__(<p>__end__</p>)
+	T___start__(<p>__start__</p>)
+	T_T_TUTOR(T_TUTOR)
+	T_T_GUARD(T_GUARD)
+	T_T_REF(T_REF)
+	T_T_CHECK(T_CHECK)
+	T_T_STUDENT(T_STUDENT)
+	T___end__(<p>__end__</p>)
+	I_GENERATED(I_GENERATED)
+	T_GENERATED(T_GENERATED)
 	__end__([<p>__end__</p>]):::last
 	D_D_JUDGE --> REVIEW;
-	I --> T;
+	I___end__ --> T___start__;
+	I_GENERATED --> T_GENERATED;
 	P___end__ --> C___start__;
-	T --> __end__;
+	T___end__ --> __end__;
+	T_GENERATED --> __end__;
 	__start__ --> P___start__;
 	C___end__ -. &nbsp;review&nbsp; .-> REVIEW;
 	C___end__ -. &nbsp;design&nbsp; .-> D___start__;
 	REVIEW -. &nbsp;stop&nbsp; .-> __end__;
-	REVIEW -. &nbsp;implement&nbsp; .-> I;
+	REVIEW -. &nbsp;guided&nbsp; .-> I___start__;
+	REVIEW -. &nbsp;generated&nbsp; .-> I_GENERATED;
 	subgraph P
 	P_P_REF --> P_P_CHECK;
 	P_P_STUDENT --> P_P_TUTOR;
@@ -76,6 +93,30 @@ graph TD;
 	D_D_CHECK -. &nbsp;rewrite&nbsp; .-> D_D_TUTOR;
 	D_D_CONFIRM -. &nbsp;confirmed&nbsp; .-> D_D_JUDGE;
 	D_D_CONFIRM -. &nbsp;revise&nbsp; .-> D_D_TUTOR;
+	end
+	subgraph I
+	I_I_REF --> I_I_CHECK;
+	I_I_STUDENT --> I_I_TUTOR;
+	I_I_TUTOR --> I_I_GUARD;
+	I___start__ --> I_I_TUTOR;
+	I_I_GUARD -. &nbsp;accepted&nbsp; .-> I_I_REF;
+	I_I_GUARD -. &nbsp;retry&nbsp; .-> I_I_TUTOR;
+	I_I_GUARD -. &nbsp;rejected&nbsp; .-> I_I_REF;
+	I_I_CHECK -. &nbsp;done&nbsp; .-> I___end__;
+	I_I_CHECK -. &nbsp;student&nbsp; .-> I_I_STUDENT;
+	I_I_CHECK -. &nbsp;rewrite&nbsp; .-> I_I_TUTOR;
+	end
+	subgraph T
+	T_T_REF --> T_T_CHECK;
+	T_T_STUDENT --> T_T_TUTOR;
+	T_T_TUTOR --> T_T_GUARD;
+	T___start__ --> T_T_TUTOR;
+	T_T_GUARD -. &nbsp;accepted&nbsp; .-> T_T_REF;
+	T_T_GUARD -. &nbsp;retry&nbsp; .-> T_T_TUTOR;
+	T_T_GUARD -. &nbsp;rejected&nbsp; .-> T_T_REF;
+	T_T_CHECK -. &nbsp;done&nbsp; .-> T___end__;
+	T_T_CHECK -. &nbsp;student&nbsp; .-> T_T_STUDENT;
+	T_T_CHECK -. &nbsp;rewrite&nbsp; .-> T_T_TUTOR;
 	end
 	classDef default fill:#ffffff,stroke:#1f2937,color:#111827,line-height:1.2;
 	classDef first fill:#dcfce7,stroke:#166534,color:#14532d,line-height:1.2;

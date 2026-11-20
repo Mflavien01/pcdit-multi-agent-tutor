@@ -101,9 +101,9 @@
       "additionalProperties": false
     },
     "contract": {
-      "description": "JSON data the tutor returns for this stage, next to verdict and message (version 3).",
+      "description": "JSON data the tutor returns for this stage, next to verdict and message (version 3). A stage where the data comes from the student and not from the tutor, I and T, has no \"key\" and no \"shape\" (version 7).",
       "type": "object",
-      "required": ["key", "schema", "shape", "rules"],
+      "required": ["schema", "rules"],
       "properties": {
         "key": { "type": "string", "minLength": 1 },
         "schema": { "type": "string", "minLength": 1 },

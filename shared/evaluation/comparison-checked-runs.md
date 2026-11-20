@@ -16,9 +16,13 @@ Same problem, same scripted student, same provider and model. Not a ranking of f
 | pHints | 2.0 ± 0.0 | 2.3 ± 0.5 |
 | cHints | 3.0 ± 0.0 | 3.0 ± 0.0 |
 | dHints | 0.0 ± 0.0 | 0.8 ± 0.4 |
+| iHints | - | - |
+| tHints | - | - |
 | pIssueTurns | 0.0 ± 0.0 | 0.0 ± 0.0 |
 | cIssueTurns | 0.0 ± 0.0 | 0.0 ± 0.0 |
 | dIssueTurns | 1.0 ± 0.0 | 1.0 ± 0.0 |
+| iIssueTurns | - | - |
+| tIssueTurns | - | - |
 | totalTokens | 42712.7 ± 821.7 | 44699.2 ± 1945.3 |
 | timeInLLMCallsSeconds | 108.5 ± 1.9 | 120.8 ± 5.2 |
 | P ended by next | 6/6 | 6/6 |

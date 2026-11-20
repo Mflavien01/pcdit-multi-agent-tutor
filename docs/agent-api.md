@@ -15,11 +15,11 @@ let reply = await session.start();          // first question of the P stage
 reply = await session.send("it finds the biggest number");
 ```
 
-| Call                                      | Returns              |
-| ----------------------------------------- | -------------------- |
-| `createSession({ problemId, checkMode })` | a session            |
-| `session.start()`                         | `Promise<TutorReply>`|
-| `session.send(text)`                      | `Promise<TutorReply>`|
+| Call                                              | Returns              |
+| ------------------------------------------------- | -------------------- |
+| `createSession({ problemId, checkMode, itMode })` | a session            |
+| `session.start()`                                 | `Promise<TutorReply>`|
+| `session.send(text)`                              | `Promise<TutorReply>`|
 
 `start()` returns a promise because the first message of the P stage is written by the
 LLM: it must be awaited like `send()`.
@@ -38,6 +38,10 @@ type TutorReply = {
   `largest-number`), without `.json`.
 - `checkMode`: `"stage"` or `"end"` (see `docs/check-mode.md`). When it is left out, the
   default of `shared/config/tutor-policy.json` is used. Any other value throws.
+- `itMode`: how the I and T stages work. `"guided"` (the default) is what an editor needs:
+  the student writes their own code and the checker runs it. `"generated"` keeps the first
+  version of the prototype, where the LLM wrote the code and traced it alone, so that the
+  earlier experiments can be reproduced. Any other value throws.
 - `summary`: the summary the student is building, shown next to the dialogue and never
   inside the message, from the first question on. In P and C it is the P definition
   (input, output, their types, the problem and the constraints, labelled I / O / P), with
@@ -67,8 +71,33 @@ while (!reply.done) {
   anything else is read as what has to be changed, and the stage continues. It happens
   twice: at the end of P for the definition, and at the end of D for the pseudocode.
 - `awaiting: "none"`: nothing is asked. The agent still has something to say (the final
-  review, then the `I` and `T` messages), so call `send("")` again; the text is ignored.
-  The last reply has `stage: "DONE"` and `done: true`.
+  review, and in `generated` mode the `I` and `T` texts), so call `send("")` again; the
+  text is ignored. The last reply has `stage: "DONE"` and `done: true`.
+
+## The I and T stages
+
+In `guided` mode, `I` and `T` are two more interactive stages: they come back with
+`awaiting: "answer"`, and `summary` holds the pseudocode the student confirmed in D, which
+is what their code has to follow.
+
+- In `I` the student writes the code themselves. `send(text)` takes the whole code, with
+  its newlines, either inside a fenced block or as a plain function; anything else in the
+  message is read as a question or an answer. The tutor never writes code, not even one
+  line, and never runs the code: the no-code guardrail rejects a reply that contains any.
+- In `T` the checker runs that code in a separate process with a timeout, on the student's
+  own example from C, on the instructor's tests and on the special cases of the problem
+  file. The tutor receives issue kinds only (an error raised, a failure on the student's
+  example, on a test, or on a special case), never a result and never an expected value, so
+  the student is the one who finds the mistake. The student sends their corrected code and
+  the checker runs it again.
+- The stage ends when the checker finds nothing left and the tutor says so.
+
+In `generated` mode nothing of this happens: `I` and `T` come back once each with
+`awaiting: "none"`, holding the code and the trace written by the LLM.
+
+The terminal CLI reads one line at a time, so there a code answer is closed by a line
+holding only `END`. That is a limitation of the terminal, not of this API: `send()` takes
+a whole file in one call.
 
 `send()` throws if it is called before `start()` or after `done`, and `start()` throws if
 it is called twice. One session is one run: create a new one to start again.

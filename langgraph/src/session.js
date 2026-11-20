@@ -28,11 +28,16 @@ const doneMessage = "That is the end of this walk through PCDIT.";
 export function createSession({
   problemId = "largest-number",
   checkMode = tutorPolicy.checkMode.default,
+  itMode = tutorPolicy.itMode.default,
   stopAfter, // scripted runs only: "C" or "D", the last stage of the student script
 } = {}) {
   if (!tutorPolicy.checkMode.allowed.includes(checkMode))
     throw new Error(
       `checkMode must be one of: ${tutorPolicy.checkMode.allowed.join(", ")}`,
+    );
+  if (!tutorPolicy.itMode.allowed.includes(itMode))
+    throw new Error(
+      `itMode must be one of: ${tutorPolicy.itMode.allowed.join(", ")}`,
     );
 
   const problemFile = load(`../../shared/datasets/problems/${problemId}.json`);
@@ -132,6 +137,7 @@ export function createSession({
   return {
     problemId,
     checkMode,
+    itMode,
     problem: problemFile.statement,
     testCase,
 
@@ -142,6 +148,7 @@ export function createSession({
         problem: problemFile.statement,
         testCase,
         checkMode,
+        itMode,
         stopAfter,
       });
     },

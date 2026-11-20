@@ -2,7 +2,8 @@
 
 The D stage was rewritten in the LangGraph prototype and has to be ported to CrewAI so
 that both prototypes stay comparable. This file lists what is already shared and what is
-left to do in `crewai/`.
+left to do in `crewai/`. The I and T stages were rewritten after it, and have their own
+list in `docs/guided-i-t-porting.md`.
 
 ## What the stage does now
 

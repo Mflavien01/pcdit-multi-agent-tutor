@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "student-code.schema.json",
+  "title": "PCDIT I and T stage output",
+  "description": "The code the student wrote themselves, taken from their own message and never from a tutor reply. The same shape for I, where the student writes it, and for T, where the student corrects it.",
+  "type": "object",
+  "required": ["code"],
+  "properties": {
+    "code": { "type": "string", "pattern": "\\S" }
+  },
+  "additionalProperties": false
+}

@@ -34,10 +34,13 @@ columns = sorted({(r["framework"], r["checkMode"]) for r in runs})
 groups = {col: [r for r in runs if (r["framework"], r["checkMode"]) == col] for col in columns}
 
 NUMERIC = ["calls", "failedCalls", "invalidJson", "pHints", "cHints", "dHints",
-           "pIssueTurns", "cIssueTurns", "dIssueTurns",
+           "iHints", "tHints",
+           "pIssueTurns", "cIssueTurns", "dIssueTurns", "iIssueTurns", "tIssueTurns",
            "totalTokens", "timeInLLMCallsSeconds"]
-# Metrics a run file may not have: a dash is shown instead of a mean of zeros
-OPTIONAL = {"pIssueTurns", "cIssueTurns", "dIssueTurns"}
+# Metrics a run file may not have, because they were added later or because the run never
+# reached that stage: a dash is shown instead of a mean of zeros
+OPTIONAL = {"pIssueTurns", "cIssueTurns", "dIssueTurns", "iIssueTurns", "tIssueTurns",
+            "iHints", "tHints"}
 
 
 def mean_sd(values):

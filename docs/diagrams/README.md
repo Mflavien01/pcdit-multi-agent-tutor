@@ -45,6 +45,12 @@ tutor → no-code guardrail → checker → decision → student → tutor
   is written to the run file and never shown to the student.
 - **C has no confirmation**: its example and steps are checked against the reference
   solution, and the stage ends on the tutor's verdict.
+- **I and T are two stages as well** when `itMode` is `guided` (the default): the student
+  writes their own code in I, where the checker only reads it, and corrects it in T, where
+  the checker runs it in its own process on the student's example, the instructor's tests
+  and the special cases. With `itMode: generated` the two stages are replaced by the two
+  single nodes of the first version, where the LLM writes the code and traces it alone;
+  the diagram shows that option as one box.
 - The dotted exits of a scripted run (stop after C, stop after the review) are the
   conditional edges of the parent graph, which is why they appear in both diagrams.
 

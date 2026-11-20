@@ -58,10 +58,27 @@ lines; that formatting holds no reference value.
 | C     | `working-mismatch`         | the expected output changed during the stage (e.g. 4, then 7 at the end of the working)                                                                                                                                                         |
 | D     | `d-not-general`            | `shared/checker/design.py`: the steps still quote two numbers of the C example (or the whole text of a text example), at any depth of the substeps                                                                                              |
 | D     | `design-structure`         | `designJudge`, with the instructor's `referenceSolution.explanation` and the `edgeCases` of the problem file (one per line, each starting with `- `) and the pseudocode the student confirmed, as written by `format_steps()`. It runs once, after the confirmation. **Logged only, never blocking** (see below) |
+| I     | `i-signature`              | `shared/checker/student_code.py` reads the student's code without running it: it does not define the function the problem asks for                                                                                                                                                                              |
+| I     | `i-syntax`                 | same file: Python cannot read the code (the note holds the line number of the student's own code)                                                                                                                                                                                                              |
+| T     | `t-run-error`              | the student's code raised an error, or did not finish before the timeout (the note holds the name of the error, for example `IndexError`)                                                                                                                                                                       |
+| T     | `t-example-failed`         | the code gives something else than the true output on the student's own example from C                                                                                                                                                                                                                          |
+| T     | `t-test-failed`            | the code fails one of the instructor's tests in the problem file                                                                                                                                                                                                                                                |
+| T     | `t-edge-case-failed`       | the code fails one of the tests marked `edgeCase` in the problem file                                                                                                                                                                                                                                           |
+
+The I and T issues exist only in `itMode: "guided"`, where the student writes the code
+themselves (`shared/config/tutor-policy.json`, `docs/agent-api.md`). In the `generated`
+mode the LLM writes the code and traces it alone, and nothing is checked.
 
 A P field is checked again only when its text changed; the design judge runs again only when
 the confirmed pseudocode changed, which happens when the student refuses it and goes on.
+The student's code is read, and run, only when it changed since the last turn.
 When a judge reply cannot be read, nothing is blocked.
+
+The student's code runs in its own process, started in isolated mode in a temporary folder
+and killed after a timeout, and the tutor never runs it. The checker compares the result
+with the instructor's tests and with the reference solution; what it sends back is the
+list of issue kinds, never a case, a result or an expected value. The per-case results are
+written to the run file (`tResults`) for the instructor, not for the student.
 
 The checker runs in both modes. Only what is done with the issues changes.
 

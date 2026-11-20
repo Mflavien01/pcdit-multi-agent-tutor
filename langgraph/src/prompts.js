@@ -184,6 +184,73 @@ export function dTutorPrompt(state) {
   - ${contract.rules.join("\n- ")}`;
 }
 
+// The call the student has to write, as the problem statement writes it: "largest(numbers)".
+// The "def ..." line is never given to the tutor: the student writes it, and the no-code
+// guardrail rejects a tutor message that holds it.
+function callSignature(file) {
+  return file.signature.replace(/^\s*def\s+/, "").replace(/\s*:\s*$/, "");
+}
+
+// I and T, guided mode: the student writes the code, the tutor never does.
+// Both prompts receive the problem file (language, signature, rules), as the generated
+// mode did, and never the reference solution.
+function codeStagePrompt(state, key, historyKey, extra) {
+  const step = lib.steps[key];
+  const contract = step.contract;
+  const file = problemFile(state.problemId);
+  const dialogue = (state[historyKey] ?? [])
+    .map((t) => `${t.role.toUpperCase()}: ${t.text}`)
+    .join("\n");
+  const retry = state.problemGuardrailFeedback
+    ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
+    : "";
+  return `${lib.commonRules.join("\n")}
+
+  Stage: ${step.name}. ${contract.intro}
+  Instructions:
+  - ${contract.instructions.join("\n- ")}
+  Forbidden:
+  - ${step.forbiddenBehaviors.join("\n- ")}
+
+  ${contract.exitRule}
+
+  Problem statement: ${state.problem}
+  Language: ${file.language}. The function the student has to write: ${callSignature(file)}
+  Rules of the problem: ${file.constraints.join(" ")}
+
+  The pseudocode the student confirmed in D:
+  ${state.dPseudocode?.trim() || lib.steps.D.summary.empty}
+${extra}
+  The code the student has written so far:
+  ${state.code?.trim() || "(nothing yet)"}
+
+  Conversation so far:
+  ${dialogue || "(none yet: start the stage with your first question)"}
+  ${retry}${checkerSection(state, state[`${key.toLowerCase()}Issues`])}
+  Reply with JSON only, no text around it:
+  {"verdict": "hint" | "next",
+  "message": "your next message to the student"}
+  Rules:
+  - ${contract.rules.join("\n- ")}`;
+}
+
+export function iTutorPrompt(state) {
+  return codeStagePrompt(state, "I", "iHistory", "");
+}
+
+export function tTutorPrompt(state) {
+  const example = state.cData?.example ?? {};
+  const extra = example.input?.trim()
+    ? `
+  The student's own example from C: input ${example.input}, and the output they announced: ${example.expectedOutput ?? ""}
+`
+    : "";
+  return codeStagePrompt(state, "T", "tHistory", extra);
+}
+
+// Generated mode (shared/config/tutor-policy.json, itMode): the first version of the
+// prototype, where the LLM writes the code and traces it alone. Kept so that the earlier
+// experiments can be reproduced.
 export function implementationPrompt(state) {
   const file = problemFile(state.problemId);
   return `
