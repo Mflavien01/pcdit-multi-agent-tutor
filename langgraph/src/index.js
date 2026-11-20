@@ -1,9 +1,11 @@
+// Terminal front end of the agent: it reads the arguments, shows every TutorReply and
+// writes the run file. The dialogue itself belongs to src/session.js (docs/agent-api.md).
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import "dotenv/config";
-import { Command } from "@langchain/langgraph";
 import path from "node:path";
+import { createSession } from "./session.js";
 
 // 1. Arguments
 //    interactive: node src/index.js largest-number
@@ -20,20 +22,8 @@ const scriptPath = flag("--script");
 const script = scriptPath ? JSON.parse(readFileSync(scriptPath, "utf8")) : null;
 const problemId = script?.problemId ?? positional[0] ?? "largest-number";
 
-// When the checker may block the student (docs/check-mode.md)
-const tutorPolicy = JSON.parse(
-  readFileSync(
-    new URL("../../shared/config/tutor-policy.json", import.meta.url),
-    "utf8",
-  ),
-);
-const checkMode = flag("--check-mode") ?? tutorPolicy.checkMode.default;
-if (!tutorPolicy.checkMode.allowed.includes(checkMode)) {
-  console.error(`--check-mode must be one of: ${tutorPolicy.checkMode.allowed.join(", ")}`);
-  process.exit(1);
-}
-
-// 2. Benchmark mode: provider and model come from the shared policy, not from .env
+// 2. Benchmark mode: provider and model come from the shared policy, not from .env.
+//    Set before the session loads the graph, because llm.js reads them when it is loaded.
 const policy = JSON.parse(
   readFileSync(
     new URL("../../shared/config/llm-policy.json", import.meta.url),
@@ -44,85 +34,61 @@ if (script) {
   process.env.LLM_PROVIDER = policy.benchmark.provider; // only "openrouter" is supported here
   process.env.OPENROUTER_MODEL = policy.benchmark.model;
 }
-// Imported after section 2 on purpose: llm.js reads the provider and model when it is loaded.
-const { graph, runStats } = await import("./graph.js");
-const { llmMetrics } = await import("./llm.js");
 
-// 3. Where the student's answers come from
+// 3. The session: when the checker may block the student (docs/check-mode.md), and
+//    where a scripted run stops (after C, or after D when the script has D answers).
+let session;
+try {
+  session = createSession({
+    problemId,
+    checkMode: flag("--check-mode") ?? undefined,
+    stopAfter: script ? (script.answers.D ? "D" : "C") : undefined,
+  });
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+
+// 4. Where the student's answers come from
 const rl = readline.createInterface({ input, output });
-const transcript = [];
 
 class ScriptExhausted extends Error {}
 
-async function studentAnswer(request, question) {
-  if (!script) return rl.question(question);
-  const list = script.answers[request.stage] ?? [];
+async function studentAnswer(reply) {
+  if (!script) return rl.question("STUDENT: ");
+  const list = script.answers[reply.stage] ?? [];
   if (list.length === 0)
-    throw new ScriptExhausted(`script exhausted at ${request.stage}`);
+    throw new ScriptExhausted(`script exhausted at ${reply.stage}`);
   const answer = list.shift();
-  console.log(question + answer);
+  console.log("STUDENT: " + answer);
   return answer;
 }
 
+// 5. Showing one reply: the message, and the summary next to it when the student has to accept it
+function show(reply) {
+  if (reply.stage === "DONE") return;
+  if (reply.stage === "I" || reply.stage === "T") {
+    console.log(reply.message);
+    return;
+  }
+  console.log(`\nTUTOR: ${reply.message}`);
+  if (reply.awaiting === "confirm") console.log(reply.summary);
+}
+
 async function main() {
-  const problemFile = JSON.parse(
-    readFileSync(
-      new URL(
-        `../../shared/datasets/problems/${problemId}.json`,
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  );
-  const first = problemFile.tests[0];
-  const testCase = `${problemFile.functionName}(${first.args.map((a) => JSON.stringify(a)).join(", ")}) -> ${JSON.stringify(first.expected)}`;
-  console.log(`Problem: ${problemFile.statement}`);
-  console.log(`Check mode: ${checkMode}`);
+  console.log(`Problem: ${session.problem}`);
+  console.log(`Check mode: ${session.checkMode}`);
 
-   const config = { configurable: { thread_id: `pcdit-${Date.now()}` } };
-   // A scripted run stops after the last stage of its script (C, or D when the script has D answers),
-   // then the review; the graph itself skips the stages after it.
-   const stopAfter = script ? (script.answers.D ? "D" : "C") : undefined;
-
-  // 4. Dialogue loop
-  let result = await graph.invoke(
-    {
-      problemId,
-      problem: problemFile.statement,
-      testCase,
-      checkMode,
-      stopAfter,
-    },
-    config,
-  );
+  // 6. Dialogue loop: one turn per reply, until the session says it is done
+  let reply = await session.start();
   let status = "completed";
   try {
-    while (result.__interrupt__?.length) {
-      const request = result.__interrupt__[0].value; // the object passed to interrupt(...)
-      let answer;
-      if (request.type === "student-turn") {
-        console.log(`\nTUTOR: ${request.message}`);
-        transcript.push({
-          stage: request.stage,
-          role: "tutor",
-          text: request.message,
-        });
-        answer = await studentAnswer(request, "STUDENT: ");
-      } else if (request.type === "confirm") {
-        console.log("\nTUTOR: Here is what I understood:");
-        console.log(request.summary);
-        transcript.push({
-          stage: request.stage,
-          role: "tutor",
-          text: `Here is what I understood:\n${request.summary}`,
-        });
-        answer = await studentAnswer(
-          request,
-          "Is this right? (yes, or say what is wrong): ",
-        );
-      }
-      transcript.push({ stage: request.stage, role: "student", text: answer });
-      result = await graph.invoke(new Command({ resume: answer }), config);
+    while (!reply.done) {
+      show(reply);
+      reply =
+        reply.awaiting === "none"
+          ? await session.send("") // nothing was asked: ask for the next message
+          : await session.send(await studentAnswer(reply));
     }
   } catch (error) {
     status =
@@ -131,13 +97,9 @@ async function main() {
         : `error: ${error.message}`;
     console.log(`\n[run] ${status}`);
   }
-  if (result.review?.message)
-    transcript.push({
-      stage: "review",
-      role: "tutor",
-      text: result.review.message,
-    });
 
+  const result = session.state;
+  const llmMetrics = session.llmMetrics;
   const metrics = {
     provider: llmMetrics.provider,
     model: llmMetrics.model,
@@ -149,7 +111,7 @@ async function main() {
     timeInLLMCallsSeconds: Number(
       (llmMetrics.timeInLLMCallsMs / 1000).toFixed(2),
     ),
-    invalidJson: runStats.invalidJson,
+    invalidJson: session.runStats.invalidJson,
     pHints: result.pHints ?? 0,
     cHints: result.cHints ?? 0,
     dHints: result.dHints ?? 0,
@@ -164,7 +126,7 @@ async function main() {
   console.log("\n--- LLM METRICS ---");
   console.log(metrics);
 
-  // 5. Run file, same format for LangGraph and CrewAI
+  // 7. Run file, same format for LangGraph and CrewAI
   if (script) {
     const runId = `langgraph-${problemId}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
     const run = {
@@ -173,7 +135,7 @@ async function main() {
       provider: metrics.provider,
       model: metrics.model,
       problemId,
-      checkMode,
+      checkMode: session.checkMode,
       script: path.relative(
         path.resolve(new URL("../..", import.meta.url).pathname),
         path.resolve(scriptPath),
@@ -190,7 +152,7 @@ async function main() {
       dAdvisories: result.dAdvisories ?? [],
       dDesignJudge: result.dChecked ?? null, // steps text, verdict and reason of the last design judge call
       review: result.review ?? null,
-      transcript,
+      transcript: session.transcript,
     };
     const runsDir = new URL("../../shared/evaluation/runs/", import.meta.url);
     mkdirSync(runsDir, { recursive: true });
