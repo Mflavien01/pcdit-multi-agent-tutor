@@ -35,6 +35,12 @@ function problemFile(problemId) {
   );
 }
 
+// The question asked with a summary the student has to accept before leaving a stage.
+// Fixed text, no LLM call, so the summary itself stays the only content of the turn.
+export const confirmQuestion = {
+  P: "Here is what I understood. Is this right? Answer yes, or say what is wrong.",
+};
+
 // End of P: the student checks this text before C. Plain sentences, no JSON, no LLM call.
 export function pSummaryText(p) {
   const lines = [

@@ -2,7 +2,11 @@
   "name": "pcdit-langgraph",
   "version": "1.0.0",
   "description": "",
-  "main": "src/index.js",
+  "main": "src/session.js",
+  "exports": {
+    ".": "./src/session.js",
+    "./cli": "./src/index.js"
+  },
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test"
