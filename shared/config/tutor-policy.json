@@ -8,7 +8,7 @@
     "hintLimit": {
     "P": 5,
     "C": 5,
-    "D": 5,
-    "reason": "Number of tutor messages that do not close a stage before the stage ends anyway. Once the checker is on, resolving one issue takes about two turns, so every stage gets the same margin."
+    "D": 8,
+    "reason": "Number of tutor messages that do not close a stage before the stage ends anyway. Once the checker is on, resolving one issue takes about two turns, so P and C get the same margin. D is higher since the scribe asks for one step at a time: a four-step algorithm already takes six turns, and 8 leaves D the same margin as the other two stages."
   }
 }

@@ -64,7 +64,8 @@ async function studentAnswer(reply) {
   return answer;
 }
 
-// 5. Showing one reply: the message, and the summary next to it when the student has to accept it
+// 5. Showing one reply: the message, then the summary of the stage under it. The summary is
+//    never part of the message, and the student sees it at every turn (docs/agent-api.md).
 function show(reply) {
   if (reply.stage === "DONE") return;
   if (reply.stage === "I" || reply.stage === "T") {
@@ -72,7 +73,7 @@ function show(reply) {
     return;
   }
   console.log(`\nTUTOR: ${reply.message}`);
-  if (reply.awaiting === "confirm") console.log(reply.summary);
+  if (reply.summary) console.log(reply.summary);
 }
 
 async function main() {

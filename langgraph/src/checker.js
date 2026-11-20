@@ -112,7 +112,8 @@ export async function checkOutputMeaning(problemId, problem, text) {
 
 // ---------- D: design ----------
 
-// Rules without LLM (shared/checker/design.py): d-not-general and trace-mismatch, plus the steps as text.
+// Rules without LLM (shared/checker/design.py): d-not-general, plus the pseudocode of the
+// student's steps, the text shown to the student and given to the design judge.
 export async function checkDesignRules(problemId, d, cInput) {
   const { stdout } = await run(
     process.env.PYTHON ?? "python3",
@@ -124,7 +125,7 @@ export async function checkDesignRules(problemId, d, cInput) {
 
 // Would the student's algorithm solve the problem? Compared with the instructor's explanation and
 // the edge cases of the problem file, never with the code. Logged only until this judge is measured.
-export async function judgeDesign(problemId, problem, stepsText) {
+export async function judgeDesign(problemId, problem, pseudocode) {
   const problemFile = JSON.parse(
     readFileSync(
       new URL(`../../shared/datasets/problems/${problemId}.json`, import.meta.url),
@@ -135,7 +136,7 @@ export async function judgeDesign(problemId, problem, stepsText) {
     problem,
     reference: problemFile.referenceSolution.explanation,
     edgeCases: problemFile.edgeCases.map((e) => `- ${e}`).join("\n"),
-    steps: stepsText,
+    steps: pseudocode,
   });
   // the reason is only logged: it helps to understand and measure the judge, never shown to the student
   if (reply === null) return { ok: null, reason: "" };

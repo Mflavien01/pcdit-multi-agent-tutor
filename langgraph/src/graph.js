@@ -15,6 +15,7 @@ import {
   dTutorPrompt,
   pSummaryText,
   confirmQuestion,
+  dPseudocodeEmpty,
   implementationPrompt,
   testingPrompt,
 } from "./prompts.js";
@@ -76,7 +77,9 @@ const State = new StateSchema({
 
   dHistory: turns,
   ...stageFields("d"),
-  dChecked: z.any().optional(), // last steps text given to the design judge and its answer
+  dConfirmed: z.boolean().optional(),
+  dPseudocode: z.string().optional(), // the running pseudocode of D, shown to the student every turn
+  dChecked: z.any().optional(), // last pseudocode given to the design judge and its answer
   dAdvisories: z.array(z.string()).optional(), // issues logged but not blocking (design-structure)
 
   checkLog: z.array(z.any()).optional(), // every issue found, for the run file
@@ -152,24 +155,20 @@ function mergeC(previous = {}, next = {}) {
   };
 }
 
-// Same rule for the D steps; each step keeps only non-empty substeps.
-function mergeD(previous = {}, next = {}) {
-  const newSteps = list(next.steps)
+// Same rule for the D steps. A substep is a step too, at any depth; the LLM sometimes
+// sends a plain sentence instead of an object, so a string is read as a step with nothing inside.
+function mergeSteps(steps) {
+  return list(steps)
+    .map((s) => (typeof s === "string" ? { text: s, substeps: [] } : s))
     .filter((s) => typeof s?.text === "string" && s.text.trim())
-    .map((s) => ({
-      text: s.text,
-      // a substep is a sentence; the LLM sometimes sends {"text": ...} instead, keep its text
-      substeps: list(s.substeps)
-        .map((x) => (typeof x === "string" ? x : x?.text))
-        .filter((x) => typeof x === "string" && x.trim()),
-    }));
+    .map((s) => ({ text: s.text, substeps: mergeSteps(s.substeps) }));
+}
+
+function mergeD(previous = {}, next = {}) {
+  const newSteps = mergeSteps(next.steps);
   return {
     pattern: pick(previous.pattern, next.pattern),
     steps: newSteps.length ? newSteps : (previous.steps ?? []),
-    trace: {
-      input: pick(previous.trace?.input, next.trace?.input),
-      result: pick(previous.trace?.result, next.trace?.result),
-    },
   };
 }
 
@@ -235,39 +234,28 @@ async function checkC(state) {
   return { issues: found, update: { cOutputsSeen: outputsSeen } };
 }
 
-// D: rules without LLM (not general, trace), then the design judge, logged only until it is measured.
+// D: the rule without LLM (d-not-general). The same call returns the pseudocode of the
+// student's steps, so the student, the tutor and the design judge all read the same text.
+// The design judge runs later, on the pseudocode the student confirmed (dJudgeNode).
 async function checkD(state) {
   const d = state.dData ?? {};
-  if (!d.pattern?.trim() && !list(d.steps).length && !d.trace?.input)
-    return { issues: [] }; // nothing to check yet
+  if (!d.pattern?.trim() && !list(d.steps).length)
+    return { issues: [], update: { dPseudocode: "" } }; // nothing said yet
 
   const rules = await checkDesignRules(
     state.problemId,
     d,
     state.cData?.example?.input ?? "",
   );
-  let checked = state.dChecked;
-  if (list(d.steps).length && checked?.stepsText !== rules.stepsText) {
-    const verdict = await judgeDesign(
-      state.problemId,
-      state.problem,
-      rules.stepsText,
-    );
-    checked = { stepsText: rules.stepsText, ...verdict };
-    if (verdict.ok === false)
-      console.log(`[D] Design judge: ${verdict.reason}\n${rules.stepsText}`);
-  }
-  const advisories = checked?.ok === false ? ["design-structure"] : [];
   return {
     issues: rules.issues.map((kind) => ({ kind })),
-    advisories,
-    update: { dChecked: checked, dAdvisories: advisories },
+    update: { dPseudocode: rules.stepsText },
   };
 }
 
 // ---------- One interactive stage: tutor, guard, checker, decision, student ----------
 
-function makeStage({ key, prompt, merge, check, historyKey }) {
+function makeStage({ key, prompt, merge, check, historyKey, summary }) {
   const k = key.toLowerCase();
   const f = (name) => `${k}${name}`; // f("Data") is "pData" for P
 
@@ -370,11 +358,14 @@ function makeStage({ key, prompt, merge, check, historyKey }) {
     };
   }
 
+  // The summary travels with the question: inside the stage it is up to date, while the
+  // state the parent graph gives back at an interrupt does not hold it yet.
   function studentNode(state) {
     const answer = interrupt({
       type: "student-turn",
       stage: key,
       message: state.tutorMessage,
+      summary: summary(state),
     });
     return {
       [historyKey]: [
@@ -449,7 +440,7 @@ function routeAfterGuard(state) {
 
 // End of P only: the student confirms the summary, written in plain sentences.
 function pConfirmNode(state) {
-  const summary = pSummaryText(state.pData ?? {});
+  const summary = pDefinition(state);
   const question = confirmQuestion.P;
   const answer = interrupt({ type: "confirm", stage: "P", question, summary });
   if (/^\s*y(es)?\b/i.test(answer)) return { pConfirmed: true };
@@ -461,6 +452,51 @@ function pConfirmNode(state) {
       { role: "student", text: answer },
     ],
     pRewritten: false,
+  };
+}
+
+// End of D: the student confirms the pseudocode written from their own steps, as in P.
+function dConfirmNode(state) {
+  const summary = dPseudocode(state);
+  const question = confirmQuestion.D;
+  const answer = interrupt({ type: "confirm", stage: "D", question, summary });
+  if (/^\s*y(es)?\b/i.test(answer)) return { dConfirmed: true };
+  return {
+    dConfirmed: false,
+    dHistory: [
+      ...(state.dHistory ?? []),
+      { role: "tutor", text: `${question}\n${summary}` },
+      { role: "student", text: answer },
+    ],
+    dRewritten: false,
+  };
+}
+
+// Would the confirmed pseudocode solve the problem? The judge reads the instructor's
+// explanation, so it runs here and not in the tutor's turn. Logged only, never blocking
+// and never shown to the student (docs/check-mode.md).
+async function dJudgeNode(state) {
+  const pseudocode = state.dPseudocode ?? "";
+  if (!pseudocode.trim() || state.dChecked?.stepsText === pseudocode) return {};
+  const verdict = await judgeDesign(state.problemId, state.problem, pseudocode);
+  const advisories = verdict.ok === false ? ["design-structure"] : [];
+  if (advisories.length)
+    console.log(`[D] Design judge: ${verdict.reason}\n${pseudocode}`);
+  const log = state.checkLog ?? [];
+  return {
+    dChecked: { stepsText: pseudocode, ...verdict },
+    dAdvisories: advisories,
+    checkLog: advisories.length
+      ? [
+          ...log,
+          {
+            stage: "D",
+            turn: state.dHistory?.length ?? 0,
+            issues: [],
+            advisories,
+          },
+        ]
+      : log,
   };
 }
 
@@ -496,12 +532,17 @@ async function testingNode(state) {
 
 // ---------- Graphs ----------
 
+// What the student sees next to the dialogue: their definition in P and C, their pseudocode in D.
+const pDefinition = (state) => pSummaryText(state.pData ?? {});
+const dPseudocode = (state) => state.dPseudocode?.trim() || dPseudocodeEmpty;
+
 const pGraph = makeStage({
   key: "P",
   prompt: pTutorPrompt,
   merge: mergeP,
   check: checkP,
   historyKey: "history",
+  summary: pDefinition,
 })("P_CONFIRM")
   .addNode("P_CONFIRM", pConfirmNode)
   .addConditionalEdges(
@@ -519,14 +560,29 @@ const cGraph = makeStage({
   merge: mergeC,
   check: checkC,
   historyKey: "cHistory",
+  summary: pDefinition, // C works on the definition the student confirmed in P
 })(END).compile();
+// D ends like P: the student confirms the pseudocode, then the design judge reads it.
 const dGraph = makeStage({
   key: "D",
   prompt: dTutorPrompt,
   merge: mergeD,
   check: checkD,
   historyKey: "dHistory",
-})(END).compile();
+  summary: dPseudocode,
+})("D_CONFIRM")
+  .addNode("D_CONFIRM", dConfirmNode)
+  .addNode("D_JUDGE", dJudgeNode)
+  .addConditionalEdges(
+    "D_CONFIRM",
+    (s) => (s.dConfirmed ? "confirmed" : "revise"),
+    {
+      confirmed: "D_JUDGE",
+      revise: "D_TUTOR",
+    },
+  )
+  .addEdge("D_JUDGE", END)
+  .compile();
 
 const checkpointer = new MemorySaver();
 

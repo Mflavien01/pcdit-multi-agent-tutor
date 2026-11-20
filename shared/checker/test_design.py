@@ -6,9 +6,17 @@ import unittest
 from shared.checker.design import check_design, format_steps, is_not_general
 
 GENERAL = [
-    {"text": "keep the first number as the biggest so far", "substeps": []},
-    {"text": "for every other number of the list", "substeps": ["if it is bigger than the biggest so far, keep it instead"]},
-    {"text": "give back the biggest so far", "substeps": []},
+    {"text": "Set largest to the first item", "substeps": []},
+    {
+        "text": "For every item from the second to the end",
+        "substeps": [
+            {
+                "text": "If item is bigger than largest",
+                "substeps": [{"text": "Set largest to item", "substeps": []}],
+            }
+        ],
+    },
+    {"text": "Give back largest", "substeps": []},
 ]
 CONCRETE = [
     {"text": "compare 3 with 1, keep 3", "substeps": []},
@@ -25,8 +33,23 @@ class NotGeneral(unittest.TestCase):
 
     def test_one_number_can_be_general(self):
         # "start at index 1" is general even if 1 is in the example
-        steps = [{"text": "start at index 1 and go to the end", "substeps": ["keep the bigger value"]}]
+        steps = [{"text": "start at index 1 and go to the end", "substeps": [{"text": "keep the bigger value", "substeps": []}]}]
         self.assertFalse(is_not_general(steps, "3,1,4,-11,7,2"))
+
+    def test_a_deep_substep_is_read_too(self):
+        # the values of the example are two levels down, inside the condition
+        steps = [
+            {
+                "text": "For every item from the second to the end",
+                "substeps": [
+                    {
+                        "text": "If item is bigger than largest",
+                        "substeps": [{"text": "keep 7 instead of 3", "substeps": []}],
+                    }
+                ],
+            }
+        ]
+        self.assertTrue(is_not_general(steps, "[3, 7, 2]"))
 
     def test_pattern_that_copies_the_example(self):
         # the student answers "what repeats?" with the values of the example
@@ -38,31 +61,45 @@ class NotGeneral(unittest.TestCase):
         self.assertTrue(is_not_general(steps, "level"))
         self.assertFalse(is_not_general([{"text": "compare the first and last letter", "substeps": []}], "level"))
 
+    def test_substep_as_a_plain_sentence_is_still_read(self):
+        # the shape before version 6 of the shared library: a substep was a string
+        self.assertTrue(is_not_general([{"text": "go through the list", "substeps": ["keep 7 over 3"]}], "[3, 7, 2]"))
 
-class Trace(unittest.TestCase):
-    def test_right_trace(self):
-        d = {"pattern": "p", "steps": GENERAL, "trace": {"input": "3,1,4,-11,7,2", "result": "7"}}
-        self.assertEqual(check_design("largest-number", d, "3,1,4,-11,7,2")["issues"], [])
 
-    def test_wrong_trace(self):
-        d = {"pattern": "p", "steps": GENERAL, "trace": {"input": "[-5, -1, -9]", "result": "0"}}
-        self.assertEqual(check_design("largest-number", d, "3,1,4,-11,7,2")["issues"], ["trace-mismatch"])
+class CheckDesign(unittest.TestCase):
+    def test_general_design_has_no_issue(self):
+        d = {"pattern": "I compare the next number with the biggest so far", "steps": GENERAL}
+        self.assertEqual(check_design(d, "3,1,4,-11,7,2")["issues"], [])
 
-    def test_no_trace_yet(self):
-        d = {"pattern": "p", "steps": CONCRETE, "trace": {"input": "", "result": ""}}
-        r = check_design("largest-number", d, "3,1,4,-11,7,2")
-        self.assertEqual(r["issues"], ["d-not-general"])
-        self.assertIsNone(r["traceStatus"])
+    def test_concrete_design_is_reported(self):
+        d = {"pattern": "p", "steps": CONCRETE}
+        self.assertEqual(check_design(d, "3,1,4,-11,7,2")["issues"], ["d-not-general"])
+
+    def test_no_step_yet(self):
+        r = check_design({"pattern": "", "steps": []}, "3,1,4,-11,7,2")
+        self.assertEqual(r["issues"], [])
+        self.assertEqual(r["stepsText"], "")
 
 
 class Format(unittest.TestCase):
-    def test_numbered_with_substeps(self):
+    def test_numbered_and_indented(self):
         self.assertEqual(
             format_steps(GENERAL),
-            "1. keep the first number as the biggest so far\n"
-            "2. for every other number of the list\n"
-            "   - if it is bigger than the biggest so far, keep it instead\n"
-            "3. give back the biggest so far",
+            "1. Set largest to the first item\n"
+            "2. For every item from the second to the end\n"
+            "   2.1 If item is bigger than largest\n"
+            "       2.1.1 Set largest to item\n"
+            "3. Give back largest",
+        )
+
+    def test_a_fourth_level_keeps_the_rule(self):
+        steps = [{"text": "a", "substeps": [{"text": "b", "substeps": [{"text": "c", "substeps": [{"text": "d", "substeps": []}]}]}]}]
+        self.assertEqual(
+            format_steps(steps),
+            "1. a\n"
+            "   1.1 b\n"
+            "       1.1.1 c\n"
+            "             1.1.1.1 d",
         )
 
 

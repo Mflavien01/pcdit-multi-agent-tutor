@@ -123,14 +123,26 @@ json_step_text={
 
 
 #summary of P in plain sentences, with the I / O / P labels.
-#the lines come from the shared library (steps.P.summary), so langgraph shows the same text
-p_summary_lines=p_prompt["summary"]["lines"]
+#the lines and the question come from the shared library (steps.P.summary),
+#so langgraph shows the same text
+p_summary=p_prompt["summary"]
+p_summary_lines=p_summary["lines"]
+p_confirm_question=p_summary["question"]
 
 
 def fill(template, values):
     text=template
     for key in values:
         text=text.replace("<<"+key+">>", values[key])
+    return text
+
+
+#one line: the student's answer or "(not given yet)", and the type only when they gave one.
+#the summary stays on screen for the whole stage, so an empty field has to say it is empty
+def summary_line(template, answer, type_text=""):
+    text=fill(template, {"answer": answer.strip() or p_summary["missing"]})
+    if type_text.strip():
+        text=text+fill(p_summary["typeSuffix"], {"type": type_text.strip()})
     return text
 
 
@@ -142,14 +154,15 @@ def p_summary_text(p):
     problem=p.get("problem")
     if problem is None:
         problem=""
-    lines=[
-        fill(p_summary_lines["input"], {"answer": field("input", "answer"), "type": field("input", "type")}),
-        fill(p_summary_lines["output"], {"answer": field("output", "answer"), "type": field("output", "type")}),
-        fill(p_summary_lines["process"], {"answer": str(problem)}),
-    ]
-    if type(p.get("constraints")) == list and len(p["constraints"]) > 0:
-        lines.append(fill(p_summary_lines["constraints"], {"answer": "; ".join(str(c) for c in p["constraints"])}))
-    return "\n".join(lines)
+    constraints=""
+    if type(p.get("constraints")) == list:
+        constraints="; ".join(str(c) for c in p["constraints"])
+    return "\n".join([
+        summary_line(p_summary_lines["input"], field("input", "answer"), field("input", "type")),
+        summary_line(p_summary_lines["output"], field("output", "answer"), field("output", "type")),
+        summary_line(p_summary_lines["process"], str(problem)),
+        summary_line(p_summary_lines["constraints"], constraints),
+    ])
 
 
 #json of P and C

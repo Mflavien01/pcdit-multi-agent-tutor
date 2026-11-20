@@ -2,30 +2,46 @@
 
 - d-not-general: the pattern or the steps still contain values of the C example
   ("compare 3 with 1"), so the student has not generalised the manual steps yet.
-- trace-mismatch: the result of the student's trace is not the true output on the
-  trace input (same check as C, through shared/checker/reference.py).
-The third D issue, design-structure, needs the designJudge prompt of
-shared/prompts/checker-prompts.json; format_steps() gives it the steps as text.
+The second D issue, design-structure, needs the designJudge prompt of
+shared/prompts/checker-prompts.json; format_steps() gives it the pseudocode the
+student confirmed.
+
+format_steps() is a formatter, not a check: it holds no reference value. Both
+frameworks use its text, so the student and the judge read the same pseudocode.
 
 Usage (from the repository root):
-    python3 -m shared.checker.design largest-number --d='{"pattern": "...", "steps": [...], "trace": {...}}' --c-input="3,1,4,-11,7,2"
+    python3 -m shared.checker.design largest-number --d='{"pattern": "...", "steps": [...]}' --c-input="3,1,4,-11,7,2"
 """
 import argparse
 import ast
 import json
 import re
 
-from shared.checker.reference import check_example
-
 NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 
 
+def step_text(step):
+    """A substep used to be a plain sentence, so a string is still read as a step."""
+    if isinstance(step, str):
+        return step
+    return str(step.get("text", ""))
+
+
+def substeps_of(step):
+    if isinstance(step, str):
+        return []
+    return step.get("substeps") or []
+
+
 def all_step_text(steps):
+    """Every line of the algorithm, at every depth, for the rule-based checks."""
     lines = []
     for step in steps:
-        lines.append(step.get("text", ""))
-        lines.extend(step.get("substeps", []))
-    return "\n".join(lines)
+        lines.append(step_text(step))
+        inside = all_step_text(substeps_of(step))
+        if inside:
+            lines.append(inside)
+    return "\n".join(line for line in lines if line)
 
 
 def example_values(c_input):
@@ -59,36 +75,47 @@ def is_not_general(steps, c_input, pattern=""):
     return len(found["text"]) >= 2 and found["text"].lower() in text.lower()
 
 
-def format_steps(steps):
-    """The steps as numbered lines, the text given to designJudge by both frameworks."""
+def step_lines(steps, numbers=(), indent=0):
+    """The pseudocode lines of the student's steps, numbered and indented.
+
+    1. Set largest to the first item
+    2. For every item from the second to the end
+       2.1 If item is bigger than largest
+           2.1.1 Set largest to item
+
+    A step is indented to the column where the text of its parent starts, so the
+    numbers of one level stay under each other. The rule is written once in
+    shared/prompts/pcdit-prompts.json (steps.D.summary).
+    """
     lines = []
-    for number, step in enumerate(steps, start=1):
-        lines.append(f"{number}. {step.get('text', '')}")
-        lines.extend(f"   - {sub}" for sub in step.get("substeps", []))
-    return "\n".join(lines)
+    for position, step in enumerate(steps, start=1):
+        path = tuple(numbers) + (position,)
+        label = ".".join(str(n) for n in path) + ("." if len(path) == 1 else "") + " "
+        lines.append(" " * indent + label + step_text(step))
+        lines.extend(step_lines(substeps_of(step), path, indent + len(label)))
+    return lines
 
 
-def check_design(problem_id, d, c_input):
-    """Rule-based D checks. Returns the issue kinds found and the steps text for the judge."""
+def format_steps(steps):
+    """The pseudocode as one text: what the student sees and what the judge receives."""
+    return "\n".join(step_lines(steps))
+
+
+def check_design(d, c_input):
+    """Rule-based D checks. Returns the issue kinds found and the pseudocode text."""
     steps = d.get("steps") or []
-    trace = d.get("trace") or {}
     issues = []
     if is_not_general(steps, c_input, d.get("pattern") or ""):
         issues.append("d-not-general")
-    trace_input = (trace.get("input") or "").strip()
-    trace_result = (trace.get("result") or "").strip()
-    trace_status = None
-    if trace_input and trace_result:
-        trace_status = check_example(problem_id, trace_input, trace_result)["status"]
-        if trace_status == "mismatch":
-            issues.append("trace-mismatch")
-    return {"issues": issues, "traceStatus": trace_status, "stepsText": format_steps(steps)}
+    return {"issues": issues, "stepsText": format_steps(steps)}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    # problem_id is still accepted so both prototypes keep one command line; the D rules
+    # need no reference, so it is not used any more.
     parser.add_argument("problem_id")
     parser.add_argument("--d", required=True, help="the D data as JSON")
     parser.add_argument("--c-input", default="", help="the example input of C, as the student typed it")
     a = parser.parse_args()
-    print(json.dumps(check_design(a.problem_id, json.loads(a.d), a.c_input)))
+    print(json.dumps(check_design(json.loads(a.d), a.c_input)))

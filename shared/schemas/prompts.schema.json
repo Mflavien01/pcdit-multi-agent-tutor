@@ -83,16 +83,20 @@
       "additionalProperties": false
     },
     "summary": {
-      "description": "Lines of the summary the student accepts at the end of a stage, with <<answer>> and <<type>> replaced by the student's words (version 5).",
+      "description": "The summary a stage shows the student and asks them to confirm (version 5, extended in version 6). A stage with fixed lines gives them in \"lines\", with <<answer>> and <<type>> replaced by the student's words; a stage whose summary is built from the stage data, like the pseudocode of D, describes the rule in \"description\" instead.",
       "type": "object",
-      "required": ["lines"],
+      "required": ["description", "question"],
       "properties": {
-        "description": { "type": "string" },
+        "description": { "type": "string", "minLength": 1 },
+        "question": { "type": "string", "minLength": 1 },
         "lines": {
           "type": "object",
           "minProperties": 1,
           "additionalProperties": { "type": "string", "minLength": 1 }
-        }
+        },
+        "typeSuffix": { "type": "string", "minLength": 1 },
+        "missing": { "type": "string", "minLength": 1 },
+        "empty": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false
     },

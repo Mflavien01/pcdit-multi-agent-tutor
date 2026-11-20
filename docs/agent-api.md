@@ -38,10 +38,18 @@ type TutorReply = {
   `largest-number`), without `.json`.
 - `checkMode`: `"stage"` or `"end"` (see `docs/check-mode.md`). When it is left out, the
   default of `shared/config/tutor-policy.json` is used. Any other value throws.
-- `summary`: the summary the student is building, shown next to the dialogue and not
-  inside the message. Today it is the P summary (input, output, their types, the problem
-  and the constraints) as soon as the student has said something, and `null` before that.
-  The D stage will put its pseudocode here.
+- `summary`: the summary the student is building, shown next to the dialogue and never
+  inside the message, from the first question on. In P and C it is the P definition
+  (input, output, their types, the problem and the constraints, labelled I / O / P), with
+  `(not given yet)` for every field the student has not given. From D on it is the running
+  pseudocode, numbered and indented, which the tutor writes from the student's own steps:
+
+  ```text
+  1. Set largest to the first item
+  2. For every item from the second to the end
+     2.1 If item is bigger than largest
+         2.1.1 Set largest to item
+  ```
 
 ## The front end loop
 
@@ -56,7 +64,8 @@ while (!reply.done) {
 - `awaiting: "answer"`: the student writes an answer, which goes to `send(text)`.
 - `awaiting: "confirm"`: the student has to accept the summary. `message` holds the
   question, `summary` the text to accept. Anything starting with `yes` accepts it;
-  anything else is read as what has to be changed, and the stage continues.
+  anything else is read as what has to be changed, and the stage continues. It happens
+  twice: at the end of P for the definition, and at the end of D for the pseudocode.
 - `awaiting: "none"`: nothing is asked. The agent still has something to say (the final
   review, then the `I` and `T` messages), so call `send("")` again; the text is ignored.
   The last reply has `stage: "DONE"` and `done: true`.

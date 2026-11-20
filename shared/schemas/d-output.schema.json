@@ -2,24 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "d-output.schema.json",
   "title": "PCDIT D stage output",
-  "description": "The student's general algorithm, generalised from the manual steps of C. A loop is a step with substeps (one level), so an algorithm can have zero, one or several loops.",
+  "description": "The student's algorithm, written by the tutor as a running pseudocode from the student's own steps. A step that happens inside another one is a substep of it, at any depth: a loop holds its condition, and the condition holds what it does. There is no trace in D: the student already traced their example in C.",
   "type": "object",
-  "required": ["pattern", "steps", "trace"],
+  "required": ["pattern", "steps"],
   "properties": {
     "pattern": { "type": "string", "pattern": "\\S" },
     "steps": {
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/$defs/step" }
-    },
-    "trace": {
-      "type": "object",
-      "required": ["input", "result"],
-      "properties": {
-        "input": { "type": "string", "pattern": "\\S" },
-        "result": { "type": "string", "pattern": "\\S" }
-      },
-      "additionalProperties": false
     }
   },
   "additionalProperties": false,
@@ -29,7 +20,7 @@
       "required": ["text", "substeps"],
       "properties": {
         "text": { "type": "string", "pattern": "\\S" },
-        "substeps": { "type": "array", "items": { "type": "string", "pattern": "\\S" } }
+        "substeps": { "type": "array", "items": { "$ref": "#/$defs/step" } }
       },
       "additionalProperties": false
     }

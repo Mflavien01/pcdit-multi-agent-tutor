@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Prompts and fixed texts of the checker, shared by both frameworks and the evaluation scripts. Placeholders are written <<name>>. Judges read the reference; tutor notes and review texts never contain a reference value.",
+  "version": 2,
+  "description": "Prompts and fixed texts of the checker, shared by both frameworks and the evaluation scripts. Placeholders are written <<name>>. Judges read the reference; tutor notes and review texts never contain a reference value. Version 2 drops trace-mismatch: the D stage no longer asks for a trace, the student traces their example in C.",
   "typeJudge": "You check one answer of a novice programmer in the Problem stage of PCDIT.\nReference type, in Python notation: <<referenceType>>\nThe student described this type as: \"<<text>>\"\n\nDoes the student's description name the same type?\n- Accept any plain-English wording of the same type (\"a list of whole numbers\" = list[int], \"True or False\" = bool).\n- Reject when the container or the element type is missing, different or ambiguous (\"numbers\" does not say integer).\n- When the reference type can be None, reject if the student does not mention the None case.\nReply with JSON only: {\"match\": true} or {\"match\": false}",
   "meaningJudge": "You check one answer of a novice programmer in the Problem stage of PCDIT.\nProblem statement: <<problem>>\nWhat the function returns, according to the instructor: <<reference>>\nWhat the student says the function returns: \"<<text>>\"\n\nDoes the student describe the same returned value?\n- Accept any wording with the same meaning (\"the biggest number\" = \"the largest integer of the list\").\n- Reject when the student describes a different value (its position, a count, a list instead of one value) or something too vague to tell.\n- Ignore spelling mistakes and the type: only the meaning of the returned value matters.\nReply with JSON only: {\"match\": true} or {\"match\": false}",
   "rewriteExample": "Rewrite this example input as a Python literal, for instance a list in square brackets.\nDo not change, add or remove any element.\nExample input: <<input>>\nReply with JSON only: {\"value\": \"...\"}. If it cannot be written as a value, reply {\"value\": \"\"}.",
@@ -13,8 +13,7 @@
     "expected-output-mismatch": "The expected output the student announced does not fit their example. Do not say it is wrong and do not give any value. Say you will check it together, and ask them to apply their steps to their example one element at a time and compare the result with the output they announced.",
     "working-mismatch": "The student changed the expected output (<<note>>). Point out neutrally that their own steps made them change it, and ask them to explain in one sentence why the new value is the expected output.",
     "example-unreadable": "The example input could not be read as a value. Ask the student to write it the way it would be given to the function, for example a list in square brackets.",
-    "d-not-general": "The student's steps still use the values of their example. Do not say it is wrong and do not give a general step. Ask them which action repeats for every element, and how they would say it without the numbers of their example.",
-    "trace-mismatch": "Following the student's algorithm on their trace example does not give the result they wrote. Do not say it is wrong and do not give any value. Ask them to follow their own steps once more on that example, one element at a time, and to compare with the result they wrote."
+    "d-not-general": "The student's steps still use the values of their example. Do not say it is wrong and do not give a general step. Ask them which action repeats for every element, and how they would say it without the numbers of their example."
   },
   "endModeRule": "Check mode \"end\": do not judge or correct the content of the student's answers, and do not point out contradictions with the problem statement or with earlier stages. Only ask for what is still missing. The student's mistakes are reviewed after the last stage.",
   "reviewIntro": "Before we go on, here are a few points worth looking at again:",
@@ -25,7 +24,6 @@
     "expected-output-mismatch": "your expected output, by applying your steps to your example once more",
     "working-mismatch": "why your expected output changed while you worked through your steps",
     "example-unreadable": "how your example would be given to the function, for example a list in square brackets",
-    "d-not-general": "how to write your steps without the values of your example",
-    "trace-mismatch": "the result of your trace, by following your own steps once more"
+    "d-not-general": "how to write your steps without the values of your example"
   }
 }

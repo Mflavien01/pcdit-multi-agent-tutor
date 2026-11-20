@@ -22,9 +22,11 @@ so that runs stay comparable.
 ## What the checker does (both modes)
 
 After each tutor turn, as soon as the stage data contains what the check needs (for C:
-an example input and an expected output; for D: steps or a trace), the checker compares
-the stage data with the reference and returns a list of issues. An empty list means the
-stage is correct.
+an example input and an expected output; for D: a repeated action or a step), the checker
+compares the stage data with the reference and returns a list of issues. An empty list
+means the stage is correct. The D call also returns the pseudocode of the student's steps,
+the text shown to the student at every turn, so the student and the judge read the same
+lines; that formatting holds no reference value.
 
 | Stage | Issue                      | How it is detected                                                                                                                                                                                                                              |
 | ----- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -34,12 +36,12 @@ stage is correct.
 | C     | `example-unreadable`       | `shared/checker/reference.py` returns `unparsed` and the LLM rewrite fails too                                                                                                                                                                  |
 | C     | `expected-output-mismatch` | `reference.py` returns `mismatch`                                                                                                                                                                                                               |
 | C     | `working-mismatch`         | the expected output changed during the stage (e.g. 4, then 7 at the end of the working)                                                                                                                                                         |
-| D     | `d-not-general`            | `shared/checker/design.py`: the steps still quote two numbers of the C example (or the whole text of a text example)                                                                                                                            |
-| D     | `trace-mismatch`           | `design.py` runs `check_example` on the trace input and the trace result                                                                                                                                                                        |
-| D     | `design-structure`         | `designJudge`, with the instructor's `referenceSolution.explanation` and the `edgeCases` of the problem file (one per line, each starting with `- `) and the steps as numbered by `format_steps()`. **Logged only, never blocking** (see below) |
+| D     | `d-not-general`            | `shared/checker/design.py`: the steps still quote two numbers of the C example (or the whole text of a text example), at any depth of the substeps                                                                                              |
+| D     | `design-structure`         | `designJudge`, with the instructor's `referenceSolution.explanation` and the `edgeCases` of the problem file (one per line, each starting with `- `) and the pseudocode the student confirmed, as written by `format_steps()`. It runs once, after the confirmation. **Logged only, never blocking** (see below) |
 
 A P field is checked again only when its text changed; the design judge runs again only when
-the steps text changed. When a judge reply cannot be read, nothing is blocked.
+the confirmed pseudocode changed, which happens when the student refuses it and goes on.
+When a judge reply cannot be read, nothing is blocked.
 
 The checker runs in both modes. Only what is done with the issues changes.
 

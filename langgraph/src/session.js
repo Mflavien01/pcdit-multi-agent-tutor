@@ -62,19 +62,12 @@ export function createSession({
     return loaded;
   }
 
-  // The P summary, as soon as the student has said something. Shown next to every message,
-  // not inside it, so the student always sees the current state of their own definition.
-  function summaryNow() {
-    const p = state.pData;
-    const filled =
-      p &&
-      (p.input?.answer ||
-        p.input?.type ||
-        p.output?.answer ||
-        p.output?.type ||
-        p.problem ||
-        p.constraints?.length);
-    return filled ? pSummaryText(p) : null;
+  // Every question carries the summary of its stage (the P definition in P and C, the
+  // pseudocode in D), because the stage knows it and the state returned at an interrupt
+  // does not hold it yet. After the last stage the state is complete, so it can be read.
+  function summaryAtEnd() {
+    if (state.dPseudocode?.trim()) return state.dPseudocode;
+    return state.pData ? pSummaryText(state.pData) : null;
   }
 
   const record = (stage, role, text) => transcript.push({ stage, role, text });
@@ -94,7 +87,7 @@ export function createSession({
     return {
       stage: request.stage,
       message: request.message,
-      summary: summaryNow(),
+      summary: request.summary ?? null,
       awaiting: "answer",
       done: false,
     };
@@ -103,7 +96,7 @@ export function createSession({
   // The graph reached its end: REVIEW, I and T wrote their text without stopping for the
   // student, so they are handed back one reply at a time, then the final "DONE" reply.
   function fromEnd() {
-    const summary = summaryNow();
+    const summary = summaryAtEnd();
     const replies = [];
     const add = (stage, message, logStage = stage) => {
       if (!message) return;
