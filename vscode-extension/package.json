@@ -10,7 +10,9 @@
     "Other"
   ],
   "activationEvents": [
-    "onView:pcditTutor.panel"
+    "onView:pcditTutor.panel",
+    "onCommand:pcditTutor.showCommentBlock",
+    "onCommand:pcditTutor.replaceWithExample"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -36,6 +38,14 @@
       {
         "command": "pcditTutor.openPanel",
         "title": "PCDIT Tutor: Open panel"
+      },
+      {
+        "command": "pcditTutor.showCommentBlock",
+        "title": "PCDIT Tutor: Show comment block"
+      },
+      {
+        "command": "pcditTutor.replaceWithExample",
+        "title": "PCDIT Tutor: Replace comment block with example"
       }
     ]
   },

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { applyAgain, undoReplace } from "../editor/writeEditor";
 import { FromWebview, ToWebview } from "./messages";
 import { buildExampleState, PanelState } from "./state";
 
@@ -35,8 +36,10 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
 
   private onMessage(message: FromWebview) {
     if (message.type === "ready") {
-      //no agent yet, send a fixed example state once the webview is ready
-      this.state=buildExampleState();
+      //no agent yet, send a fixed example state once the webview is ready, keep the state if a command already filled it
+      if (this.state === undefined) {
+        this.state=buildExampleState();
+      }
       this.postState();
       return;
     }
@@ -51,8 +54,59 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
       return;
     }
 
+    if (message.type === "undoReplace") {
+      this.toggleReplace();
+      return;
+    }
+
     //the other actions need the agent, which is not plugged in yet
     console.log("pcdit-tutor: action not handled yet:", message.type);
+  }
+
+
+
+  //show a text taken from the editor as a student message, source is like "largest.py:2-6"
+  public addStudentMessage(text: string, source: string) {
+    if (this.state === undefined) {
+      this.state=buildExampleState();
+    }
+    this.state.messages.push({ role: "student", text: text, source: source, isCode: true });
+    this.state.contextChip=source;
+    this.postState();
+  }
+
+
+  //remember that a comment block was replaced in this file, so the panel shows undo
+  public setReplaced(file: string) {
+    if (this.state === undefined) {
+      this.state=buildExampleState();
+    }
+    this.state.replace={ file: file, applied: true };
+    this.postState();
+  }
+
+
+  //undo the last replace, or apply it again if it was undone
+  private async toggleReplace() {
+    if (this.state === undefined || this.state.replace === null) {
+      return;
+    }
+    let done=false;
+    if (this.state.replace.applied) {
+      done=await undoReplace();
+    }
+    else {
+      done=await applyAgain();
+    }
+    if (done) {
+      if (this.state.replace.applied) {
+        this.state.replace.applied=false;
+      }
+      else {
+        this.state.replace.applied=true;
+      }
+      this.postState();
+    }
   }
 
 

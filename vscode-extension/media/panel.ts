@@ -189,8 +189,37 @@ function renderCard(state: PanelState): HTMLElement {
   card.setAttribute("aria-label", "Current summary");
   card.appendChild(renderCardHead(state, titles, subs));
   card.appendChild(renderCardBody(state));
+  if (state.replace !== null) {
+    card.appendChild(renderReplaceFooter(state.replace.file, state.replace.applied));
+  }
   return card;
 }
+
+
+
+
+//after the comments were rewritten in the editor, the student can undo or apply again
+function renderReplaceFooter(file: string, applied: boolean): HTMLElement {
+  const foot=el("div", "card-foot");
+  foot.appendChild(icon("check"));
+  let text="Your comments in " + file + " are back to your version";
+  let label="Apply again";
+  if (applied) {
+    text="Your comments in " + file + " now use this version";
+    label="Undo";
+  }
+  const message=el("span", "card-foot-text", text);
+  const button=el("button", "link-button", label);
+  button.addEventListener("click", () => {
+    send({ type: "undoReplace" });
+  });
+  append(foot, [message, button]);
+  return foot;
+}
+
+
+
+
 
 function renderCardHead(
   state: PanelState,
