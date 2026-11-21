@@ -42,6 +42,13 @@ export function activate(context: vscode.ExtensionContext) {
       replaceWithExample(provider);
     })
   );
+
+  //button in the view title bar, the real new session needs the agent
+  context.subscriptions.push(
+    vscode.commands.registerCommand("pcditTutor.newSession", () => {
+      vscode.window.showInformationMessage("New session comes later");
+    })
+  );
 }
 
 export function deactivate() {}

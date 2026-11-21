@@ -12,7 +12,8 @@
   "activationEvents": [
     "onView:pcditTutor.panel",
     "onCommand:pcditTutor.showCommentBlock",
-    "onCommand:pcditTutor.replaceWithExample"
+    "onCommand:pcditTutor.replaceWithExample",
+    "onCommand:pcditTutor.newSession"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -46,8 +47,23 @@
       {
         "command": "pcditTutor.replaceWithExample",
         "title": "PCDIT Tutor: Replace comment block with example"
+      },
+      {
+        "command": "pcditTutor.newSession",
+        "title": "New session",
+        "category": "PCDIT Tutor",
+        "icon": "$(add)"
       }
-    ]
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "pcditTutor.newSession",
+          "when": "view == pcditTutor.panel",
+          "group": "navigation"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run package",

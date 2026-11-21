@@ -39,6 +39,16 @@ const stageNames: Record<string, string>={
 //small UI state kept only in the webview
 let currentState: PanelState | undefined;
 let menuOpen=false;
+let cardOpen=false;
+
+//scroll memory of the conversation, because each render rebuilds it
+let stickToBottom=true;
+let savedScrollTop=0;
+let lastItemCount=0;
+let hasNewMessage=false;
+
+//how close to the bottom still counts as "at the bottom", in px
+const bottomMargin=40;
 
 
 //small helpers to create the html elements
@@ -69,33 +79,22 @@ function send(message: FromWebview) {
 
 
 
-//header: title and the more-actions button
-function renderHeader(): HTMLElement {
-  const header=el("header", "panel-header");
-  const title=el("h2", "panel-title", "PCDIT Tutor");
-  const actions=el("div", "header-actions");
-  const more=el("button", "icon-btn");
-  more.setAttribute("aria-label", "More actions");
-  more.setAttribute("title", "More actions");
-  more.appendChild(icon("ellipsis"));
-  actions.appendChild(more);
-  append(header, [title, actions]);
-  return header;
-}
-
-
-
-//problem line: title and signature
+//problem line on one row: bold title, then the function name, cut with an ellipsis if too long
 function renderProblem(state: PanelState): HTMLElement {
   const line=el("div", "problem-line");
-  const split=icon("split-horizontal");
-  split.classList.add("problem-icon");
-  const text=el("div", "problem-text");
-  const title=el("div", "problem-title", state.problemTitle);
-  const sig=el("div", "problem-sig", state.signature);
-  append(text, [title, sig]);
-  append(line, [split, text]);
+  const title=el("span", "problem-title", state.problemTitle);
+  const sig=el("span", "problem-sig", " · " + functionName(state.signature));
+  append(line, [title, sig]);
   return line;
+}
+
+//keep only the function part of "largest(numbers) · Python"
+function functionName(signature: string): string {
+  const cut=signature.indexOf(" · ");
+  if (cut === -1) {
+    return signature;
+  }
+  return signature.substring(0, cut);
 }
 
 
@@ -134,8 +133,11 @@ function renderStepper(state: PanelState): HTMLElement {
     const label=el("span", "lbl", stageNames[key]);
     append(step, [dot, label]);
 
-    if (!locked) {
+    if (locked === false) {
       step.addEventListener("click", () => {
+        //the student wants to read this summary, so open the card
+        cardOpen=true;
+        render();
         send({ type: "showStage", stage: key as "P" | "C" | "D" | "I" | "T" });
       });
     }
@@ -188,7 +190,19 @@ function renderCard(state: PanelState): HTMLElement {
   const card=el("section", "card");
   card.setAttribute("aria-label", "Current summary");
   card.appendChild(renderCardHead(state, titles, subs));
-  card.appendChild(renderCardBody(state));
+
+  //collapsed, the card shows only its header line
+  if (cardOpen === false) {
+    card.classList.add("collapsed");
+    return card;
+  }
+
+  //the body scrolls inside the card when the summary is long
+  const body=el("div", "card-body");
+  body.id="card-body";
+  body.appendChild(renderCardBody(state));
+  card.appendChild(body);
+
   if (state.replace !== null) {
     card.appendChild(renderReplaceFooter(state.replace.file, state.replace.applied));
   }
@@ -226,18 +240,51 @@ function renderCardHead(
   titles: Record<string, string>,
   subs: Record<string, string>
 ): HTMLElement {
-  const head=el("div", "card-head");
-  const textCol=el("div", "card-head-text");
+  //the whole header is a button that opens and closes the card
+  const head=el("button", "card-head");
+  head.setAttribute("aria-controls", "card-body");
+  let chevronName="chevron-right";
+  if (cardOpen) {
+    head.setAttribute("aria-expanded", "true");
+    head.setAttribute("title", "Hide the summary");
+    chevronName="chevron-down";
+  }
+  else {
+    head.setAttribute("aria-expanded", "false");
+    head.setAttribute("title", "Show the summary");
+  }
+
+  const chevron=icon(chevronName);
+  chevron.classList.add("card-chevron");
+
+  const textCol=el("span", "card-head-text");
   const title=el("span", "card-title");
   title.appendChild(icon("note"));
   title.appendChild(document.createTextNode(titles[state.viewStage]));
-  const sub=el("span", "card-sub", subs[state.viewStage]);
-  append(textCol, [title, sub]);
+  textCol.appendChild(title);
+
+  //the subtitle only shows when the card is open
+  if (cardOpen) {
+    textCol.appendChild(el("span", "card-sub", subs[state.viewStage]));
+  }
 
   const badge=renderBadge(state);
 
-  append(head, [textCol, badge]);
+  append(head, [chevron, textCol, badge]);
+  head.addEventListener("click", () => {
+    toggleCard();
+  });
   return head;
+}
+
+function toggleCard() {
+  if (cardOpen) {
+    cardOpen=false;
+  }
+  else {
+    cardOpen=true;
+  }
+  render();
 }
 
 function renderBadge(state: PanelState): HTMLElement {
@@ -347,6 +394,30 @@ function renderDesignBody(steps: DesignStep[]): HTMLElement {
 
 
 
+//conversation area: the scrolling messages and the "new message" button over them
+function renderConversationArea(state: PanelState): HTMLElement {
+  const area=el("div", "convo-area");
+  const convo=renderConversation(state);
+  convo.addEventListener("scroll", () => {
+    onConversationScroll(convo);
+  });
+
+  const newButton=el("button", "btn btn-secondary new-msg-btn");
+  newButton.appendChild(icon("arrow-down"));
+  newButton.appendChild(document.createTextNode("New message"));
+  newButton.hidden=true;
+  newButton.addEventListener("click", () => {
+    convo.scrollTop=convo.scrollHeight;
+    hasNewMessage=false;
+    updateNewMessageButton();
+  });
+
+  append(area, [convo, newButton]);
+  return area;
+}
+
+
+
 //conversation: a collapsed line for earlier stages, then the messages
 function renderConversation(state: PanelState): HTMLElement {
   const convo=el("div", "convo");
@@ -451,18 +522,16 @@ function renderActionBar(state: PanelState): HTMLElement | null {
   }
 
   let title="Is this summary correct?";
-  let sub: string | null=null;
+  let confirmHint="The summary is kept and you move to the next stage";
   if (state.stage === "D") {
     title="Is this pseudocode correct?";
-    sub="Your comments get this version, then you move to Implementation";
+    confirmHint="Your comments get this version, then you move to Implementation";
   }
 
+  //one row: the question on the left, the buttons on the right
   const bar=el("div", "action-bar");
-  const textCol=el("div", "action-text");
-  textCol.appendChild(el("span", "action-title", title));
-  if (sub !== null) {
-    textCol.appendChild(el("span", "action-sub", sub));
-  }
+  const question=el("span", "action-title", title);
+  question.setAttribute("title", title);
 
   const edit=el("button", "btn btn-secondary", "Edit");
   edit.addEventListener("click", () => {
@@ -472,24 +541,21 @@ function renderActionBar(state: PanelState): HTMLElement | null {
   const confirm=el("button", "btn btn-primary");
   confirm.appendChild(icon("check"));
   confirm.appendChild(document.createTextNode("Confirm"));
+  confirm.setAttribute("title", confirmHint);
   confirm.addEventListener("click", () => {
     send({ type: "confirm" });
   });
 
-  append(bar, [textCol, edit, confirm]);
+  append(bar, [question, edit, confirm]);
   return bar;
 }
 
 
 
-//composer: file chip and send button, chat box, check mode menu
+//composer on two rows: file chip, checks menu and send button, then the reply box
 function renderComposer(state: PanelState): HTMLElement {
   const footer=el("footer", "composer");
-  append(footer, [
-    renderComposerSendRow(state),
-    renderComposerInput(),
-    renderComposerModeRow(state),
-  ]);
+  append(footer, [renderComposerSendRow(state), renderComposerInput()]);
   return footer;
 }
 
@@ -514,7 +580,11 @@ function renderComposerSendRow(state: PanelState): HTMLElement {
     send({ type: "sendComments" });
   });
 
-  append(row, [chip, sendButton]);
+  //checks menu and send button stay together on the right
+  const right=el("div", "composer-right");
+  append(right, [renderCheckButton(state), sendButton]);
+
+  append(row, [chip, right]);
   return row;
 }
 
@@ -529,7 +599,7 @@ function renderComposerInput(): HTMLElement {
   const textarea=document.createElement("textarea");
   textarea.id="composer-reply";
   textarea.rows=1;
-  textarea.placeholder="Short reply (optional)";
+  textarea.placeholder="Write in the editor, the chat is for short replies";
 
   const sendReply=el("button", "icon-btn");
   sendReply.setAttribute("aria-label", "Send reply");
@@ -547,10 +617,7 @@ function renderComposerInput(): HTMLElement {
   return row;
 }
 
-function renderComposerModeRow(state: PanelState): HTMLElement {
-  const row=el("div", "composer-row");
-  row.appendChild(el("span", "composer-hint", "Write in the editor, the chat is for short replies"));
-
+function renderCheckButton(state: PanelState): HTMLElement {
   const wrap=el("div", "menu-wrap");
   let modeLabel="At the end";
   if (state.checkMode === "stage") {
@@ -563,17 +630,18 @@ function renderComposerModeRow(state: PanelState): HTMLElement {
   } else {
     button.setAttribute("aria-expanded", "false");
   }
-  button.setAttribute("title", "When the tutor checks your work");
+  //short label to fit on one row, the mode is in the tooltip and the menu
+  button.setAttribute("title", "When the tutor checks your work: " + modeLabel);
+  button.setAttribute("aria-label", "Checks: " + modeLabel);
   if (state.modeLocked) {
     button.appendChild(icon("lock"));
   } else {
     button.appendChild(icon("shield"));
   }
-  button.appendChild(document.createTextNode(" Checks: " + modeLabel + " "));
+  button.appendChild(document.createTextNode(" Checks "));
   button.appendChild(icon("chevron-down"));
   button.addEventListener("click", () => {
-    menuOpen=!menuOpen;
-    render();
+    toggleMenu();
   });
   wrap.appendChild(button);
 
@@ -581,8 +649,17 @@ function renderComposerModeRow(state: PanelState): HTMLElement {
     wrap.appendChild(renderCheckMenu(state));
   }
 
-  row.appendChild(wrap);
-  return row;
+  return wrap;
+}
+
+function toggleMenu() {
+  if (menuOpen) {
+    menuOpen=false;
+  }
+  else {
+    menuOpen=true;
+  }
+  render();
 }
 
 function renderCheckMenu(state: PanelState): HTMLElement {
@@ -646,7 +723,7 @@ function renderCheckItem(
   text.appendChild(el("span", "mi-sub", subtitle));
   item.appendChild(text);
 
-  if (!state.modeLocked) {
+  if (state.modeLocked === false) {
     item.addEventListener("click", () => {
       send({ type: "setCheckMode", mode: mode });
     });
@@ -657,6 +734,8 @@ function renderCheckItem(
 
 //rebuild the whole panel from the current state
 function render() {
+  saveScroll();
+
   const body=document.body;
   body.textContent="";
 
@@ -667,11 +746,10 @@ function render() {
 
   const panel=el("section", "panel");
   panel.setAttribute("aria-label", "PCDIT Tutor side panel");
-  panel.appendChild(renderHeader());
   panel.appendChild(renderProblem(state));
   panel.appendChild(renderStepper(state));
   panel.appendChild(renderCard(state));
-  panel.appendChild(renderConversation(state));
+  panel.appendChild(renderConversationArea(state));
 
   const bar=renderActionBar(state);
   if (bar !== null) {
@@ -680,11 +758,114 @@ function render() {
 
   panel.appendChild(renderComposer(state));
   body.appendChild(panel);
+
+  restoreScroll(state);
+}
+
+
+
+//scroll helpers
+
+function getConversation(): HTMLElement | null {
+  return document.querySelector(".convo");
+}
+
+function isNearBottom(convo: HTMLElement): boolean {
+  const distance=convo.scrollHeight - convo.scrollTop - convo.clientHeight;
+  return distance <= bottomMargin;
+}
+
+//number of things shown in the chat, to know if something new came in
+function countItems(state: PanelState): number {
+  let count=state.messages.length;
+  if (state.typing) {
+    count=count + 1;
+  }
+  return count;
+}
+
+//remember where the student was before the chat is rebuilt
+function saveScroll() {
+  const convo=getConversation();
+  if (convo === null) {
+    return;
+  }
+  savedScrollTop=convo.scrollTop;
+  stickToBottom=isNearBottom(convo);
+}
+
+//follow the new messages if the student was at the bottom, otherwise keep the place
+function restoreScroll(state: PanelState) {
+  const convo=getConversation();
+  if (convo === null) {
+    return;
+  }
+
+  const count=countItems(state);
+  if (stickToBottom) {
+    convo.scrollTop=convo.scrollHeight;
+    hasNewMessage=false;
+  }
+  else {
+    convo.scrollTop=savedScrollTop;
+    if (count > lastItemCount) {
+      hasNewMessage=true;
+    }
+  }
+  lastItemCount=count;
+
+  updateNewMessageButton();
+}
+
+function onConversationScroll(convo: HTMLElement) {
+  if (hasNewMessage && isNearBottom(convo)) {
+    hasNewMessage=false;
+    updateNewMessageButton();
+  }
+}
+
+function updateNewMessageButton() {
+  const button=document.querySelector(".new-msg-btn") as HTMLElement | null;
+  if (button === null) {
+    return;
+  }
+  if (hasNewMessage) {
+    button.hidden=false;
+  }
+  else {
+    button.hidden=true;
+  }
+}
+
+
+
+//open the card when the tutor starts waiting for a confirmation or the viewed stage changes
+function openCardIfNeeded(previous: PanelState | undefined, next: PanelState) {
+  const isAwaiting=next.awaiting === "confirm";
+
+  //first state from the host: open the card if it already waits for a confirmation
+  if (previous === undefined) {
+    if (isAwaiting) {
+      cardOpen=true;
+    }
+    return;
+  }
+
+  //later states: open when the waiting starts, so the student can still close it while it waits
+  const wasAwaiting=previous.awaiting === "confirm";
+  if (isAwaiting && wasAwaiting === false) {
+    cardOpen=true;
+  }
+
+  if (previous.viewStage === next.viewStage) {
+    return;
+  }
+  cardOpen=true;
 }
 
 //a click outside an open menu closes it
 document.addEventListener("click", (event) => {
-  if (!menuOpen) {
+  if (menuOpen === false) {
     return;
   }
   const target=event.target as HTMLElement;
@@ -698,7 +879,9 @@ document.addEventListener("click", (event) => {
 window.addEventListener("message", (event) => {
   const message=event.data as ToWebview;
   if (message.type === "state") {
+    const previous=currentState;
     currentState=message.state;
+    openCardIfNeeded(previous, message.state);
     render();
   }
 });
