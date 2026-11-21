@@ -1,7 +1,9 @@
 //read what the student wrote in the active editor
 
 import * as vscode from "vscode";
-import { commentPrefixFor, findCommentBlock, findPythonFunction } from "./commentLines";
+import type { Stage } from "../agent/types";
+import { chooseTextToSend, LineSelection } from "./chooseText";
+import { commentPrefixFor, findCommentBlock } from "./commentLines";
 
 export interface EditorText {
   text: string;
@@ -25,19 +27,47 @@ export function getDocumentLines(document: vscode.TextDocument): string[] {
 }
 
 
-export function readCurrentLine(editor: vscode.TextEditor): EditorText {
-  const line=editor.document.lineAt(editor.selection.active.line);
-  return { text: line.text, range: line.range };
+//the text to send to the tutor: selection, function at I and T, comment block or current line
+export function readTextToSend(editor: vscode.TextEditor, stage: Stage): EditorText {
+  const document=editor.document;
+  const selection=readLineSelection(editor);
+  const choice=chooseTextToSend(
+    getDocumentLines(document),
+    editor.selection.active.line,
+    selection,
+    document.languageId,
+    stage
+  );
+
+  if (choice.kind === "selection") {
+    let end=editor.selection.end;
+    if (choice.endLine !== end.line) {
+      end=document.lineAt(choice.endLine).range.end;
+    }
+    return { text: choice.text, range: new vscode.Range(editor.selection.start, end) };
+  }
+  return { text: choice.text, range: wholeLinesRange(document, choice.startLine, choice.endLine) };
 }
 
 
-//null when nothing is selected
-export function readSelection(editor: vscode.TextEditor): EditorText | null {
+//the selection with its first and last line, null when nothing is selected
+function readLineSelection(editor: vscode.TextEditor): LineSelection | null {
   const selection=editor.selection;
   if (selection.isEmpty) {
     return null;
   }
-  return { text: editor.document.getText(selection), range: selection };
+  let endLine=selection.end.line;
+  let text=editor.document.getText(selection);
+  //a selection of whole lines ends at the start of the next line, that line is not sent
+  if (selection.end.character === 0 && endLine > selection.start.line) {
+    endLine=endLine - 1;
+    text=text.replace(/\r?\n$/, "");
+  }
+  return {
+    text: text,
+    startLine: selection.start.line,
+    endLine: endLine,
+  };
 }
 
 
@@ -56,23 +86,6 @@ export function readCommentBlock(editor: vscode.TextEditor): EditorCommentBlock 
     text: block.text,
     range: wholeLinesRange(editor.document, block.startLine, block.endLine),
     indent: block.indent,
-  };
-}
-
-
-//the python function under the cursor, null for other languages
-export function readPythonFunction(editor: vscode.TextEditor): EditorText | null {
-  if (editor.document.languageId !== "python") {
-    return null;
-  }
-  const lines=getDocumentLines(editor.document);
-  const block=findPythonFunction(lines, editor.selection.active.line);
-  if (block === null) {
-    return null;
-  }
-  return {
-    text: block.text,
-    range: wholeLinesRange(editor.document, block.startLine, block.endLine),
   };
 }
 

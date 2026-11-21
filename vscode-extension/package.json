@@ -11,7 +11,7 @@
   ],
   "activationEvents": [
     "onView:pcditTutor.panel",
-    "onCommand:pcditTutor.showCommentBlock",
+    "onCommand:pcditTutor.sendComment",
     "onCommand:pcditTutor.replaceWithExample",
     "onCommand:pcditTutor.newSession"
   ],
@@ -41,8 +41,8 @@
         "title": "PCDIT Tutor: Open panel"
       },
       {
-        "command": "pcditTutor.showCommentBlock",
-        "title": "PCDIT Tutor: Show comment block"
+        "command": "pcditTutor.sendComment",
+        "title": "PCDIT Tutor: Send comment or selection"
       },
       {
         "command": "pcditTutor.replaceWithExample",
@@ -53,6 +53,14 @@
         "title": "New session",
         "category": "PCDIT Tutor",
         "icon": "$(add)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "pcditTutor.sendComment",
+        "key": "ctrl+alt+enter",
+        "mac": "ctrl+alt+enter",
+        "when": "editorTextFocus"
       }
     ],
     "menus": {

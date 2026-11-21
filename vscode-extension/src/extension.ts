@@ -1,7 +1,8 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import { TutorViewProvider } from "./panel/TutorViewProvider";
-import { readCommentBlock, readCurrentLine, readSelection } from "./editor/readEditor";
+import { echoReply, sourceLabel } from "./editor/chooseText";
+import { readCommentBlock, readTextToSend } from "./editor/readEditor";
 import { replaceCommentBlock } from "./editor/writeEditor";
 
 
@@ -15,10 +16,22 @@ const exampleDesign=[
   "3. Return biggest",
 ];
 
+//the last text editor, because the panel takes the focus when its button is clicked
+let lastEditor: vscode.TextEditor | undefined;
+
 
 //called when the extension is activated (when the panel view is opened)
 export function activate(context: vscode.ExtensionContext) {
   const provider=new TutorViewProvider(context.extensionUri);
+  lastEditor=vscode.window.activeTextEditor;
+
+  context.subscriptions.push(
+    vscode.window.onDidChangeActiveTextEditor((editor) => {
+      if (editor !== undefined) {
+        lastEditor=editor;
+      }
+    })
+  );
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(TutorViewProvider.viewType, provider)
@@ -32,8 +45,8 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("pcditTutor.showCommentBlock", () => {
-      showCommentBlock(provider);
+    vscode.commands.registerCommand("pcditTutor.sendComment", () => {
+      sendComment(provider);
     })
   );
 
@@ -56,34 +69,34 @@ export function deactivate() {}
 
 
 
-//send the selection, or else the comment block, or else the current line to the panel
-async function showCommentBlock(provider: TutorViewProvider) {
-  const editor=vscode.window.activeTextEditor;
+//send the selection, or else the function at I and T, or else the comment block, or else the current line
+async function sendComment(provider: TutorViewProvider) {
+  const editor=findEditor();
   if (editor === undefined) {
     vscode.window.showInformationMessage("Open a file first.");
     return;
   }
 
-  let text="";
-  let range: vscode.Range;
-  const selection=readSelection(editor);
-  const block=readCommentBlock(editor);
-  if (selection !== null) {
-    text=selection.text;
-    range=selection.range;
-  }
-  else if (block !== null) {
-    text=block.text;
-    range=block.range;
-  }
-  else {
-    const line=readCurrentLine(editor);
-    text=line.text;
-    range=line.range;
-  }
+  const chosen=readTextToSend(editor, provider.getStage());
+  const file=path.basename(editor.document.fileName);
+  const label=sourceLabel(file, chosen.range.start.line, chosen.range.end.line);
 
-  await vscode.commands.executeCommand("pcditTutor.panel.focus");
-  provider.addStudentMessage(text, sourceLabel(editor.document, range));
+  await provider.reveal();
+  provider.addStudentMessage(chosen.text, label);
+  provider.replyLater(echoReply(chosen.text, file));
+}
+
+
+//the active text editor, or else the last one if its file is still open
+function findEditor(): vscode.TextEditor | undefined {
+  const active=vscode.window.activeTextEditor;
+  if (active !== undefined) {
+    return active;
+  }
+  if (lastEditor !== undefined && lastEditor.document.isClosed === false) {
+    return lastEditor;
+  }
+  return undefined;
 }
 
 
@@ -104,16 +117,4 @@ async function replaceWithExample(provider: TutorViewProvider) {
     await vscode.commands.executeCommand("pcditTutor.panel.focus");
     provider.setReplaced(path.basename(editor.document.fileName));
   }
-}
-
-
-//a label like "largest.py:2-6", lines start at 1 for the student
-function sourceLabel(document: vscode.TextDocument, range: vscode.Range): string {
-  const file=path.basename(document.fileName);
-  const first=range.start.line + 1;
-  const last=range.end.line + 1;
-  if (first === last) {
-    return file + ":" + first;
-  }
-  return file + ":" + first + "-" + last;
 }

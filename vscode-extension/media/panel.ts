@@ -47,6 +47,12 @@ let savedScrollTop=0;
 let lastItemCount=0;
 let hasNewMessage=false;
 
+//set when the student just sent something, so the chat goes down to it
+let scrollToEnd=false;
+
+//text typed in the reply box, kept because each render rebuilds the box
+let replyDraft="";
+
 //how close to the bottom still counts as "at the bottom", in px
 const bottomMargin=40;
 
@@ -600,21 +606,39 @@ function renderComposerInput(): HTMLElement {
   textarea.id="composer-reply";
   textarea.rows=1;
   textarea.placeholder="Write in the editor, the chat is for short replies";
-
-  const sendReply=el("button", "icon-btn");
-  sendReply.setAttribute("aria-label", "Send reply");
-  sendReply.setAttribute("title", "Send reply");
-  sendReply.appendChild(icon("send"));
-  sendReply.addEventListener("click", () => {
-    const text=textarea.value.trim();
-    if (text.length > 0) {
-      send({ type: "sendText", text: text });
-      textarea.value="";
+  textarea.value=replyDraft;
+  textarea.addEventListener("input", () => {
+    replyDraft=textarea.value;
+  });
+  //enter sends the reply, shift+enter goes to a new line
+  textarea.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.shiftKey === false) {
+      event.preventDefault();
+      sendReply(textarea);
     }
   });
 
-  append(row, [label, textarea, sendReply]);
+  const sendButton=el("button", "icon-btn");
+  sendButton.setAttribute("aria-label", "Send reply");
+  sendButton.setAttribute("title", "Send reply");
+  sendButton.appendChild(icon("send"));
+  sendButton.addEventListener("click", () => {
+    sendReply(textarea);
+  });
+
+  append(row, [label, textarea, sendButton]);
   return row;
+}
+
+//send the reply box text to the host, then clear the box
+function sendReply(textarea: HTMLTextAreaElement) {
+  const text=textarea.value.trim();
+  if (text.length === 0) {
+    return;
+  }
+  send({ type: "sendText", text: text });
+  textarea.value="";
+  replyDraft="";
 }
 
 function renderCheckButton(state: PanelState): HTMLElement {
@@ -735,6 +759,7 @@ function renderCheckItem(
 //rebuild the whole panel from the current state
 function render() {
   saveScroll();
+  const replyFocused=isReplyFocused();
 
   const body=document.body;
   body.textContent="";
@@ -760,6 +785,29 @@ function render() {
   body.appendChild(panel);
 
   restoreScroll(state);
+  if (replyFocused) {
+    focusReply();
+  }
+}
+
+
+//the reply box is rebuilt on each render, so give the focus back to it if it had it
+function isReplyFocused(): boolean {
+  const active=document.activeElement;
+  if (active === null) {
+    return false;
+  }
+  return active.id === "composer-reply";
+}
+
+function focusReply() {
+  const textarea=document.getElementById("composer-reply") as HTMLTextAreaElement | null;
+  if (textarea === null) {
+    return;
+  }
+  textarea.focus();
+  textarea.selectionStart=textarea.value.length;
+  textarea.selectionEnd=textarea.value.length;
 }
 
 
@@ -802,7 +850,7 @@ function restoreScroll(state: PanelState) {
   }
 
   const count=countItems(state);
-  if (stickToBottom) {
+  if (stickToBottom || scrollToEnd) {
     convo.scrollTop=convo.scrollHeight;
     hasNewMessage=false;
   }
@@ -813,6 +861,7 @@ function restoreScroll(state: PanelState) {
     }
   }
   lastItemCount=count;
+  scrollToEnd=false;
 
   updateNewMessageButton();
 }
@@ -863,6 +912,18 @@ function openCardIfNeeded(previous: PanelState | undefined, next: PanelState) {
   cardOpen=true;
 }
 
+//true when the new state ends with a new message from the student
+function studentJustSent(previous: PanelState | undefined, next: PanelState): boolean {
+  if (previous === undefined) {
+    return false;
+  }
+  if (next.messages.length <= previous.messages.length) {
+    return false;
+  }
+  const last=next.messages[next.messages.length - 1];
+  return last.role === "student";
+}
+
 //a click outside an open menu closes it
 document.addEventListener("click", (event) => {
   if (menuOpen === false) {
@@ -882,6 +943,9 @@ window.addEventListener("message", (event) => {
     const previous=currentState;
     currentState=message.state;
     openCardIfNeeded(previous, message.state);
+    if (studentJustSent(previous, message.state)) {
+      scrollToEnd=true;
+    }
     render();
   }
 });
