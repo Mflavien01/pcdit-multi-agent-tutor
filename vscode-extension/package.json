@@ -12,7 +12,6 @@
   "activationEvents": [
     "onView:pcditTutor.panel",
     "onCommand:pcditTutor.sendComment",
-    "onCommand:pcditTutor.replaceWithExample",
     "onCommand:pcditTutor.newSession"
   ],
   "main": "./dist/extension.js",
@@ -45,16 +44,30 @@
         "title": "PCDIT Tutor: Send comment or selection"
       },
       {
-        "command": "pcditTutor.replaceWithExample",
-        "title": "PCDIT Tutor: Replace comment block with example"
-      },
-      {
         "command": "pcditTutor.newSession",
         "title": "New session",
         "category": "PCDIT Tutor",
         "icon": "$(add)"
       }
     ],
+    "configuration": {
+      "title": "PCDIT Tutor",
+      "properties": {
+        "pcditTutor.checkMode": {
+          "type": "string",
+          "enum": [
+            "stage",
+            "end"
+          ],
+          "enumDescriptions": [
+            "The tutor stops you at a stage until it is right",
+            "You keep going, mistakes show up at I or T"
+          ],
+          "default": "stage",
+          "description": "When the tutor checks your work, used when a session starts"
+        }
+      }
+    },
     "keybindings": [
       {
         "command": "pcditTutor.sendComment",

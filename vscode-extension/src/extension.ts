@@ -1,20 +1,9 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import { TutorViewProvider } from "./panel/TutorViewProvider";
-import { echoReply, sourceLabel } from "./editor/chooseText";
-import { readCommentBlock, readTextToSend } from "./editor/readEditor";
-import { replaceCommentBlock } from "./editor/writeEditor";
+import { sourceLabel } from "./editor/chooseText";
+import { readTextToSend } from "./editor/readEditor";
 
-
-
-//example D summary used to try the replace command
-const exampleDesign=[
-  "1. Set biggest to the first number",
-  "2. For every other number in the list",
-  "2.1 If number > biggest",
-  "2.1.1 Set biggest to number",
-  "3. Return biggest",
-];
 
 //the last text editor, because the panel takes the focus when its button is clicked
 let lastEditor: vscode.TextEditor | undefined;
@@ -50,16 +39,11 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
+  //also the + button in the view title bar
   context.subscriptions.push(
-    vscode.commands.registerCommand("pcditTutor.replaceWithExample", () => {
-      replaceWithExample(provider);
-    })
-  );
-
-  //button in the view title bar, the real new session needs the agent
-  context.subscriptions.push(
-    vscode.commands.registerCommand("pcditTutor.newSession", () => {
-      vscode.window.showInformationMessage("New session comes later");
+    vscode.commands.registerCommand("pcditTutor.newSession", async () => {
+      await provider.reveal();
+      provider.newSession();
     })
   );
 }
@@ -82,8 +66,7 @@ async function sendComment(provider: TutorViewProvider) {
   const label=sourceLabel(file, chosen.range.start.line, chosen.range.end.line);
 
   await provider.reveal();
-  provider.addStudentMessage(chosen.text, label);
-  provider.replyLater(echoReply(chosen.text, file));
+  provider.sendFromEditor(chosen.text, label);
 }
 
 
@@ -97,24 +80,4 @@ function findEditor(): vscode.TextEditor | undefined {
     return lastEditor;
   }
   return undefined;
-}
-
-
-//rewrite the comment block under the cursor with the example D summary
-async function replaceWithExample(provider: TutorViewProvider) {
-  const editor=vscode.window.activeTextEditor;
-  if (editor === undefined) {
-    vscode.window.showInformationMessage("Open a file first.");
-    return;
-  }
-  const block=readCommentBlock(editor);
-  if (block === null) {
-    vscode.window.showInformationMessage("Put the cursor on a comment block first.");
-    return;
-  }
-  const done=await replaceCommentBlock(editor, block.range, exampleDesign);
-  if (done) {
-    await vscode.commands.executeCommand("pcditTutor.panel.focus");
-    provider.setReplaced(path.basename(editor.document.fileName));
-  }
 }

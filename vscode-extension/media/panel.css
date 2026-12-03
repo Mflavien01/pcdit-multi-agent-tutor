@@ -84,6 +84,36 @@ body{
   background: var(--vscode-button-secondaryHoverBackground);
 }
 
+/*greyed out while the tutor answers*/
+.btn:disabled,
+
+
+
+
+.icon-btn:disabled{
+  opacity: 0.5;
+  cursor:default;
+}
+
+
+
+.btn-primary:disabled:hover{
+  background:var(--vscode-button-background);
+}
+
+
+
+.btn-secondary:disabled:hover{
+  background:var(--vscode-button-secondaryBackground);
+}
+
+
+
+.icon-btn:disabled:hover{
+  background:transparent;
+  border-color:transparent;
+}
+
 .panel button:focus-visible,
 .panel textarea:focus-visible{
   outline: 1px solid var(--vscode-focusBorder);
@@ -405,55 +435,6 @@ body{
 
 
 
-
-
-
-
-
-
-/*for C body: example and steps*/
-.case-body{
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.case-example{
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--vscode-editor-font-family);
-  font-size: 12px;
-}
-
-.case-chip{
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: var(--vscode-textCodeBlock-background);
-  border: 1px solid var(--vscode-contrastBorder);
-}
-
-.case-steps{
-  margin: 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
 /*for D body: pseudocode rows*/
 .pseudo{
   padding: 8px 12px 10px;
@@ -486,6 +467,13 @@ body{
   color: var(--vscode-textLink-foreground);
 }
 
+
+
+
+.pseudo-note{
+  color:var(--vscode-descriptionForeground);
+  font-style:italic;
+}
 
 
 

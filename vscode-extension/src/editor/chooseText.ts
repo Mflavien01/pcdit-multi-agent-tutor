@@ -90,16 +90,3 @@ export function sourceLabel(file: string, startLine: number, endLine: number): s
   }
   return file + ":" + first + "-" + last;
 }
-
-
-//temporary tutor answer until the agent is plugged in, file is null for a chat reply
-export function echoReply(text: string, file: string | null): string {
-  if (file === null) {
-    return "Received your message.";
-  }
-  const count=text.split("\n").length;
-  if (count === 1) {
-    return "Received 1 line from " + file + ".";
-  }
-  return "Received " + count + " lines from " + file + ".";
-}

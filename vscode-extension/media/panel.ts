@@ -4,9 +4,7 @@
 import type { ChatMessage, PanelState } from "../src/panel/state";
 import type { FromWebview, ToWebview } from "../src/panel/messages";
 import {
-  CaseSummary,
   DesignStep,
-  parseCaseSummary,
   parseDesignSummary,
   parseProblemSummary,
   ProblemSummary,
@@ -111,7 +109,8 @@ function renderStepper(state: PanelState): HTMLElement {
   nav.setAttribute("aria-label", "PCDIT stages");
   const row=el("div", "stepper-row");
 
-  const currentIdx=stageOrder.indexOf(state.stage);
+  const position=stepperPosition(state);
+  const currentIdx=position.index;
   const reviewOn=currentIdx > 2;
 
   for (let i=0; i < stageOrder.length; i++) {
@@ -119,7 +118,7 @@ function renderStepper(state: PanelState): HTMLElement {
     let stateClass="upcoming";
     if (i < currentIdx) {
       stateClass="done";
-    } else if (i === currentIdx) {
+    } else if (i === currentIdx && position.hasCurrent) {
       stateClass="current";
     }
 
@@ -127,12 +126,12 @@ function renderStepper(state: PanelState): HTMLElement {
     if (key === state.viewStage) {
       step.classList.add("viewing");
     }
-    const locked=i > currentIdx;
+    const locked=stateClass=== "upcoming";
     if (locked) {
       (step as HTMLButtonElement).disabled=true;
     }
     step.setAttribute("aria-label", stageNames[key] + " stage, " + stateClass);
-    if (i === currentIdx) {
+    if (stateClass=== "current") {
       step.setAttribute("aria-current", "step");
     }
     const dot=el("span", "dot", key);
@@ -176,18 +175,35 @@ function renderStepper(state: PanelState): HTMLElement {
 
 
 
+//index of the current step in the stepper, a review or the end of the session has no current step
+function stepperPosition(state: PanelState): {index: number; hasCurrent: boolean } {
+  if (state.stage==="DONE") {
+    return { index: stageOrder.length, hasCurrent:false };
+  }
+  if (state.stage==="REVIEW") {
+    //the first review comes after D, the last one after T once I has started
+    if (state.summaries.I===undefined) {
+      return { index: 3,hasCurrent:false };
+    }
+    return { index: stageOrder.length,hasCurrent:false };
+  }
+  return { index: stageOrder.indexOf(state.stage),hasCurrent:true };
+}
+
+
+
 //summary card: header plus the body of the stage being viewed
 function renderCard(state: PanelState): HTMLElement {
   const titles: Record<string, string>={
-    P: "Problem · summary",
-    C: "Concrete case",
-    D: "Design · pseudocode",
-    I: "Design · pseudocode",
-    T: "Design · pseudocode",
+    P: "Problem - summary",
+    C: "Problem - summary",
+    D: "Design - pseudocode",
+    I: "Design - pseudocode",
+    T: "Design - pseudocode",
   };
   const subs: Record<string, string>={
     P: "Tutor's summary of your answers",
-    C: "Your example, solved by hand",
+    C: "Your definition, to use for your cases",
     D: "Tutor's summary of your comments",
     I: "Your confirmed design, to follow while coding",
     T: "Your confirmed design, to follow while coding",
@@ -305,9 +321,27 @@ function renderBadge(state: PanelState): HTMLElement {
       cls="await";
     }
   }
+  else if (isBuilding(state)) {
+    text="In progress";
+    cls="await";
+  }
   return el("span", "badge " + cls, text);
 }
 
+
+
+
+//the P summary or the D pseudocode is still being written with the student
+function isBuilding(state: PanelState): boolean {
+  //nothing to show yet, the session is starting
+  if (state.summaries[state.viewStage] === undefined) {
+    return true;
+  }
+  if (state.viewStage !== state.stage || state.awaiting !== "answer") {
+    return false;
+  }
+  return state.stage === "P" || state.stage === "D";
+}
 
 
 function renderCardBody(state: PanelState): HTMLElement {
@@ -316,17 +350,14 @@ function renderCardBody(state: PanelState): HTMLElement {
     return el("div", "plain-summary", "");
   }
 
-  if (state.viewStage === "P") {
+  //C shows the P summary, I and T show the confirmed pseudocode
+  const view=state.viewStage;
+  if (view === "P" || view === "C") {
     const parsed=parseProblemSummary(summary);
     if (parsed !== null) {
       return renderProblemBody(parsed);
     }
-  } else if (state.viewStage === "C") {
-    const parsed=parseCaseSummary(summary);
-    if (parsed !== null) {
-      return renderCaseBody(parsed);
-    }
-  } else if (state.viewStage === "D") {
+  } else if (view === "D" || view === "I" || view === "T") {
     const parsed=parseDesignSummary(summary);
     if (parsed !== null) {
       return renderDesignBody(parsed);
@@ -345,6 +376,7 @@ function renderProblemBody(parsed: ProblemSummary): HTMLElement {
     { key: "I", label: "Input", value: parsed.input },
     { key: "O", label: "Output", value: parsed.output },
     { key: "P", label: "Process", value: parsed.process },
+    { key: "+", label: "Constraints", value: parsed.constraints },
   ];
   const list=el("dl", "iop");
   for (const row of rows) {
@@ -359,23 +391,6 @@ function renderProblemBody(parsed: ProblemSummary): HTMLElement {
   return list;
 }
 
-function renderCaseBody(parsed: CaseSummary): HTMLElement {
-  const body=el("div", "case-body");
-  const example=el("div", "case-example");
-  const input=el("code", "case-chip", parsed.inputText);
-  const arrow=el("span", undefined, "→");
-  arrow.setAttribute("aria-hidden", "true");
-  const output=el("code", "case-chip", parsed.outputText);
-  append(example, [input, arrow, output]);
-
-  const steps=el("ol", "case-steps");
-  for (const step of parsed.steps) {
-    steps.appendChild(el("li", undefined, step));
-  }
-
-  append(body, [example, steps]);
-  return body;
-}
 
 function renderDesignBody(steps: DesignStep[]): HTMLElement {
   const body=el("div", "pseudo");
@@ -392,6 +407,15 @@ function renderDesignBody(steps: DesignStep[]): HTMLElement {
     }
     row.appendChild(textWrap);
     body.appendChild(row);
+
+    for (const note of step.notes) {
+      const noteRow=el("div", "pseudo-row pseudo-note");
+      for (let g=0; g <= step.depth; g++) {
+        noteRow.appendChild(el("span", "guide"));
+      }
+      noteRow.appendChild(el("span", undefined, "note: " + note));
+      body.appendChild(noteRow);
+    }
   }
   return body;
 }
@@ -430,11 +454,6 @@ function renderConversation(state: PanelState): HTMLElement {
   convo.setAttribute("role", "log");
   convo.setAttribute("aria-label", "Conversation with the tutor");
 
-  const currentIdx=stageOrder.indexOf(state.stage);
-  if (currentIdx >= 2) {
-    convo.appendChild(renderCollapsedRow("Problem and Cases · 18 messages"));
-  }
-
   for (const message of state.messages) {
     convo.appendChild(renderMessage(message));
   }
@@ -446,14 +465,7 @@ function renderConversation(state: PanelState): HTMLElement {
   return convo;
 }
 
-function renderCollapsedRow(text: string): HTMLElement {
-  const row=el("div", "collapsed-row");
-  const left=el("span", "collapsed-rule");
-  const button=el("button", "seg", text);
-  const right=el("span", "collapsed-rule");
-  append(row, [left, button, right]);
-  return row;
-}
+
 
 function renderMessage(message: ChatMessage): HTMLElement {
   if (message.role === "tutor") {
@@ -540,6 +552,7 @@ function renderActionBar(state: PanelState): HTMLElement | null {
   question.setAttribute("title", title);
 
   const edit=el("button", "btn btn-secondary", "Edit");
+  (edit as HTMLButtonElement).disabled=state.typing;
   edit.addEventListener("click", () => {
     send({ type: "edit" });
   });
@@ -548,6 +561,7 @@ function renderActionBar(state: PanelState): HTMLElement | null {
   confirm.appendChild(icon("check"));
   confirm.appendChild(document.createTextNode("Confirm"));
   confirm.setAttribute("title", confirmHint);
+  (confirm as HTMLButtonElement).disabled=state.typing;
   confirm.addEventListener("click", () => {
     send({ type: "confirm" });
   });
@@ -561,7 +575,7 @@ function renderActionBar(state: PanelState): HTMLElement | null {
 //composer on two rows: file chip, checks menu and send button, then the reply box
 function renderComposer(state: PanelState): HTMLElement {
   const footer=el("footer", "composer");
-  append(footer, [renderComposerSendRow(state), renderComposerInput()]);
+  append(footer, [renderComposerSendRow(state), renderComposerInput(state)]);
   return footer;
 }
 
@@ -577,10 +591,18 @@ function renderComposerSendRow(state: PanelState): HTMLElement {
   const chipName=el("span", "chip-name", chipText);
   chip.appendChild(chipName);
 
+  //while coding and testing the shortcut sends the function under the cursor
+  let sendLabel="Send comments ";
+  let sendTitle="Send the comments under the cursor";
+  if (state.stage === "I" || state.stage === "T") {
+    sendLabel="Send code ";
+    sendTitle="Send the function under the cursor";
+  }
   const sendButton=el("button", "btn btn-primary send-btn");
-  sendButton.setAttribute("title", "Send the comments under the cursor");
+  sendButton.setAttribute("title", sendTitle);
+  (sendButton as HTMLButtonElement).disabled=cannotSend(state);
   sendButton.appendChild(icon("send"));
-  sendButton.appendChild(document.createTextNode("Send comments "));
+  sendButton.appendChild(document.createTextNode(sendLabel));
   sendButton.appendChild(el("span", "kbd", "⌃⌥↵"));
   sendButton.addEventListener("click", () => {
     send({ type: "sendComments" });
@@ -596,7 +618,14 @@ function renderComposerSendRow(state: PanelState): HTMLElement {
 
 
 
-function renderComposerInput(): HTMLElement {
+
+//nothing can be sent while the tutor answers or once the session is over
+function cannotSend(state: PanelState): boolean {
+  return state.typing || state.done;
+}
+
+
+function renderComposerInput(state: PanelState): HTMLElement {
   const row=el("div", "composer-input");
 
   const label=el("label", "sr", "Short reply to the tutor");
@@ -606,6 +635,11 @@ function renderComposerInput(): HTMLElement {
   textarea.id="composer-reply";
   textarea.rows=1;
   textarea.placeholder="Write in the editor, the chat is for short replies";
+  if (state.editing) {
+    textarea.placeholder="Say what is wrong";
+  }
+  //the box stays open while the tutor answers, so the student can already write
+  textarea.disabled=state.done;
   textarea.value=replyDraft;
   textarea.addEventListener("input", () => {
     replyDraft=textarea.value;
@@ -614,13 +648,16 @@ function renderComposerInput(): HTMLElement {
   textarea.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && event.shiftKey === false) {
       event.preventDefault();
-      sendReply(textarea);
+      if (cannotSend(state) === false) {
+        sendReply(textarea);
+      }
     }
   });
 
   const sendButton=el("button", "icon-btn");
   sendButton.setAttribute("aria-label", "Send reply");
   sendButton.setAttribute("title", "Send reply");
+  (sendButton as HTMLButtonElement).disabled=cannotSend(state);
   sendButton.appendChild(icon("send"));
   sendButton.addEventListener("click", () => {
     sendReply(textarea);
@@ -946,7 +983,15 @@ window.addEventListener("message", (event) => {
     if (studentJustSent(previous, message.state)) {
       scrollToEnd=true;
     }
+    //a new session waits for the student to pick a check mode
+    if (previous !== undefined && previous.modeLocked && message.state.modeLocked === false) {
+      menuOpen=true;
+    }
     render();
+    //after Edit the student says in the reply box what is wrong
+    if (message.state.editing && (previous === undefined || previous.editing === false)) {
+      focusReply();
+    }
   }
 });
 
