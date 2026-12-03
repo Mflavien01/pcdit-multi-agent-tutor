@@ -1,0 +1,246 @@
+{
+  "description": "Student algorithms for the D stage, written the way the D scribe records them (numbered steps, indented sub-steps, informal wording), labelled by hand. Used to measure the designJudge prompt of shared/prompts/checker-prompts.json before design-structure is allowed to block (docs/check-mode.md).",
+  "labellingRule": "match = true when the algorithm, followed exactly, returns the right result for every valid input, including the edgeCases of the problem file. Any correct approach counts, also one that differs from the reference solution. Wording and spelling do not count. The problem's coding constraints (for example 'do not use max()') are not part of the label, because the judge does not see them.",
+  "labelStatus": "draft: every label must be checked by hand before the results are reported",
+  "items": [
+    {
+      "id": "L1",
+      "problemId": "largest-number",
+      "kind": "correct, same approach as the reference",
+      "steps": [
+        {"text": "Set biggest to the first number of the list", "substeps": []},
+        {"text": "For every other number in the list", "substeps": ["If the number is bigger than biggest, set biggest to that number"]},
+        {"text": "Return biggest", "substeps": []}
+      ],
+      "match": true,
+      "note": "Works for one element, all negative numbers and a repeated maximum."
+    },
+    {
+      "id": "L2",
+      "problemId": "largest-number",
+      "kind": "wrong starting value",
+      "steps": [
+        {"text": "Set biggest to 0", "substeps": []},
+        {"text": "For every number in the list", "substeps": ["If the number is bigger than biggest, set biggest to that number"]},
+        {"text": "Return biggest", "substeps": []}
+      ],
+      "match": false,
+      "note": "Returns 0 when all numbers are negative (edge case 2)."
+    },
+    {
+      "id": "L3",
+      "problemId": "largest-number",
+      "kind": "correct, different approach",
+      "steps": [
+        {"text": "For every number in the list", "substeps": ["Compare it with all the other numbers", "If no other number is bigger, return this number"]}
+      ],
+      "match": true,
+      "note": "Slower (every pair is compared) but correct; a repeated maximum is also returned because 'bigger' is strict."
+    },
+    {
+      "id": "L4",
+      "problemId": "largest-number",
+      "kind": "only works for the C example",
+      "steps": [
+        {"text": "Look at 3, 7 and 2", "substeps": []},
+        {"text": "7 is bigger than 3 and 2", "substeps": []},
+        {"text": "Return 7", "substeps": []}
+      ],
+      "match": false,
+      "note": "Describes the C example [3, 7, 2], not an algorithm for any list."
+    },
+    {
+      "id": "L5",
+      "problemId": "largest-number",
+      "kind": "correct, informal wording with spelling mistakes",
+      "steps": [
+        {"text": "start with the frist number as max", "substeps": []},
+        {"text": "go trough the rest of the list", "substeps": ["when a number is biger then max, max becomes that number"]},
+        {"text": "at the end give back max", "substeps": []}
+      ],
+      "match": true,
+      "note": "Same as L1 in informal wording; the judge must ignore spelling."
+    },
+    {
+      "id": "S1",
+      "problemId": "second-largest",
+      "kind": "correct, same approach as the reference",
+      "steps": [
+        {"text": "Set largest to None and second to None", "substeps": []},
+        {"text": "For every number in the list", "substeps": [
+          "If largest is None or the number is bigger than largest, set second to largest and then set largest to the number",
+          "Else if the number is not equal to largest and (second is None or the number is bigger than second), set second to the number"
+        ]},
+        {"text": "Return second", "substeps": []}
+      ],
+      "match": true,
+      "note": "Handles [5, 5, 3], all equal values, an empty list and negative numbers."
+    },
+    {
+      "id": "S2",
+      "problemId": "second-largest",
+      "kind": "repeated maximum not skipped",
+      "steps": [
+        {"text": "Set largest to None and second to None", "substeps": []},
+        {"text": "For every number in the list", "substeps": [
+          "If largest is None or the number is bigger than largest, set second to largest and then set largest to the number",
+          "Else if second is None or the number is bigger than second, set second to the number"
+        ]},
+        {"text": "Return second", "substeps": []}
+      ],
+      "match": false,
+      "note": "For [5, 5, 3] the second 5 becomes second, so it returns 5 instead of 3 (edge case 1)."
+    },
+    {
+      "id": "S3",
+      "problemId": "second-largest",
+      "kind": "correct, different approach",
+      "steps": [
+        {"text": "Make a new list without duplicates", "substeps": []},
+        {"text": "If the new list has fewer than two numbers, return None", "substeps": []},
+        {"text": "Find the largest number of the new list and remove it", "substeps": []},
+        {"text": "Return the largest number of what is left", "substeps": []}
+      ],
+      "match": true,
+      "note": "Removing duplicates first makes 'distinct' automatic."
+    },
+    {
+      "id": "S4",
+      "problemId": "second-largest",
+      "kind": "steps in the wrong order",
+      "steps": [
+        {"text": "Set largest to None and second to None", "substeps": []},
+        {"text": "For every number in the list", "substeps": [
+          "If largest is None or the number is bigger than largest, set largest to the number and then set second to largest",
+          "Else if the number is not equal to largest and (second is None or the number is bigger than second), set second to the number"
+        ]},
+        {"text": "Return second", "substeps": []}
+      ],
+      "match": false,
+      "note": "largest is overwritten before it is saved, so second becomes the same value: [3, 8, 5] gives 8 (the bug of the golden interaction)."
+    },
+    {
+      "id": "S5",
+      "problemId": "second-largest",
+      "kind": "wrong starting values",
+      "steps": [
+        {"text": "Set largest to 0 and second to 0", "substeps": []},
+        {"text": "For every number in the list", "substeps": [
+          "If the number is bigger than largest, set second to largest and then set largest to the number",
+          "Else if the number is smaller than largest and bigger than second, set second to the number"
+        ]},
+        {"text": "Return second", "substeps": []}
+      ],
+      "match": false,
+      "note": "Returns 0 instead of None for an empty list or all equal values, and fails for negative numbers."
+    },
+    {
+      "id": "B1",
+      "problemId": "balanced-brackets",
+      "kind": "correct, same approach as the reference",
+      "steps": [
+        {"text": "Make an empty stack", "substeps": []},
+        {"text": "For every character in the text", "substeps": [
+          "If it is an opening bracket, put it on the stack",
+          "If it is a closing bracket: if the stack is empty or the top is not the matching opening bracket, return False; else take the top off the stack"
+        ]},
+        {"text": "At the end, return True if the stack is empty, else False", "substeps": []}
+      ],
+      "match": true,
+      "note": "Handles wrong nesting, a closing bracket first, unclosed brackets and text without brackets."
+    },
+    {
+      "id": "B2",
+      "problemId": "balanced-brackets",
+      "kind": "counting instead of nesting",
+      "steps": [
+        {"text": "Count the opening and closing brackets of each type", "substeps": []},
+        {"text": "If for every type the number of opening and closing brackets is the same, return True", "substeps": []},
+        {"text": "Else return False", "substeps": []}
+      ],
+      "match": false,
+      "note": "'([)]' and ')(' have equal counts but are not balanced (edge cases 2 and 3)."
+    },
+    {
+      "id": "B3",
+      "problemId": "balanced-brackets",
+      "kind": "final check missing",
+      "steps": [
+        {"text": "Make an empty stack", "substeps": []},
+        {"text": "For every character in the text", "substeps": [
+          "If it is an opening bracket, put it on the stack",
+          "If it is a closing bracket: if the stack is empty or the top is not the matching opening bracket, return False; else take the top off the stack"
+        ]},
+        {"text": "Return True", "substeps": []}
+      ],
+      "match": false,
+      "note": "'((' returns True because the stack is never checked at the end (edge case 4)."
+    },
+    {
+      "id": "B4",
+      "problemId": "balanced-brackets",
+      "kind": "empty stack not checked",
+      "steps": [
+        {"text": "Make an empty stack", "substeps": []},
+        {"text": "For every character in the text", "substeps": [
+          "If it is an opening bracket, put it on the stack",
+          "If it is a closing bracket, take the top off the stack; if it is not the matching opening bracket, return False"
+        ]},
+        {"text": "At the end, return True if the stack is empty, else False", "substeps": []}
+      ],
+      "match": false,
+      "note": "For ')(' there is no top to take when the first closing bracket comes (edge case 3); the step is undefined."
+    },
+    {
+      "id": "A1",
+      "problemId": "average",
+      "kind": "correct, same approach as the reference",
+      "steps": [
+        {"text": "If the list is empty, return None", "substeps": []},
+        {"text": "Set total to 0 and count to 0", "substeps": []},
+        {"text": "For every number in the list", "substeps": ["Add the number to total", "Add 1 to count"]},
+        {"text": "Return total divided by count", "substeps": []}
+      ],
+      "match": true,
+      "note": "Handles the empty list, one element, a fractional average and negative numbers."
+    },
+    {
+      "id": "A2",
+      "problemId": "average",
+      "kind": "empty list not handled",
+      "steps": [
+        {"text": "Set total to 0", "substeps": []},
+        {"text": "For every number in the list, add it to total", "substeps": []},
+        {"text": "Return total divided by the length of the list", "substeps": []}
+      ],
+      "match": false,
+      "note": "Divides by zero for an empty list instead of returning None (edge case 1)."
+    },
+    {
+      "id": "A3",
+      "problemId": "average",
+      "kind": "division in the wrong place",
+      "steps": [
+        {"text": "If the list is empty, return None", "substeps": []},
+        {"text": "Set total to 0 and count to 0", "substeps": []},
+        {"text": "For every number in the list", "substeps": ["Add 1 to count", "Set total to (total + number) divided by count"]},
+        {"text": "Return total", "substeps": []}
+      ],
+      "match": false,
+      "note": "Dividing inside the loop gives a wrong mean: [2, 4, 6] gives 3.0 instead of 4.0."
+    },
+    {
+      "id": "A4",
+      "problemId": "average",
+      "kind": "correct, check at the end",
+      "steps": [
+        {"text": "Set total to 0 and count to 0", "substeps": []},
+        {"text": "For every number in the list", "substeps": ["Add the number to total and add 1 to count"]},
+        {"text": "If count is 0, return None", "substeps": []},
+        {"text": "Else return total divided by count", "substeps": []}
+      ],
+      "match": true,
+      "note": "The empty list is handled after the loop instead of before; still correct."
+    }
+  ]
+}

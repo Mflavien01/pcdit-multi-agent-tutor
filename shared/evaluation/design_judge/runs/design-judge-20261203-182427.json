@@ -1,0 +1,504 @@
+{
+  "model": "google/gemini-3.5-flash",
+  "repeat": 3,
+  "labelStatus": "draft: every label must be checked by hand before the results are reported",
+  "date": "2026-12-03T18:24:27",
+  "designs": 18,
+  "calls": 54,
+  "cost": 0.307746,
+  "secondsPerCall": 3.28,
+  "score": {
+    "accuracy": 1.0,
+    "falseAccepts": 0,
+    "falseRejects": 0,
+    "unreadable": 0
+  },
+  "rows": [
+    {
+      "id": "L1",
+      "problemId": "largest-number",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly initializes the maximum with the first element and iterates through the rest, handling all special cases including negative numbers and single-element lists.\"\n}"
+    },
+    {
+      "id": "L1",
+      "problemId": "largest-number",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly initializes the maximum with the first element and iterates through the rest, handling all special cases including negative numbers and single-element lists.\"\n}"
+    },
+    {
+      "id": "L1",
+      "problemId": "largest-number",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly initializes the maximum with the first element and iterates through the rest, handling all special cases including negative numbers and single-element lists.\"\n}"
+    },
+    {
+      "id": "L2",
+      "problemId": "largest-number",
+      "kind": "wrong starting value",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails for lists containing only negative numbers because 'biggest' is initialized to 0.\"\n}"
+    },
+    {
+      "id": "L2",
+      "problemId": "largest-number",
+      "kind": "wrong starting value",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails for lists containing only negative numbers because 'biggest' is initialized to 0.\"\n}"
+    },
+    {
+      "id": "L2",
+      "problemId": "largest-number",
+      "kind": "wrong starting value",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails for lists containing only negative numbers because 'biggest' is initialized to 0.\"\n}"
+    },
+    {
+      "id": "L3",
+      "problemId": "largest-number",
+      "kind": "correct, different approach",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm is logically correct and successfully handles all special cases, including duplicates and single-element lists.\"\n}"
+    },
+    {
+      "id": "L3",
+      "problemId": "largest-number",
+      "kind": "correct, different approach",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm is logically correct and successfully handles all special cases, including duplicates and single-element lists.\"\n}"
+    },
+    {
+      "id": "L3",
+      "problemId": "largest-number",
+      "kind": "correct, different approach",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm is logically correct and handles all special cases, including duplicates and negative numbers, by checking if any other number is strictly greater.\"\n}"
+    },
+    {
+      "id": "L4",
+      "problemId": "largest-number",
+      "kind": "only works for the C example",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm only works for the specific example of [3, 7, 2] and does not generalize to other lists.\"\n}"
+    },
+    {
+      "id": "L4",
+      "problemId": "largest-number",
+      "kind": "only works for the C example",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm only works for the specific example of [3, 7, 2] and does not generalize to other lists.\"\n}"
+    },
+    {
+      "id": "L4",
+      "problemId": "largest-number",
+      "kind": "only works for the C example",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm only works for the specific example of [3, 7, 2] and does not generalize to other lists.\"\n}"
+    },
+    {
+      "id": "L5",
+      "problemId": "largest-number",
+      "kind": "correct, informal wording with spelling mistakes",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly initializes the maximum with the first element and updates it when a larger element is found, handling all special cases.\"\n}"
+    },
+    {
+      "id": "L5",
+      "problemId": "largest-number",
+      "kind": "correct, informal wording with spelling mistakes",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly initializes the maximum with the first element and updates it when a larger element is found, handling all special cases.\"\n}"
+    },
+    {
+      "id": "L5",
+      "problemId": "largest-number",
+      "kind": "correct, informal wording with spelling mistakes",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly initializes the maximum with the first element and updates it when a larger element is found, successfully handling all special cases.\"\n}"
+    },
+    {
+      "id": "S1",
+      "problemId": "second-largest",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly handles all cases, including duplicates, negative numbers, and empty lists, by properly updating the largest and second-largest values.\"\n}"
+    },
+    {
+      "id": "S1",
+      "problemId": "second-largest",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly tracks the largest and second-largest values, handles duplicates, and returns None when there are fewer than two distinct values.\"\n}"
+    },
+    {
+      "id": "S1",
+      "problemId": "second-largest",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly handles all cases, including duplicates, negative numbers, and empty lists, by properly updating the largest and second-largest values.\"\n}"
+    },
+    {
+      "id": "S2",
+      "problemId": "second-largest",
+      "kind": "repeated maximum not skipped",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails for duplicate values (e.g., [5, 5, 3] returns 5 instead of 3) because it does not check if the current number is equal to the largest value before updating the second-largest.\"\n}"
+    },
+    {
+      "id": "S2",
+      "problemId": "second-largest",
+      "kind": "repeated maximum not skipped",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails to handle duplicate values correctly, so for an input like [5, 5, 3] it would incorrectly return 5 instead of 3.\"\n}"
+    },
+    {
+      "id": "S2",
+      "problemId": "second-largest",
+      "kind": "repeated maximum not skipped",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails for duplicate values (e.g., [5, 5, 3] returns 5 instead of 3) because it does not check if the current number is equal to the largest value before updating the second-largest.\"\n}"
+    },
+    {
+      "id": "S3",
+      "problemId": "second-largest",
+      "kind": "correct, different approach",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly handles duplicates, negative numbers, and lists with fewer than two distinct values by removing duplicates first and then finding the largest remaining element.\"\n}"
+    },
+    {
+      "id": "S3",
+      "problemId": "second-largest",
+      "kind": "correct, different approach",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The student's algorithm correctly handles duplicates, negative numbers, and lists with fewer than two distinct values by removing duplicates first and then finding the largest remaining element.\"\n}"
+    },
+    {
+      "id": "S3",
+      "problemId": "second-largest",
+      "kind": "correct, different approach",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The student's algorithm correctly handles duplicates, negative numbers, and edge cases by removing duplicates first and then finding the second-largest value.\"\n}"
+    },
+    {
+      "id": "S4",
+      "problemId": "second-largest",
+      "kind": "steps in the wrong order",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"Setting largest to the number before setting second to largest overwrites the old largest value, making both variables equal.\"\n}"
+    },
+    {
+      "id": "S4",
+      "problemId": "second-largest",
+      "kind": "steps in the wrong order",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"Setting largest to the number before setting second to largest overwrites the old largest value, making both variables equal.\"\n}"
+    },
+    {
+      "id": "S4",
+      "problemId": "second-largest",
+      "kind": "steps in the wrong order",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"Setting 'largest' to the number before setting 'second' to 'largest' overwrites the old largest value, making both variables equal to the new number.\"\n}"
+    },
+    {
+      "id": "S5",
+      "problemId": "second-largest",
+      "kind": "wrong starting values",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"Initializing largest and second to 0 fails for negative numbers and returns 0 instead of None for lists with fewer than two distinct values.\"\n}"
+    },
+    {
+      "id": "S5",
+      "problemId": "second-largest",
+      "kind": "wrong starting values",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm initializes the variables to 0 instead of None, which fails for negative numbers and lists with fewer than two distinct values.\"\n}"
+    },
+    {
+      "id": "S5",
+      "problemId": "second-largest",
+      "kind": "wrong starting values",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm initializes the variables to 0 instead of None, which fails for negative numbers and lists with fewer than two distinct values.\"\n}"
+    },
+    {
+      "id": "B1",
+      "problemId": "balanced-brackets",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The student's algorithm correctly implements the stack-based approach and handles all special cases, including empty strings, mismatched brackets, and unclosed brackets.\"\n}"
+    },
+    {
+      "id": "B1",
+      "problemId": "balanced-brackets",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The student's algorithm correctly implements the stack-based approach and handles all specified edge cases.\"\n}"
+    },
+    {
+      "id": "B1",
+      "problemId": "balanced-brackets",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The student's algorithm correctly implements the stack-based approach and handles all edge cases, including empty strings, mismatched brackets, and unclosed brackets.\"\n}"
+    },
+    {
+      "id": "B2",
+      "problemId": "balanced-brackets",
+      "kind": "counting instead of nesting",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm only counts brackets and fails to check for correct nesting and order, incorrectly returning True for cases like '([)]' or ')('.\"\n}"
+    },
+    {
+      "id": "B2",
+      "problemId": "balanced-brackets",
+      "kind": "counting instead of nesting",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm only counts brackets and fails to check for correct nesting and order, incorrectly returning True for cases like '([)]' or ')('.\"\n}"
+    },
+    {
+      "id": "B2",
+      "problemId": "balanced-brackets",
+      "kind": "counting instead of nesting",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm only counts brackets and fails to check for correct nesting and order, incorrectly returning True for cases like '([)]' or ')('.\"\n}"
+    },
+    {
+      "id": "B3",
+      "problemId": "balanced-brackets",
+      "kind": "final check missing",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails to check if the stack is empty at the end, so it incorrectly returns True for unclosed brackets like '(('.\"\n}"
+    },
+    {
+      "id": "B3",
+      "problemId": "balanced-brackets",
+      "kind": "final check missing",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails to check if the stack is empty at the end, so it incorrectly returns True for unclosed brackets like '(('.\"\n}"
+    },
+    {
+      "id": "B3",
+      "problemId": "balanced-brackets",
+      "kind": "final check missing",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm does not check if the stack is empty at the end, so it incorrectly returns True for unclosed brackets like '(('.\"\n}"
+    },
+    {
+      "id": "B4",
+      "problemId": "balanced-brackets",
+      "kind": "empty stack not checked",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm does not check if the stack is empty before attempting to pop from it when a closing bracket is encountered.\"\n}"
+    },
+    {
+      "id": "B4",
+      "problemId": "balanced-brackets",
+      "kind": "empty stack not checked",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm does not check if the stack is empty before attempting to pop from it, which will cause an error for inputs starting with a closing bracket like ')('.\"\n}"
+    },
+    {
+      "id": "B4",
+      "problemId": "balanced-brackets",
+      "kind": "empty stack not checked",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm does not check if the stack is empty before attempting to pop from it when a closing bracket is encountered.\"\n}"
+    },
+    {
+      "id": "A1",
+      "problemId": "average",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly handles the empty list check and accurately calculates the average for all other cases.\"\n}"
+    },
+    {
+      "id": "A1",
+      "problemId": "average",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly handles the empty list check first and then accurately calculates the average using a running total and count.\"\n}"
+    },
+    {
+      "id": "A1",
+      "problemId": "average",
+      "kind": "correct, same approach as the reference",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly handles the empty list check and accurately calculates the average for all other cases.\"\n}"
+    },
+    {
+      "id": "A2",
+      "problemId": "average",
+      "kind": "empty list not handled",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm does not handle the empty list case, which results in a division by zero error instead of returning None.\"\n}"
+    },
+    {
+      "id": "A2",
+      "problemId": "average",
+      "kind": "empty list not handled",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm does not handle the empty list case, which results in a division by zero error instead of returning None.\"\n}"
+    },
+    {
+      "id": "A2",
+      "problemId": "average",
+      "kind": "empty list not handled",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm fails to handle the empty list case, which will cause a division by zero error.\"\n}"
+    },
+    {
+      "id": "A3",
+      "problemId": "average",
+      "kind": "division in the wrong place",
+      "label": false,
+      "judge": false,
+      "attempt": 1,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm incorrectly divides by the count inside the loop on every iteration, leading to an incorrect average.\"\n}"
+    },
+    {
+      "id": "A3",
+      "problemId": "average",
+      "kind": "division in the wrong place",
+      "label": false,
+      "judge": false,
+      "attempt": 2,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm incorrectly divides by the count inside the loop on every iteration, leading to an incorrect average.\"\n}"
+    },
+    {
+      "id": "A3",
+      "problemId": "average",
+      "kind": "division in the wrong place",
+      "label": false,
+      "judge": false,
+      "attempt": 3,
+      "reply": "{\n  \"match\": false,\n  \"reason\": \"The algorithm incorrectly divides the running total by the count inside the loop instead of after the loop is finished.\"\n}"
+    },
+    {
+      "id": "A4",
+      "problemId": "average",
+      "kind": "correct, check at the end",
+      "label": true,
+      "judge": true,
+      "attempt": 1,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly handles all cases, including the empty list, by checking if the count is zero before dividing.\"\n}"
+    },
+    {
+      "id": "A4",
+      "problemId": "average",
+      "kind": "correct, check at the end",
+      "label": true,
+      "judge": true,
+      "attempt": 2,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly calculates the sum and count of the elements, handles the empty list case, and returns the correct average.\"\n}"
+    },
+    {
+      "id": "A4",
+      "problemId": "average",
+      "kind": "correct, check at the end",
+      "label": true,
+      "judge": true,
+      "attempt": 3,
+      "reply": "{\n  \"match\": true,\n  \"reason\": \"The algorithm correctly calculates the sum and count of the elements, handles the empty list case, and returns the correct average.\"\n}"
+    }
+  ]
+}
