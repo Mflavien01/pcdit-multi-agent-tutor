@@ -1,7 +1,7 @@
 {
   "description": "Student algorithms for the D stage, written the way the D scribe records them (numbered steps, indented sub-steps, informal wording), labelled by hand. Used to measure the designJudge prompt of shared/prompts/checker-prompts.json before design-structure is allowed to block (docs/check-mode.md).",
   "labellingRule": "match = true when the algorithm, followed exactly, returns the right result for every valid input, including the edgeCases of the problem file. Any correct approach counts, also one that differs from the reference solution. Wording and spelling do not count. The problem's coding constraints (for example 'do not use max()') are not part of the label, because the judge does not see them.",
-  "labelStatus": "draft: every label must be checked by hand before the results are reported",
+  "labelStatus": "checked by running every design as Python code on all tests of its problem file (18/18 consistent with the label); not yet reviewed by a second person",
   "items": [
     {
       "id": "L1",
