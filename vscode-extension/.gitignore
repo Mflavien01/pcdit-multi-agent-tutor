@@ -1,0 +1,9 @@
+node_modules
+dist
+out
+*.vsix
+.vscode-test/
+media/panel.js
+media/panel.js.map
+media/codicons/
+.DS_Store
