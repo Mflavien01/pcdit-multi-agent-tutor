@@ -1,8 +1,7 @@
 //drive one tutor session and keep the panel state up to date
 import type { CheckMode, CreateSession, Stage, TutorReply, TutorSession } from "../agent/types";
+import { pickProblem } from "./pickProblem";
 import { buildStartState, PanelState } from "./state";
-
-const problemId="largest-number";
 
 
 //what the runner tells the panel
@@ -42,17 +41,27 @@ export class SessionRunner {
 
 
 
-  //start a new session with this check mode, the mode can't change during the session
+  //start a new session with this check mode, the mode can't change during the session.
+  //the student picks the problem first: one session is one problem, the agent takes its id
+  //when the session is created and it cannot change afterwards (docs/agent-api.md)
   public async start(checkMode: CheckMode) {
+    const problem=await pickProblem();
+    if (problem === undefined) {
+      this.events.onNotice("No problem chosen. Pick a check mode to choose one again.");
+      return;
+    }
+
     this.sessionId=this.sessionId + 1;
     const id=this.sessionId;
     this.session=undefined;
     this.state=buildStartState(checkMode);
+    this.state.problemTitle=problem.title;
+    this.state.signature=problem.signature;
     this.state.modeLocked=true;
 
     await this.run(id, async () => {
       const createSession=await this.loadCreateSession();
-      const session=createSession({ problemId: problemId, checkMode: checkMode });
+      const session=createSession({ problemId: problem.id, checkMode: checkMode });
       if (id === this.sessionId) {
         this.session=session;
       }
