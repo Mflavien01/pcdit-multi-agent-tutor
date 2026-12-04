@@ -103,7 +103,10 @@ with no LLM call and no reference value. In `stage` mode an issue is still open 
 ended at its hint limit; in `end` mode it is any issue the student did not fix alone.
 
 A scripted run stops after the last stage of its script: after C when the script has no D
-answers, after D otherwise. The final review always runs before the run stops.
+answers, after D when it has them, and not at all when it also has I or T answers, where it
+goes to the end of the session so that the guided stages are measured too
+(`largest-number-guided.json` and `largest-number-guided-flawed-design.json` in
+`shared/evaluation/scripts/`). The final review always runs before the run stops.
 
 ## What the tutor may receive
 
@@ -135,6 +138,11 @@ At most one rewrite per student turn, and the rewrite keeps the stage data of th
   had an issue open, counted the same way in both modes;
 - `pOpenIssues`, `cOpenIssues`, `dOpenIssues`: issue kinds still open when each stage ended;
 - `dAdvisories`: advisories still raised when D ended;
+- `guardrailRejections`: one entry per tutor message a guardrail refused, with the stage, which
+  of the two guardrails refused it, the attempt number, the refused text and the feedback sent
+  back; the per-stage counts of I and T are in `metrics` as `iGuardrailRejections` and
+  `tGuardrailRejections`. Written for the run file only: nothing in the flow reads it, so it
+  does not change what a guardrail accepts;
 - `review`: the issues still open after the last stage and the message shown to the student.
 
 ## Why the stage ends at the hint limit
