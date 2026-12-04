@@ -40,7 +40,7 @@ from crewai import Task, Crew, Process
 from crewai.flow.flow import Flow, listen, router, start, or_
 from llm import call_crew, stats, current_provider, current_model
 from guardrails import guardrails, guardrail_for_no_code
-from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules, json_rules_d, p_summary_text
+from prompts import pcdit_prompts, tutors, step_text, check_text, answers, security_rule, json_step_text, json_shape, json_rules, json_rules_d, p_summary_text, p_confirm_question
 from checker import check_c, check_type, check_meaning, check_d_rules, check_design_structure, kind_list, tutor_notes, review_message
 from pcdit_utils import max_hints, max_back, step_conversation, previous_work, read_answer, run_with_safety, parse_single, save_session_file, load_problem, read_json, missing_fields, shared_dir
 
@@ -330,23 +330,26 @@ def scripted_answer(step, question):
     return answer
 
 
-#end of P: the student checks the summary asked by the teacher
+#end of P: the student checks the summary asked by the teacher.
+#same question, same order (question then summary) and same transcript text as langgraph:
+#the question comes from the shared library (steps.P.summary.question)
 def student_confirms(state, data):
     summary=p_summary_text(data)
-    print("\nTUTOR: Here is what I understood:")
+    question=p_confirm_question
+    print("\nTUTOR: "+question)
     print(summary)
-    transcript.append({"stage": "P", "role": "tutor", "text": "Here is what I understood:\n"+summary})
+    transcript.append({"stage": "P", "role": "tutor", "text": question+"\n"+summary})
     if script is None:
-        answer=input("Is this right? (yes, or say what is wrong): ")
+        answer=input("YOU: ")
     else:
-        answer=scripted_answer("P", "Is this right? (yes, or say what is wrong): ")
+        answer=scripted_answer("P", "YOU: ")
     transcript.append({"stage": "P", "role": "student", "text": answer})
     first_word=answer.strip().lower().split(" ")[0].strip(",.!") #yes,Yes., etc
     if first_word in ["y", "yes"]:
         return True
     state.history.append({
         "step": "P",
-        "tutor": "Here is my summary:\n"+summary+"\nIs it right?",
+        "tutor": question+"\n"+summary,
         "student": answer,
     })
     return False

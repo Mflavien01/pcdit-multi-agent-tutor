@@ -1,6 +1,10 @@
 {
   "pattern": "I compare the next number with the biggest so far and keep the bigger one",
   "steps": [
-    { "text": "keep the first number as the biggest so far", "substeps": [] }
+    { "text": "Set largest to the first item", "substeps": [] },
+    {
+      "text": "For every item from the second to the end",
+      "substeps": ["If item is bigger than largest, set largest to item"]
+    }
   ]
 }

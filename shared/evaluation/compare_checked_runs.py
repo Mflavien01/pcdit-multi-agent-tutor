@@ -2,8 +2,11 @@
 
 Usage (from the repository root):
     python shared/evaluation/compare_checked_runs.py shared/evaluation/scripts/largest-number-p-c-d.json
-Only the run files made with this script and with a check mode are used.
+Only the run files made with this script and with a check mode are used; subfolders of
+runs/ are left out, so an archived set of runs does not mix with the current one.
 Writes shared/evaluation/comparison-checked-runs.md (generated, do not edit by hand).
+What has to be written by hand goes in comparison-checked-runs-notes.md, which is added
+at the end of the generated file.
 """
 import glob
 import json
@@ -31,7 +34,13 @@ columns = sorted({(r["framework"], r["checkMode"]) for r in runs})
 groups = {col: [r for r in runs if (r["framework"], r["checkMode"]) == col] for col in columns}
 
 NUMERIC = ["calls", "failedCalls", "invalidJson", "pHints", "cHints", "dHints",
+           "iHints", "tHints",
+           "pIssueTurns", "cIssueTurns", "dIssueTurns", "iIssueTurns", "tIssueTurns",
            "totalTokens", "timeInLLMCallsSeconds"]
+# Metrics a run file may not have, because they were added later or because the run never
+# reached that stage: a dash is shown instead of a mean of zeros
+OPTIONAL = {"pIssueTurns", "cIssueTurns", "dIssueTurns", "iIssueTurns", "tIssueTurns",
+            "iHints", "tHints"}
 
 
 def mean_sd(values):
@@ -88,7 +97,11 @@ lines = [
     row("Completed", [count(c, lambda r: r["status"] == "completed") for c in columns]),
 ]
 for m in NUMERIC:
-    lines.append(row(m, [mean_sd([r["metrics"].get(m, 0) for r in groups[c]]) for c in columns]))
+    lines.append(row(m, [
+        mean_sd([r["metrics"][m] for r in groups[c] if r["metrics"].get(m) is not None])
+        if m in OPTIONAL else
+        mean_sd([r["metrics"].get(m, 0) for r in groups[c]])
+        for c in columns]))
 for stage in ["p", "c", "d"]:
     lines.append(row(f"{stage.upper()} ended by next",
                      [count(c, lambda r, s=stage: r["metrics"].get(f"{s}Exit") == "next") for c in columns]))
@@ -103,14 +116,20 @@ lines += [
     "",
     "## Runs",
     "",
-    "| Run | Mode | Status | Calls | pHints | cHints | dHints | Found | Still open |",
-    "|---|---|---|---|---|---|---|---|---|",
+    "| Run | Mode | Status | Calls | pHints | cHints | dHints | dIssueTurns | Found | Still open |",
+    "|---|---|---|---|---|---|---|---|---|---|",
 ]
 for r in runs:
     m = r["metrics"]
     lines.append(f"| {r['runId']} | {r['checkMode']} | {r['status']} | {m['calls']} | {m.get('pHints')} | "
-                 f"{m.get('cHints')} | {m.get('dHints')} | {', '.join(sorted(found(r))) or '-'} | "
-                 f"{', '.join(sorted(still_open(r))) or '-'} |")
+                 f"{m.get('cHints')} | {m.get('dHints')} | {m.get('dIssueTurns', '-')} | "
+                 f"{', '.join(sorted(found(r))) or '-'} | {', '.join(sorted(still_open(r))) or '-'} |")
+
+# Hand-written part, kept in its own file so that it survives a new generation
+notes_path = os.path.join(here, "comparison-checked-runs-notes.md")
+if os.path.exists(notes_path):
+    with open(notes_path, encoding="utf-8") as f:
+        lines += ["", f.read().strip()]
 
 out = os.path.join(here, "comparison-checked-runs.md")
 with open(out, "w", encoding="utf-8") as f:

@@ -1,5 +1,6 @@
 import * as assert from "assert";
-import { chooseTextToSend, echoReply, sourceLabel } from "../editor/chooseText";
+import { chooseTextToSend, sourceLabel } from "../editor/chooseText";
+
 
 
 
@@ -117,17 +118,10 @@ suite("choose text to send", () => {
   });
 
 
-
-  suite("labels and echo reply", () => {
+  suite("labels", () => {
     test("label with one line or several lines, counted from 1", () => {
       assert.strictEqual(sourceLabel("largest.py", 3, 3), "largest.py:4");
       assert.strictEqual(sourceLabel("largest.py", 1, 5), "largest.py:2-6");
-    });
-
-    test("echo reply counts the lines", () => {
-      assert.strictEqual(echoReply("a\nb\nc\nd", "largest.py"), "Received 4 lines from largest.py.");
-      assert.strictEqual(echoReply("a", "largest.py"), "Received 1 line from largest.py.");
-      assert.strictEqual(echoReply("hello", null), "Received your message.");
     });
   });
 });

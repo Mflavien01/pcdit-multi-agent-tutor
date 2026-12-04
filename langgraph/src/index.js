@@ -10,7 +10,8 @@ import { createSession } from "./session.js";
 // 1. Arguments
 //    interactive: node src/index.js largest-number
 //    scripted:    node src/index.js --script ../shared/evaluation/scripts/largest-number-p-c.json
-//    either one:  add --check-mode end (default from shared/config/tutor-policy.json)
+//    either one:  add --check-mode end or --it-mode generated
+//                 (defaults from shared/config/tutor-policy.json)
 const args = process.argv.slice(2);
 const flag = (name) => {
   const i = args.indexOf(name);
@@ -42,6 +43,7 @@ try {
   session = createSession({
     problemId,
     checkMode: flag("--check-mode") ?? undefined,
+    itMode: flag("--it-mode") ?? undefined,
     stopAfter: script ? (script.answers.D ? "D" : "C") : undefined,
   });
 } catch (error) {
@@ -54,8 +56,36 @@ const rl = readline.createInterface({ input, output });
 
 class ScriptExhausted extends Error {}
 
+// In I and T the student sends code, which has several lines, while readline reads one
+// line at a time: in the terminal a line holding only END closes the message. The API
+// itself takes any string, so an editor sends the whole file in one call.
+const codeStage = (stage) => stage === "I" || stage === "T";
+
+// One listener for the whole message: asking line by line would lose the lines of a
+// pasted block, which all arrive together.
+function readLines() {
+  return new Promise((resolve) => {
+    const lines = [];
+    const onLine = (line) => {
+      if (line.trim().toUpperCase() === "END") {
+        rl.off("line", onLine);
+        resolve(lines.join("\n"));
+        return;
+      }
+      lines.push(line);
+    };
+    rl.on("line", onLine);
+  });
+}
+
+async function typedAnswer(reply) {
+  if (!codeStage(reply.stage)) return rl.question("STUDENT: ");
+  console.log("STUDENT (several lines allowed, finish with a line holding only END):");
+  return readLines();
+}
+
 async function studentAnswer(reply) {
-  if (!script) return rl.question("STUDENT: ");
+  if (!script) return typedAnswer(reply);
   const list = script.answers[reply.stage] ?? [];
   if (list.length === 0)
     throw new ScriptExhausted(`script exhausted at ${reply.stage}`);
@@ -64,20 +94,35 @@ async function studentAnswer(reply) {
   return answer;
 }
 
-// 5. Showing one reply: the message, and the summary next to it when the student has to accept it
+// 5. Showing one reply: the message, then the summary of the stage under it. The summary is
+//    never part of the message, and the student sees it at every turn (docs/agent-api.md).
 function show(reply) {
   if (reply.stage === "DONE") return;
-  if (reply.stage === "I" || reply.stage === "T") {
+  // generated mode: the whole code and the whole trace, nothing to answer
+  if ((reply.stage === "I" || reply.stage === "T") && reply.awaiting === "none") {
     console.log(reply.message);
     return;
   }
   console.log(`\nTUTOR: ${reply.message}`);
-  if (reply.awaiting === "confirm") console.log(reply.summary);
+  if (reply.summary) console.log(reply.summary);
+}
+
+// The metrics of a stage the run may never have reached
+function stageMetrics(k, result) {
+  const reached =
+    result[`${k}Exit`] != null || (result[`${k}History`]?.length ?? 0) > 0;
+  if (!reached) return {};
+  return {
+    [`${k}Hints`]: result[`${k}Hints`] ?? 0,
+    [`${k}IssueTurns`]: result[`${k}IssueTurns`] ?? 0,
+    [`${k}Exit`]: result[`${k}Exit`] ?? null,
+  };
 }
 
 async function main() {
   console.log(`Problem: ${session.problem}`);
   console.log(`Check mode: ${session.checkMode}`);
+  console.log(`I and T mode: ${session.itMode}`);
 
   // 6. Dialogue loop: one turn per reply, until the session says it is done
   let reply = await session.start();
@@ -115,9 +160,17 @@ async function main() {
     pHints: result.pHints ?? 0,
     cHints: result.cHints ?? 0,
     dHints: result.dHints ?? 0,
+    // Turns where the checker had an issue open, blocking or not: comparable between modes
+    pIssueTurns: result.pIssueTurns ?? 0,
+    cIssueTurns: result.cIssueTurns ?? 0,
+    dIssueTurns: result.dIssueTurns ?? 0,
     pExit: result.pExit ?? null,
     cExit: result.cExit ?? null,
     dExit: result.dExit ?? null,
+    // I and T, guided mode only, and only when the run reached them: a scripted run stops
+    // after C or D, so these keys are absent there instead of being a misleading zero.
+    ...stageMetrics("i", result),
+    ...stageMetrics("t", result),
   };
   if (!script) {
     console.log("\n--- FINAL STATE ---");
@@ -136,6 +189,7 @@ async function main() {
       model: metrics.model,
       problemId,
       checkMode: session.checkMode,
+      itMode: session.itMode,
       script: path.relative(
         path.resolve(new URL("../..", import.meta.url).pathname),
         path.resolve(scriptPath),
@@ -149,9 +203,14 @@ async function main() {
       pOpenIssues: (result.pIssues ?? []).map((i) => i.kind),
       cOpenIssues: (result.cIssues ?? []).map((i) => i.kind),
       dOpenIssues: (result.dIssues ?? []).map((i) => i.kind),
+      iOpenIssues: (result.iIssues ?? []).map((i) => i.kind),
+      tOpenIssues: (result.tIssues ?? []).map((i) => i.kind),
       dAdvisories: result.dAdvisories ?? [],
       dDesignJudge: result.dChecked ?? null, // steps text, verdict and reason of the last design judge call
+      code: result.code ?? null, // guided mode: the code the student wrote
+      tResults: result.tResults ?? null, // one entry per case the checker ran
       review: result.review ?? null,
+      reviewFinal: result.reviewFinal ?? null, // guided mode: the review after I and T
       transcript: session.transcript,
     };
     const runsDir = new URL("../../shared/evaluation/runs/", import.meta.url);

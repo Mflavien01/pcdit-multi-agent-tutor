@@ -17,14 +17,36 @@ so that runs stay comparable.
 1. Default: `shared/config/tutor-policy.json` (`checkMode.default`), set by the instructor.
 2. Override for one run: `--check-mode stage|end` on the command line (both frameworks).
 3. The mode used is printed at start and written as `checkMode` in every run file.
-4. The hint limit of each stage (P, C, D) is in the same file (`hintLimit`).
+4. The hint limit of each stage (P, C, D) is in the same file (`hintLimit`), with what
+   counts as a hint (`countHints`) and the turn limit of D (`turnLimit`).
+
+## What counts as a hint
+
+A hint is a tutor message that does not close the stage. In P and C every such message
+pushes for something the student has not given, so every turn counts as a hint.
+
+In D the tutor is a scribe: it asks one question per step, so the number of turns follows
+the length of the student's algorithm and not their mistakes. There, **only a turn where
+the checker has an open issue counts as a hint**, so the limit keeps measuring the same
+thing in every stage: how long the student may stay blocked. The turns that are not hints
+are bounded by `turnLimit.D`, a safety net against a student who never ends the stage; it
+also ends the stage with `exit: "limit"`.
+
+A hint therefore depends on the check mode, since nothing blocks in `end` mode. Next to
+it, every stage counts `pIssueTurns`, `cIssueTurns` and `dIssueTurns`: the student turns
+where the checker had an issue open, blocking or not. That number is built the same way in
+both modes, so it is the one to compare `stage` with `end`. Advisories are not counted
+there: `design-structure` judges the whole algorithm once, after the confirmation, and not
+one turn.
 
 ## What the checker does (both modes)
 
 After each tutor turn, as soon as the stage data contains what the check needs (for C:
-an example input and an expected output; for D: steps or a trace), the checker compares
-the stage data with the reference and returns a list of issues. An empty list means the
-stage is correct.
+an example input and an expected output; for D: a repeated action or a step), the checker
+compares the stage data with the reference and returns a list of issues. An empty list
+means the stage is correct. The D call also returns the pseudocode of the student's steps,
+the text shown to the student at every turn, so the student and the judge read the same
+lines; that formatting holds no reference value.
 
 | Stage | Issue                      | How it is detected                                                                                                                                                                                                                              |
 | ----- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -34,12 +56,29 @@ stage is correct.
 | C     | `example-unreadable`       | `shared/checker/reference.py` returns `unparsed` and the LLM rewrite fails too                                                                                                                                                                  |
 | C     | `expected-output-mismatch` | `reference.py` returns `mismatch`                                                                                                                                                                                                               |
 | C     | `working-mismatch`         | the expected output changed during the stage (e.g. 4, then 7 at the end of the working)                                                                                                                                                         |
-| D     | `d-not-general`            | `shared/checker/design.py`: the steps still quote two numbers of the C example (or the whole text of a text example)                                                                                                                            |
-| D     | `trace-mismatch`           | `design.py` runs `check_example` on the trace input and the trace result                                                                                                                                                                        |
-| D     | `design-structure`         | `designJudge`, with the instructor's `referenceSolution.explanation` and the `edgeCases` of the problem file (one per line, each starting with `- `) and the steps as numbered by `format_steps()`. **Logged only, never blocking** (see below) |
+| D     | `d-not-general`            | `shared/checker/design.py`: the steps still quote two numbers of the C example (or the whole text of a text example), at any depth of the substeps                                                                                              |
+| D     | `design-structure`         | `designJudge`, with the instructor's `referenceSolution.explanation` and the `edgeCases` of the problem file (one per line, each starting with `- `) and the pseudocode the student confirmed, as written by `format_steps()`. It runs once, after the confirmation. **Logged only, never blocking** (see below) |
+| I     | `i-signature`              | `shared/checker/student_code.py` reads the student's code without running it: it does not define the function the problem asks for                                                                                                                                                                              |
+| I     | `i-syntax`                 | same file: Python cannot read the code (the note holds the line number of the student's own code)                                                                                                                                                                                                              |
+| T     | `t-run-error`              | the student's code raised an error, or did not finish before the timeout (the note holds the name of the error, for example `IndexError`)                                                                                                                                                                       |
+| T     | `t-example-failed`         | the code gives something else than the true output on the student's own example from C                                                                                                                                                                                                                          |
+| T     | `t-test-failed`            | the code fails one of the instructor's tests in the problem file                                                                                                                                                                                                                                                |
+| T     | `t-edge-case-failed`       | the code fails one of the tests marked `edgeCase` in the problem file                                                                                                                                                                                                                                           |
+
+The I and T issues exist only in `itMode: "guided"`, where the student writes the code
+themselves (`shared/config/tutor-policy.json`, `docs/agent-api.md`). In the `generated`
+mode the LLM writes the code and traces it alone, and nothing is checked.
 
 A P field is checked again only when its text changed; the design judge runs again only when
-the steps text changed. When a judge reply cannot be read, nothing is blocked.
+the confirmed pseudocode changed, which happens when the student refuses it and goes on.
+The student's code is read, and run, only when it changed since the last turn.
+When a judge reply cannot be read, nothing is blocked.
+
+The student's code runs in its own process, started in isolated mode in a temporary folder
+and killed after a timeout, and the tutor never runs it. The checker compares the result
+with the instructor's tests and with the reference solution; what it sends back is the
+list of issue kinds, never a case, a result or an expected value. The per-case results are
+written to the run file (`tResults`) for the instructor, not for the student.
 
 The checker runs in both modes. Only what is done with the issues changes.
 
@@ -92,6 +131,8 @@ At most one rewrite per student turn, and the rewrite keeps the stage data of th
 - `checkMode`;
 - `checkLog`: one entry per student turn where the checker found issues (`stage`, `turn`, issue kinds,
   and `advisories` when there are some);
+- `pIssueTurns`, `cIssueTurns`, `dIssueTurns` in `metrics`: student turns where the checker
+  had an issue open, counted the same way in both modes;
 - `pOpenIssues`, `cOpenIssues`, `dOpenIssues`: issue kinds still open when each stage ended;
 - `dAdvisories`: advisories still raised when D ended;
 - `review`: the issues still open after the last stage and the message shown to the student.
@@ -100,4 +141,5 @@ At most one rewrite per student turn, and the rewrite keeps the stage data of th
 
 Blocking a student forever on one stage stops the whole exercise. When the hint limit
 is reached, the stage ends and the open issues are reported after the last stage, so
-the student still gets feedback on every mistake.
+the student still gets feedback on every mistake. In `end` mode nothing blocks, so the
+limit of a stage that counts only blocked turns, D, is never reached there.

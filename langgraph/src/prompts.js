@@ -35,35 +35,39 @@ function problemFile(problemId) {
   );
 }
 
-// The question asked with a summary the student has to accept before leaving a stage.
-// Fixed text, no LLM call, so the summary itself stays the only content of the turn.
+// The question asked with the summary a stage shows before the student may leave it.
+// Fixed texts from the shared library, no LLM call, so both prototypes ask the same thing.
 export const confirmQuestion = {
-  P: "Here is what I understood. Is this right? Answer yes, or say what is wrong.",
+  P: lib.steps.P.summary.question,
+  D: lib.steps.D.summary.question,
 };
+
+// What the D summary shows while the student has not given a step yet.
+export const dPseudocodeEmpty = lib.steps.D.summary.empty;
 
 // End of P: the student checks this text before C. Plain sentences, no JSON, no LLM call.
 // The lines and their I / O / P labels come from the shared library (steps.P.summary),
 // so both prototypes show the student the same summary.
-const pSummaryLines = lib.steps.P.summary.lines;
+const pSummary = lib.steps.P.summary;
 
 const fill = (template, values) =>
   template.replace(/<<(\w+)>>/g, (_, key) => values[key] ?? "");
 
+// One line of the summary: the student's answer, or "(not given yet)", and the type
+// only when they have given one. The summary stays on screen during the whole stage,
+// so an empty field has to say that it is still empty.
+function summaryLine(template, answer, type) {
+  const text = fill(template, { answer: answer?.trim() || pSummary.missing });
+  return type?.trim() ? text + fill(pSummary.typeSuffix, { type: type.trim() }) : text;
+}
+
 export function pSummaryText(p) {
-  const lines = [
-    fill(pSummaryLines.input, {
-      answer: p.input?.answer ?? "",
-      type: p.input?.type ?? "",
-    }),
-    fill(pSummaryLines.output, {
-      answer: p.output?.answer ?? "",
-      type: p.output?.type ?? "",
-    }),
-    fill(pSummaryLines.process, { answer: p.problem ?? "" }),
-  ];
-  if (p.constraints?.length)
-    lines.push(fill(pSummaryLines.constraints, { answer: p.constraints.join("; ") }));
-  return lines.join("\n");
+  return [
+    summaryLine(pSummary.lines.input, p.input?.answer, p.input?.type),
+    summaryLine(pSummary.lines.output, p.output?.answer, p.output?.type),
+    summaryLine(pSummary.lines.process, p.problem),
+    summaryLine(pSummary.lines.constraints, p.constraints?.join("; ")),
+  ].join("\n");
 }
 
 export function pTutorPrompt(state) {
@@ -140,9 +144,11 @@ export function cTutorPrompt(state) {
   - Always return the full "c", updated with the student's latest words.`;
 }
 
-// Provisional D prompt, built like P and C from the shared library, until the shared D prompt is ready.
+// D, scribe mode: the tutor writes the student's own steps into the running pseudocode.
+// Everything pedagogical comes from the shared contract (steps.D.contract, version 6).
 export function dTutorPrompt(state) {
   const step = lib.steps.D;
+  const contract = step.contract;
   const dialogue = (state.dHistory ?? [])
     .map((t) => `${t.role.toUpperCase()}: ${t.text}`)
     .join("\n");
@@ -152,20 +158,20 @@ export function dTutorPrompt(state) {
 
   return `${lib.commonRules.join("\n")}
 
-  Stage: ${step.name}. Objective: ${step.objective}
+  Stage: ${step.name}. ${contract.intro}
   Instructions:
-  - ${step.instructions.join("\n- ")}
-  - Ask about one thing at a time.
-  - Never judge an answer: no "correct", "wrong", "right", "spot-on", "great" or "you got it". Repeat what the student said in neutral words, then ask your next question.
-  - Do not generalise for the student. When they answer with the values of their example, do not rephrase it in general words yourself: ask them to say the repeated action without the numbers of their example.
+  - ${contract.instructions.join("\n- ")}
   Forbidden:
   - ${step.forbiddenBehaviors.join("\n- ")}
 
-  The student may leave D only when they have given: the action that repeats in their manual steps from C, a general algorithm, and a trace of that algorithm on one example with its result.
+  ${contract.exitRule}
 
   Problem statement: ${state.problem}
   The student's problem definition (from P): ${JSON.stringify(state.pData)}
   The student's concrete case and manual steps (from C): ${JSON.stringify(state.cData)}
+
+  The pseudocode you have written so far:
+  ${state.dPseudocode?.trim() || step.summary.empty}
 
   Conversation so far:
   ${dialogue || "(none yet: start the stage with your first question)"}
@@ -173,15 +179,78 @@ export function dTutorPrompt(state) {
   Reply with JSON only, no text around it:
   {"verdict": "hint" | "next",
   "message": "your next message to the student",
-  "d": {"pattern": "", "steps": [{"text": "", "substeps": []}], "trace": {"input": "", "result": ""}}}
+  "d": ${JSON.stringify(contract.shape)}}
   Rules for "d":
-  - Fill it only with what the student actually said. Leave "" or [] for anything they have not said yet.
-  - "pattern" is the action the student says repeats in their manual steps, in their own words, even when they still contain the values of their example.
-  - "steps" is the general algorithm, in order. A step repeated for every element holds the repeated actions in "substeps". Each substep is a plain sentence (a string), never an object.
-  - "trace" is the student following their own algorithm on one example: the example in "input", the result they reach in "result". The trace never changes "steps".
-  - Always return the full "d", updated with the student's latest words.`;
+  - ${contract.rules.join("\n- ")}`;
 }
 
+// The call the student has to write, as the problem statement writes it: "largest(numbers)".
+// The "def ..." line is never given to the tutor: the student writes it, and the no-code
+// guardrail rejects a tutor message that holds it.
+function callSignature(file) {
+  return file.signature.replace(/^\s*def\s+/, "").replace(/\s*:\s*$/, "");
+}
+
+// I and T, guided mode: the student writes the code, the tutor never does.
+// Both prompts receive the problem file (language, signature, rules), as the generated
+// mode did, and never the reference solution.
+function codeStagePrompt(state, key, historyKey, extra) {
+  const step = lib.steps[key];
+  const contract = step.contract;
+  const file = problemFile(state.problemId);
+  const dialogue = (state[historyKey] ?? [])
+    .map((t) => `${t.role.toUpperCase()}: ${t.text}`)
+    .join("\n");
+  const retry = state.problemGuardrailFeedback
+    ? `\nYour previous reply was rejected: ${state.problemGuardrailFeedback}\n`
+    : "";
+  return `${lib.commonRules.join("\n")}
+
+  Stage: ${step.name}. ${contract.intro}
+  Instructions:
+  - ${contract.instructions.join("\n- ")}
+  Forbidden:
+  - ${step.forbiddenBehaviors.join("\n- ")}
+
+  ${contract.exitRule}
+
+  Problem statement: ${state.problem}
+  Language: ${file.language}. The function the student has to write: ${callSignature(file)}
+  Rules of the problem: ${file.constraints.join(" ")}
+
+  The pseudocode the student confirmed in D:
+  ${state.dPseudocode?.trim() || lib.steps.D.summary.empty}
+${extra}
+  The code the student has written so far:
+  ${state.code?.trim() || "(nothing yet)"}
+
+  Conversation so far:
+  ${dialogue || "(none yet: start the stage with your first question)"}
+  ${retry}${checkerSection(state, state[`${key.toLowerCase()}Issues`])}
+  Reply with JSON only, no text around it:
+  {"verdict": "hint" | "next",
+  "message": "your next message to the student"}
+  Rules:
+  - ${contract.rules.join("\n- ")}`;
+}
+
+export function iTutorPrompt(state) {
+  return codeStagePrompt(state, "I", "iHistory", "");
+}
+
+export function tTutorPrompt(state) {
+  const example = state.cData?.example ?? {};
+  const extra = example.input?.trim()
+    ? `
+  The student's own example from C: input ${example.input}, and the output they announced: ${example.expectedOutput ?? ""}
+`
+    : "";
+  return codeStagePrompt(state, "T", "tHistory", extra);
+}
+
+// Generated mode (shared/config/tutor-policy.json, itMode): the first version of the
+// prototype, where the LLM writes the code and traces it alone. Kept so that the earlier
+// experiments can be reproduced.
 export function implementationPrompt(state) {
   const file = problemFile(state.problemId);
   return `

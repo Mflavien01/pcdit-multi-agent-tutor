@@ -1,14 +1,9 @@
-//read the P, C and D summaries sent by the tutor, if the text is not in the right format we return null and the panel shows plain text
+//read the P and D summaries sent by the tutor, if the text is not in the right format we return null and the panel shows plain text
 export interface ProblemSummary {
   input: string;
   output: string;
   process: string;
-}
-
-export interface CaseSummary {
-  inputText: string;
-  outputText: string;
-  steps: string[];
+  constraints: string;
 }
 
 export interface DesignStep {
@@ -16,53 +11,24 @@ export interface DesignStep {
   depth: number;
   keyword: string;
   rest: string;
+  notes: string[]; //"(note: ...)" lines written under the step
 }
 
 
-
-
-
-//for P: three lines starting with "I:", "O:", "P:" , so input, output, process
+//for P: four lines like "- The function takes in (I): a list of numbers"
 export function parseProblemSummary(summary: string): ProblemSummary | null {
   const lines=splitLines(summary);
-  if (lines.length !== 3) {
+  if (lines.length !== 4) {
     return null;
   }
-  const input=takePrefix(lines[0], "I:");
-  const output=takePrefix(lines[1], "O:");
-  const process=takePrefix(lines[2], "P:");
-  if (input === null || output === null || process === null) {
+  const input=takePrefix(withoutBullet(lines[0]), "The function takes in (I):");
+  const output=takePrefix(withoutBullet(lines[1]), "It returns (O):");
+  const process=takePrefix(withoutBullet(lines[2]), "Process (P):");
+  const constraints=takePrefix(withoutBullet(lines[3]), "Constraints:");
+  if (input === null || output === null || process === null || constraints === null) {
     return null;
   }
-  return { input: input, output: output, process: process };
-}
-
-
-
-
-
-//for C: first line "example: <input> -> <output>", then one line per human step
-export function parseCaseSummary(summary: string): CaseSummary | null {
-  const lines=splitLines(summary);
-  if (lines.length === 0) {
-    return null;
-  }
-  const first=lines[0];
-  if (!first.startsWith("Example:")) {
-    return null;
-  }
-  const body=first.slice("Example:".length).trim();
-  const arrow=body.indexOf("->");
-  if (arrow < 0) {
-    return null;
-  }
-  const inputText=body.slice(0, arrow).trim();
-  const outputText=body.slice(arrow + 2).trim();
-  if (inputText.length === 0 || outputText.length === 0) {
-    return null;
-  }
-  const steps=lines.slice(1);
-  return { inputText: inputText, outputText: outputText, steps: steps };
+  return { input: input, output: output, process: process, constraints: constraints };
 }
 
 
@@ -77,6 +43,15 @@ export function parseDesignSummary(summary: string): DesignStep[] | null {
   }
   const steps: DesignStep[]=[];
   for (const line of lines) {
+    //a note belongs to the step above it
+    if (line.startsWith("(note:") && line.endsWith(")")) {
+      if (steps.length === 0) {
+        return null;
+      }
+      const note=line.slice("(note:".length, line.length - 1).trim();
+      steps[steps.length - 1].notes.push(note);
+      continue;
+    }
     const step=parseDesignLine(line);
     if (step === null) {
       return null;
@@ -107,7 +82,7 @@ function parseDesignLine(line: string): DesignStep | null {
     keyword=afterNumber.slice(0, nextSpace);
     rest=afterNumber.slice(nextSpace + 1).trim();
   }
-  return { number: number, depth: stepDepth(number), keyword: keyword, rest: rest };
+  return { number: number, depth: stepDepth(number), keyword: keyword, rest: rest, notes: [] };
 }
 
 
@@ -171,6 +146,18 @@ function splitLines(text: string): string[] {
   }
   return lines;
 }
+
+
+//enleve le tiret: par ex:"- text" donne "text"
+function withoutBullet(line: string): string {
+  if (line.startsWith("- ")) {
+    return line.slice(2);
+  }
+  return line;
+}
+
+
+
 
 function takePrefix(line: string, prefix: string): string | null {
   if (!line.startsWith(prefix)) {

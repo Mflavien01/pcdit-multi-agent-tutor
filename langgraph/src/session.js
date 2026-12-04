@@ -28,11 +28,16 @@ const doneMessage = "That is the end of this walk through PCDIT.";
 export function createSession({
   problemId = "largest-number",
   checkMode = tutorPolicy.checkMode.default,
+  itMode = tutorPolicy.itMode.default,
   stopAfter, // scripted runs only: "C" or "D", the last stage of the student script
 } = {}) {
   if (!tutorPolicy.checkMode.allowed.includes(checkMode))
     throw new Error(
       `checkMode must be one of: ${tutorPolicy.checkMode.allowed.join(", ")}`,
+    );
+  if (!tutorPolicy.itMode.allowed.includes(itMode))
+    throw new Error(
+      `itMode must be one of: ${tutorPolicy.itMode.allowed.join(", ")}`,
     );
 
   const problemFile = load(`../../shared/datasets/problems/${problemId}.json`);
@@ -42,8 +47,10 @@ export function createSession({
 
   let loaded; // graph.js and llm.js, imported on start() so the caller can pick the provider first
   let state = {}; // last state of the graph
-  let queue = []; // replies the graph produced without stopping (REVIEW, I, T, DONE)
+  let queue = []; // replies the graph produced without stopping (a review, I, T, DONE)
   let last = null; // last reply returned
+  let shownReview = false; // the review after D has been handed back
+  let shownFinal = false; // the review after T has been handed back
   const transcript = [];
 
   // llm.js reads the provider and the model when it is loaded, and graph.js loads it.
@@ -62,19 +69,12 @@ export function createSession({
     return loaded;
   }
 
-  // The P summary, as soon as the student has said something. Shown next to every message,
-  // not inside it, so the student always sees the current state of their own definition.
-  function summaryNow() {
-    const p = state.pData;
-    const filled =
-      p &&
-      (p.input?.answer ||
-        p.input?.type ||
-        p.output?.answer ||
-        p.output?.type ||
-        p.problem ||
-        p.constraints?.length);
-    return filled ? pSummaryText(p) : null;
+  // Every question carries the summary of its stage (the P definition in P and C, the
+  // pseudocode in D), because the stage knows it and the state returned at an interrupt
+  // does not hold it yet. After the last stage the state is complete, so it can be read.
+  function summaryAtEnd() {
+    if (state.dPseudocode?.trim()) return state.dPseudocode;
+    return state.pData ? pSummaryText(state.pData) : null;
   }
 
   const record = (stage, role, text) => transcript.push({ stage, role, text });
@@ -94,25 +94,47 @@ export function createSession({
     return {
       stage: request.stage,
       message: request.message,
-      summary: summaryNow(),
+      summary: request.summary ?? null,
       awaiting: "answer",
       done: false,
     };
   }
 
-  // The graph reached its end: REVIEW, I and T wrote their text without stopping for the
-  // student, so they are handed back one reply at a time, then the final "DONE" reply.
-  function fromEnd() {
-    const summary = summaryNow();
-    const replies = [];
-    const add = (stage, message, logStage = stage) => {
-      if (!message) return;
-      record(logStage, "tutor", message);
-      replies.push({ stage, message, summary, awaiting: "none", done: false });
-    };
-    add("REVIEW", state.review?.message, "review"); // "review" in the transcript: the run files use it
-    add("I", state.implementation);
-    add("T", state.testing);
+  // A reply the agent writes on its own, with nothing to answer
+  function notice(stage, message, summary, logStage = stage) {
+    record(logStage, "tutor", message);
+    return { stage, message, summary, awaiting: "none", done: false };
+  }
+
+  // The two reviews: after D, and after T in guided mode. Each one is shown once, before
+  // the next question of the agent, since a review comes between two stages.
+  // "review" in the transcript: the run files already use that name.
+  function reviews(summary) {
+    const out = [];
+    for (const [field, done] of [
+      ["review", () => (shownReview = true)],
+      ["reviewFinal", () => (shownFinal = true)],
+    ]) {
+      const shown = field === "review" ? shownReview : shownFinal;
+      const message = state[field]?.message;
+      if (shown || !message) continue;
+      done();
+      out.push(notice("REVIEW", message, summary, "review"));
+    }
+    return out;
+  }
+
+  // The graph reached its end: what it wrote without stopping for the student (a review,
+  // and in generated mode the code and the trace) is handed back one reply at a time,
+  // then the final "DONE" reply.
+  function endReplies() {
+    const summary = summaryAtEnd();
+    const replies = reviews(summary);
+    for (const [stage, message] of [
+      ["I", state.implementation],
+      ["T", state.testing],
+    ])
+      if (message) replies.push(notice(stage, message, summary));
     replies.push({
       stage: "DONE",
       message: doneMessage,
@@ -127,18 +149,18 @@ export function createSession({
     const { graph } = await graphModules();
     state = await graph.invoke(input, config);
     const request = state.__interrupt__?.[0]?.value; // the object passed to interrupt(...)
-    if (request) {
-      last = fromInterrupt(request);
-      return last;
-    }
-    queue = fromEnd();
-    last = queue.shift();
+    const replies = request
+      ? [...reviews(request.summary ?? null), fromInterrupt(request)]
+      : endReplies();
+    last = replies.shift();
+    queue = replies;
     return last;
   }
 
   return {
     problemId,
     checkMode,
+    itMode,
     problem: problemFile.statement,
     testCase,
 
@@ -149,6 +171,7 @@ export function createSession({
         problem: problemFile.statement,
         testCase,
         checkMode,
+        itMode,
         stopAfter,
       });
     },

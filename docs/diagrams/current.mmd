@@ -1,14 +1,104 @@
-flowchart LR
+flowchart TB
     START([Start])
-    START --> P
-    P[P: Problem Definition]
-    P --> C
-    C[C: Concrete cases]
-    C --> D
-    D[D: Design of Algorithm]
-    D --> I
-    I[I: Implementation]
-    I --> T
-    T[T: Testing]
-    T --> END
+
+    subgraph P_STAGE["P: Problem Definition"]
+        P_TUTOR["Tutor (LLM): message + P data"]
+        P_GUARD{"No-code guardrail"}
+        P_REF["Checker: input type, output type, output meaning"]
+        P_CHECK{"Data complete? issue open? hint limit?"}
+        P_STUDENT["Student answers"]
+        P_CONFIRM{"Student confirms the I / O / P summary"}
+        P_TUTOR --> P_GUARD
+        P_GUARD -->|"accepted, or rejected 3 times"| P_REF
+        P_GUARD -->|"retry"| P_TUTOR
+        P_REF --> P_CHECK
+        P_CHECK -->|"rewrite with the checker notes, once"| P_TUTOR
+        P_CHECK -->|"ask again"| P_STUDENT
+        P_STUDENT --> P_TUTOR
+        P_CHECK -->|"done"| P_CONFIRM
+        P_CONFIRM -->|"revise"| P_TUTOR
+    end
+
+    subgraph C_STAGE["C: Concrete Cases"]
+        C_TUTOR["Tutor (LLM): message + C data"]
+        C_GUARD{"No-code guardrail"}
+        C_REF["Checker: the reference solution on the student's example"]
+        C_CHECK{"Data complete? issue open? hint limit?"}
+        C_STUDENT["Student answers"]
+        C_TUTOR --> C_GUARD
+        C_GUARD -->|"accepted, or rejected 3 times"| C_REF
+        C_GUARD -->|"retry"| C_TUTOR
+        C_REF --> C_CHECK
+        C_CHECK -->|"rewrite with the checker notes, once"| C_TUTOR
+        C_CHECK -->|"ask again"| C_STUDENT
+        C_STUDENT --> C_TUTOR
+    end
+
+    subgraph D_STAGE["D: Design, the tutor is a scribe"]
+        D_TUTOR["Tutor (LLM): message + one more step"]
+        D_GUARD{"No-code guardrail"}
+        D_REF["Checker: d-not-general + the pseudocode of the steps"]
+        D_CHECK{"Data complete? issue open? hint or turn limit?"}
+        D_STUDENT["Student gives the next step"]
+        D_CONFIRM{"Is this the overall pseudocode?"}
+        D_JUDGE["Checker: design judge on the confirmed pseudocode (advisory)"]
+        D_TUTOR --> D_GUARD
+        D_GUARD -->|"accepted, or rejected 3 times"| D_REF
+        D_GUARD -->|"retry"| D_TUTOR
+        D_REF --> D_CHECK
+        D_CHECK -->|"rewrite with the checker notes, once"| D_TUTOR
+        D_CHECK -->|"ask again"| D_STUDENT
+        D_STUDENT --> D_TUTOR
+        D_CHECK -->|"done"| D_CONFIRM
+        D_CONFIRM -->|"revise"| D_TUTOR
+        D_CONFIRM -->|"confirmed"| D_JUDGE
+    end
+
+    REVIEW["Review of P, C and D: the issues still open, fixed texts, no LLM call"]
+
+    subgraph I_STAGE["I: Implementation, the student writes the code"]
+        I_TUTOR["Tutor (LLM): one step of the pseudocode at a time, never code"]
+        I_GUARD{"No-code guardrail"}
+        I_REF["Checker: reads the code, runs nothing (function there? Python can read it?)"]
+        I_CHECK{"Code sent? issue open? hint or turn limit?"}
+        I_STUDENT["Student writes and sends their code"]
+        I_TUTOR --> I_GUARD
+        I_GUARD -->|"accepted, or rejected 3 times"| I_REF
+        I_GUARD -->|"retry"| I_TUTOR
+        I_REF --> I_CHECK
+        I_CHECK -->|"rewrite with the checker notes, once"| I_TUTOR
+        I_CHECK -->|"ask again"| I_STUDENT
+        I_STUDENT --> I_TUTOR
+    end
+
+    subgraph T_STAGE["T: Testing, the checker runs the code"]
+        T_TUTOR["Tutor (LLM): helps the student find the error, never runs the code"]
+        T_GUARD{"No-code guardrail"}
+        T_REF["Checker: runs the code in its own process with a timeout, on the student's example, the instructor's tests and the special cases; sends back issue kinds only"]
+        T_CHECK{"Every case passing? issue open? hint or turn limit?"}
+        T_STUDENT["Student sends their corrected code"]
+        T_TUTOR --> T_GUARD
+        T_GUARD -->|"accepted, or rejected 3 times"| T_REF
+        T_GUARD -->|"retry"| T_TUTOR
+        T_REF --> T_CHECK
+        T_CHECK -->|"rewrite with the checker notes, once"| T_TUTOR
+        T_CHECK -->|"ask again"| T_STUDENT
+        T_STUDENT --> T_TUTOR
+    end
+
+    REVIEW_FINAL["Review of I and T: the issues still open, fixed texts, no LLM call"]
+    I_GENERATED["I and T, option itMode=generated: the LLM writes the code and traces it alone"]
     END([End])
+
+    START --> P_TUTOR
+    P_CONFIRM -->|"confirmed"| C_TUTOR
+    C_CHECK -->|"done"| D_TUTOR
+    C_CHECK -->|"done, scripted run stopping after C"| REVIEW
+    D_JUDGE --> REVIEW
+    REVIEW -->|"scripted run"| END
+    REVIEW -->|"guided"| I_TUTOR
+    REVIEW -->|"generated"| I_GENERATED
+    I_CHECK -->|"done"| T_TUTOR
+    T_CHECK -->|"done"| REVIEW_FINAL
+    REVIEW_FINAL --> END
+    I_GENERATED --> END

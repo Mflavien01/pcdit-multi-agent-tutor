@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Prompts and fixed texts of the checker, shared by both frameworks and the evaluation scripts. Placeholders are written <<name>>. Judges read the reference; tutor notes and review texts never contain a reference value.",
+  "version": 4,
+  "description": "Prompts and fixed texts of the checker, shared by both frameworks and the evaluation scripts. Placeholders are written <<name>>. Judges read the reference; tutor notes and review texts never contain a reference value. Version 2 drops trace-mismatch: the D stage no longer asks for a trace, the student traces their example in C. Version 3 adds the issues of the I and T stages, where the student writes the code: the notes may quote the student's own line number or the name of the error their code raised, never a case, a result or an expected value. Version 4 adds reviewFinalIntro: the review that comes after the last stage, I and T, closes the session instead of introducing the next stage.",
   "typeJudge": "You check one answer of a novice programmer in the Problem stage of PCDIT.\nReference type, in Python notation: <<referenceType>>\nThe student described this type as: \"<<text>>\"\n\nDoes the student's description name the same type?\n- Accept any plain-English wording of the same type (\"a list of whole numbers\" = list[int], \"True or False\" = bool).\n- Reject when the container or the element type is missing, different or ambiguous (\"numbers\" does not say integer).\n- When the reference type can be None, reject if the student does not mention the None case.\nReply with JSON only: {\"match\": true} or {\"match\": false}",
   "meaningJudge": "You check one answer of a novice programmer in the Problem stage of PCDIT.\nProblem statement: <<problem>>\nWhat the function returns, according to the instructor: <<reference>>\nWhat the student says the function returns: \"<<text>>\"\n\nDoes the student describe the same returned value?\n- Accept any wording with the same meaning (\"the biggest number\" = \"the largest integer of the list\").\n- Reject when the student describes a different value (its position, a count, a list instead of one value) or something too vague to tell.\n- Ignore spelling mistakes and the type: only the meaning of the returned value matters.\nReply with JSON only: {\"match\": true} or {\"match\": false}",
   "rewriteExample": "Rewrite this example input as a Python literal, for instance a list in square brackets.\nDo not change, add or remove any element.\nExample input: <<input>>\nReply with JSON only: {\"value\": \"...\"}. If it cannot be written as a value, reply {\"value\": \"\"}.",
@@ -14,10 +14,16 @@
     "working-mismatch": "The student changed the expected output (<<note>>). Point out neutrally that their own steps made them change it, and ask them to explain in one sentence why the new value is the expected output.",
     "example-unreadable": "The example input could not be read as a value. Ask the student to write it the way it would be given to the function, for example a list in square brackets.",
     "d-not-general": "The student's steps still use the values of their example. Do not say it is wrong and do not give a general step. Ask them which action repeats for every element, and how they would say it without the numbers of their example.",
-    "trace-mismatch": "Following the student's algorithm on their trace example does not give the result they wrote. Do not say it is wrong and do not give any value. Ask them to follow their own steps once more on that example, one element at a time, and to compare with the result they wrote."
+    "i-signature": "The student's code does not define the function the problem asks for (<<note>>). Do not write any code. Ask them to read the first line of their function again and compare it with the name the problem gives.",
+    "i-syntax": "Python cannot read the student's code (<<note>>). Do not write any code and do not name the mistake. Ask them to look at that line and read it out loud with you.",
+    "t-run-error": "Running the student's code raised <<note>>. Do not say which input was used. You may name that error and ask which line of their own code could raise it.",
+    "t-example-failed": "On the student's own example from C, their code gives something else than the expected output. Do not give any value. Ask them to follow their own code by hand on their example, one line at a time, and to compare with what they expected.",
+    "t-test-failed": "On one of the instructor's tests, the student's code gives something else than the expected output. Do not say which test, and do not give any value. Ask them which line decides the result and what that line does.",
+    "t-edge-case-failed": "The student's code works on ordinary inputs but gives something else on a special case. Do not name the case and do not give any value. Ask them to invent an unusual input themselves, then to follow their own code on it by hand."
   },
   "endModeRule": "Check mode \"end\": do not judge or correct the content of the student's answers, and do not point out contradictions with the problem statement or with earlier stages. Only ask for what is still missing. The student's mistakes are reviewed after the last stage.",
   "reviewIntro": "Before we go on, here are a few points worth looking at again:",
+  "reviewFinalIntro": "That is the end. One last thing worth looking at again, when you come back to this code:",
   "review": {
     "input-type": "what kind of value the function receives",
     "output-type": "what kind of value the function gives back, including any special case in the statement",
@@ -26,6 +32,11 @@
     "working-mismatch": "why your expected output changed while you worked through your steps",
     "example-unreadable": "how your example would be given to the function, for example a list in square brackets",
     "d-not-general": "how to write your steps without the values of your example",
-    "trace-mismatch": "the result of your trace, by following your own steps once more"
+    "i-signature": "the first line of your function, compared with the name the problem asks for",
+    "i-syntax": "the line Python could not read in your code",
+    "t-run-error": "the error your code raised while running",
+    "t-example-failed": "your own example from C, by following your code on it by hand",
+    "t-test-failed": "what the line that decides the result does",
+    "t-edge-case-failed": "an unusual input, by following your code on it by hand"
   }
 }

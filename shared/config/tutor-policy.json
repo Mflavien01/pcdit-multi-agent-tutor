@@ -1,14 +1,35 @@
 {
-  "version": 1,
+  "version": 3,
   "checkMode": {
     "default": "stage",
     "allowed": ["stage", "end"],
     "reason": "Most students would pick the fastest path if asked, so feedback at every stage is the default. The instructor can change the default; a run can override it with --check-mode."
   },
+  "itMode": {
+    "default": "guided",
+    "allowed": ["guided", "generated"],
+    "reason": "\"guided\": the student writes their own code in I and the checker runs it in T, which is what the editor extension needs. \"generated\": the first version of the prototype, where the LLM wrote the code and traced it alone, kept so that the earlier experiments can be reproduced. A scripted run stops after C or D, so it never reaches I and T and this setting does not change it."
+  },
     "hintLimit": {
     "P": 5,
     "C": 5,
     "D": 5,
+    "I": 5,
+    "T": 5,
     "reason": "Number of tutor messages that do not close a stage before the stage ends anyway. Once the checker is on, resolving one issue takes about two turns, so every stage gets the same margin."
+  },
+  "countHints": {
+    "P": "every turn",
+    "C": "every turn",
+    "D": "turns where an open issue blocks the student",
+    "I": "turns where an open issue blocks the student",
+    "T": "turns where an open issue blocks the student",
+    "reason": "In P and C every tutor message pushes for something the student has not given, so every turn counts. In D, I and T the tutor follows the student's own work step by step, so the number of turns follows the length of the algorithm or of the code, not the student's mistakes: only a turn where the checker has an open issue counts as a hint, and the limit keeps measuring the same thing in every stage, how long the student may stay blocked. In check mode \"end\" nothing blocks, so these stages count no hint there; the cost of a stage is read from the number of its turns in the transcript."
+  },
+  "turnLimit": {
+    "D": 20,
+    "I": 20,
+    "T": 20,
+    "reason": "Safety net for the stages that do not count every turn as a hint: without it, a student who never finishes their algorithm or their code would stay in the stage forever. 20 turns is about twice the longest algorithm of the problem set."
   }
 }

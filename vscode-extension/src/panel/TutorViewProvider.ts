@@ -1,11 +1,9 @@
 import * as vscode from "vscode";
-import type { Stage } from "../agent/types";
-import { echoReply } from "../editor/chooseText";
+import { loadAgent } from "../agent/loadAgent";
+import type { CheckMode, Stage } from "../agent/types";
 import { applyAgain, undoReplace } from "../editor/writeEditor";
 import { FromWebview, ToWebview } from "./messages";
-import { buildExampleState, PanelState } from "./state";
-
-
+import { SessionRunner } from "./sessionRunner";
 
 
 //provides the webview shown in the PCDIT Tutor side panel, so the host owns the state, the webview only renders it and sends back user actions
@@ -14,11 +12,27 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
 
   private readonly extensionUri: vscode.Uri;
   private view: vscode.WebviewView | undefined;
-  private state: PanelState | undefined;
-  private pendingReplies=0;
+  private readonly runner: SessionRunner;
+
+
 
   constructor(extensionUri: vscode.Uri) {
     this.extensionUri=extensionUri;
+    this.runner=new SessionRunner(
+      () => loadAgent(extensionUri.fsPath),
+      {
+        onChange: () => {
+          this.postState();
+        },
+        onNotice: (text: string) => {
+          vscode.window.showInformationMessage(text);
+        },
+        onError: (text: string) => {
+          vscode.window.showErrorMessage("PCDIT Tutor: " + text);
+        },
+      },
+      readCheckModeSetting()
+    );
   }
 
   public resolveWebviewView(webviewView: vscode.WebviewView) {
@@ -44,19 +58,16 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
 
   private onMessage(message: FromWebview) {
     if (message.type === "ready") {
-      //no agent yet, send a fixed example state once the webview is ready, keep the state if a command already filled it
-      this.ensureState();
       this.postState();
+      //the first session starts at once with the mode of the settings
+      if (this.runner.hasStarted() === false) {
+        this.runner.start(readCheckModeSetting());
+      }
       return;
     }
 
-
     if (message.type === "showStage") {
-      //let the student look again at the summary of a done stage
-      if (this.state !== undefined) {
-        this.state.viewStage=message.stage;
-        this.postState();
-      }
+      this.runner.showStage(message.stage);
       return;
     }
 
@@ -72,59 +83,52 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
     }
 
     if (message.type === "sendText") {
-      this.sendText(message.text);
-      return;
-    }
-
-    //the other actions need the agent, which is not plugged in yet
-    console.log("pcdit-tutor: action not handled yet:", message.type);
-  }
-
-
-
-  //show a text taken from the editor as a student message, source is like "largest.py:2-6"
-  public addStudentMessage(text: string, source: string) {
-    const state=this.ensureState();
-    state.messages.push({ role: "student", text: text, source: source, isCode: true });
-    state.contextChip=source;
-    this.postState();
-  }
-
-
-  //a short reply typed in the chat box, shown as plain text
-  private sendText(text: string) {
-    const trimmed=text.trim();
-    if (trimmed.length === 0) {
-      return;
-    }
-    this.ensureState().messages.push({ role: "student", text: trimmed });
-    this.postState();
-    this.replyLater(echoReply(trimmed, null));
-  }
-
-
-  //temporary tutor answer after a short wait with the typing dots, it will come from the agent later
-  public replyLater(text: string) {
-    this.pendingReplies=this.pendingReplies + 1;
-    this.ensureState().typing=true;
-    this.postState();
-
-    setTimeout(() => {
-      this.pendingReplies=this.pendingReplies - 1;
-      const state=this.ensureState();
-      state.messages.push({ role: "tutor", text: text });
-      //keep the dots while another answer is still coming
-      if (this.pendingReplies === 0) {
-        state.typing=false;
+      const text=message.text.trim();
+      if (text.length > 0) {
+        this.runner.sendText(text, null);
       }
-      this.postState();
-    }, 800);
+      return;
+    }
+
+    if (message.type==="confirm") {
+      this.runner.confirm();
+      return;
+    }
+
+    if (message.type==="edit") {
+      this.runner.edit();
+      return;
+    }
+
+    if (message.type==="newSession") {
+      this.runner.newSession();
+      return;
+    }
+
+    if (message.type==="setCheckMode") {
+      this.runner.setCheckMode(message.mode);
+      return;
+    }
+  }
+
+
+
+  //text taken from the editor, source is like "largest.py:2-6"
+  public sendFromEditor(text: string, source: string) {
+    this.runner.sendText(text, source);
+  }
+
+
+
+
+  public newSession() {
+    this.runner.newSession();
   }
 
 
   //stage of the session, used to choose what the shortcut sends
   public getStage(): Stage {
-    return this.ensureState().stage;
+    return this.runner.state.stage;
   }
 
 
@@ -138,40 +142,34 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
   }
 
 
-  //no agent yet, start from the fixed example state
-  private ensureState(): PanelState {
-    if (this.state === undefined) {
-      this.state=buildExampleState();
-    }
-    return this.state;
-  }
 
 
   //remember that a comment block was replaced in this file, so the panel shows undo
   public setReplaced(file: string) {
-    this.ensureState().replace={ file: file, applied: true };
+    this.runner.state.replace={ file: file, applied: true };
     this.postState();
   }
 
 
   //undo the last replace, or apply it again if it was undone
   private async toggleReplace() {
-    if (this.state === undefined || this.state.replace === null) {
+    const state=this.runner.state;
+    if (state.replace=== null) {
       return;
     }
     let done=false;
-    if (this.state.replace.applied) {
+    if (state.replace.applied) {
       done=await undoReplace();
     }
     else {
       done=await applyAgain();
     }
     if (done) {
-      if (this.state.replace.applied) {
-        this.state.replace.applied=false;
+      if (state.replace.applied) {
+        state.replace.applied=false;
       }
       else {
-        this.state.replace.applied=true;
+        state.replace.applied=true;
       }
       this.postState();
     }
@@ -180,10 +178,10 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
 
 
   private postState() {
-    if (this.view === undefined || this.state === undefined) {
+    if (this.view === undefined) {
       return;
     }
-    const message: ToWebview={ type: "state", state: this.state };
+    const message: ToWebview={ type: "state", state: this.runner.state };
     this.view.webview.postMessage(message);
   }
 
@@ -228,6 +226,15 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
   }
 }
 
+
+//the check mode chosen in the settings, "stage" when the value is unknown
+function readCheckModeSetting(): CheckMode {
+  const value=vscode.workspace.getConfiguration("pcditTutor").get<string>("checkMode");
+  if (value === "end") {
+    return "end";
+  }
+  return "stage";
+}
 
 
 
