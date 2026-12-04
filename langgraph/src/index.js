@@ -37,14 +37,22 @@ if (script) {
 }
 
 // 3. The session: when the checker may block the student (docs/check-mode.md), and
-//    where a scripted run stops (after C, or after D when the script has D answers).
+//    where a scripted run stops.
+//    A scripted run stops after the last stage its script answers for: after C, or after D.
+//    When the script also answers in I or T there is nothing left to stop before, so the run
+//    goes to the end of the session and the guided I and T stages are measured too.
+function scriptStopAfter(answers) {
+  if (answers.I || answers.T) return undefined;
+  return answers.D ? "D" : "C";
+}
+
 let session;
 try {
   session = createSession({
     problemId,
     checkMode: flag("--check-mode") ?? undefined,
     itMode: flag("--it-mode") ?? undefined,
-    stopAfter: script ? (script.answers.D ? "D" : "C") : undefined,
+    stopAfter: script ? scriptStopAfter(script.answers) : undefined,
   });
 } catch (error) {
   console.error(error.message);
@@ -107,6 +115,12 @@ function show(reply) {
   if (reply.summary) console.log(reply.summary);
 }
 
+// Tutor messages a guardrail refused in one stage (graph.js writes the log, nothing reads it)
+function guardrailRejections(result, key) {
+  return (result.guardrailRejections ?? []).filter((r) => r.stage === key)
+    .length;
+}
+
 // The metrics of a stage the run may never have reached
 function stageMetrics(k, result) {
   const reached =
@@ -116,6 +130,10 @@ function stageMetrics(k, result) {
     [`${k}Hints`]: result[`${k}Hints`] ?? 0,
     [`${k}IssueTurns`]: result[`${k}IssueTurns`] ?? 0,
     [`${k}Exit`]: result[`${k}Exit`] ?? null,
+    [`${k}GuardrailRejections`]: guardrailRejections(
+      result,
+      k.toUpperCase(),
+    ),
   };
 }
 
@@ -209,6 +227,8 @@ async function main() {
       dDesignJudge: result.dChecked ?? null, // steps text, verdict and reason of the last design judge call
       code: result.code ?? null, // guided mode: the code the student wrote
       tResults: result.tResults ?? null, // one entry per case the checker ran
+      // Every tutor message a guardrail refused, in every stage, with the refused text
+      guardrailRejections: result.guardrailRejections ?? [],
       review: result.review ?? null,
       reviewFinal: result.reviewFinal ?? null, // guided mode: the review after I and T
       transcript: session.transcript,

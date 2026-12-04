@@ -68,6 +68,20 @@ const State = new StateSchema({
   problemGuardrailPassed: z.boolean().optional(),
   problemGuardrailFeedback: z.string().optional(),
   problemGuardrailAttempts: z.number().int().nonnegative().optional(),
+  // Every tutor message a guardrail refused, for the run file: which stage, which guardrail,
+  // the attempt number, the refused text and the feedback sent back. Written only, read by
+  // nothing in the flow: it does not change what the guardrail accepts.
+  guardrailRejections: z
+    .array(
+      z.object({
+        stage: z.string(),
+        guard: z.string(),
+        attempt: z.number().int(),
+        message: z.string(),
+        feedback: z.string(),
+      }),
+    )
+    .optional(),
   tutorMessage: z.string().optional(),
 
   history: turns, // dialogue of P
@@ -497,7 +511,7 @@ function makeStage({
   return (doneTarget) =>
     new StateGraph(State)
       .addNode(`${key}_TUTOR`, tutorNode)
-      .addNode(`${key}_GUARD`, makeGuardNode(guard))
+      .addNode(`${key}_GUARD`, makeGuardNode(guard, key))
       .addNode(`${key}_REF`, refNode)
       .addNode(`${key}_CHECK`, checkNode)
       .addNode(`${key}_STUDENT`, studentNode)
@@ -528,7 +542,13 @@ const codeStageGuard = (state) =>
     problem: state.problem,
   });
 
-function makeGuardNode(check) {
+// Which of the two guardrails a stage uses, so a rejection says which one refused the message
+const guardNames = new Map([
+  [plainGuard, "no-code"],
+  [codeStageGuard, "no-code-fragment"],
+]);
+
+function makeGuardNode(check, key) {
   return function guardNode(state) {
     console.log("\n[guard] No-code guardrail");
     const attempts = state.problemGuardrailAttempts ?? 0;
@@ -550,6 +570,17 @@ function makeGuardNode(check) {
       problemGuardrailPassed: false,
       problemGuardrailFeedback: result.feedback,
       problemGuardrailAttempts: attempts + 1,
+      // Appended, like checkLog: the field has no reducer, so the whole list is rewritten
+      guardrailRejections: [
+        ...(state.guardrailRejections ?? []),
+        {
+          stage: key,
+          guard: guardNames.get(check) ?? "no-code",
+          attempt: attempts + 1,
+          message: state.tutorMessage ?? "",
+          feedback: result.feedback,
+        },
+      ],
     };
     if (attempts + 1 >= 3)
       update.tutorMessage =

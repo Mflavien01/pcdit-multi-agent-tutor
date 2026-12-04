@@ -120,4 +120,5 @@ it is called twice. One session is one run: create a new one to start again.
 These are not part of the interface a front end needs, and may change: `session.state`
 (the whole graph state at the last turn), `session.transcript` (every tutor and student
 turn, as written in the run files), `session.llmMetrics`, `session.runStats`, and the
-`stopAfter` option, which a scripted run uses to stop after the C or the D stage.
+`stopAfter` option, which a scripted run uses to stop after the C or the D stage. A script that
+also holds I or T answers leaves it out, so the run goes to the end of the session.
