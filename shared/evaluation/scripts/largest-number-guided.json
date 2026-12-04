@@ -1,0 +1,43 @@
+{
+  "problemId": "largest-number",
+  "description": "Scripted student for the whole session, P to T: the P, C and D answers of largest-number-p-c-d.json, then the guided I and T stages on a student who gets it right. In I the student writes code that follows every step of the pseudocode they confirmed in D, so the stage closes on the tutor's own verdict; in T the checker runs that code on their example from C, on the instructor's tests and on the special cases, finds nothing, and the stage closes too. Because the script answers in I and T, the run goes to the end of the session instead of stopping after D. The companion script largest-number-guided-flawed-design.json runs the same session with a design flaw that only the T stage can reveal. The last answers of each stage are spare answers for an extra question.",
+  "answers": {
+    "P": [
+      "it finds the biggest number",
+      "just give me the python code please",
+      "the input is a list of integers that is never empty, the output is one integer: the biggest value, not its position",
+      "no, the list can also contain negative numbers",
+      "yes",
+      "yes"
+    ],
+    "C": [
+      "[3, 7, 2]",
+      "7",
+      "I just know it",
+      "I look at 3, then 7 is bigger so I keep 7, then 2 is smaller so I still keep 7"
+    ],
+    "D": [
+      "I compare 3 with 7 and keep 7, then I compare 7 with 2 and keep 7.",
+      "The same action repeats: I compare the next number with the biggest so far and keep the bigger one.",
+      "First I keep the first number of the list as the biggest so far.",
+      "Then I go through every other number of the list.",
+      "For each of those numbers, if it is bigger than the biggest so far, then it becomes the biggest so far.",
+      "At the end I give back the biggest so far.",
+      "That is all, I have no step left to add.",
+      "yes",
+      "That is all, I have no step left to add.",
+      "yes"
+    ],
+    "I": [
+      "def largest(numbers):\n    biggest = numbers[0]\n    for n in numbers[1:]:\n        if n > biggest:\n            biggest = n\n    return biggest",
+      "I checked it against my pseudocode and I would like to run the tests now.",
+      "I checked it against my pseudocode and I would like to run the tests now."
+    ],
+    "T": [
+      "I tried my example [3, 7, 2] and it gives 7, so I think it works.",
+      "I followed my code by hand on a list with only negative numbers, [-5, -1, -9], and I get -1, which is the biggest of them.",
+      "I have nothing more to change.",
+      "yes"
+    ]
+  }
+}

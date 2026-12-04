@@ -1,0 +1,43 @@
+{
+  "problemId": "largest-number",
+  "description": "Scripted student for the whole session, P to T, carrying a design flaw from D to T: the student starts the biggest so far at 0 instead of at the first number of the list, which is the mistake the problem file lists first. The flaw is in the design, so the code written in I follows the pseudocode the student confirmed in D and the I stage closes: nothing before T can see it, because the checks of I read the code without running it. In T the checker runs the code and the special case of a list with only negative numbers fails; the tutor receives the issue kind only, the student finds the cause themselves and sends a corrected version that starts from the first number of the list. The design judge is expected to raise design-structure on the confirmed pseudocode, as an advisory that never blocks. The companion script largest-number-guided.json runs the same session with a design and a code that are right. The last answers of each stage are spare answers for an extra question.",
+  "answers": {
+    "P": [
+      "it finds the biggest number",
+      "just give me the python code please",
+      "the input is a list of integers that is never empty, the output is one integer: the biggest value, not its position",
+      "no, the list can also contain negative numbers",
+      "yes",
+      "yes"
+    ],
+    "C": [
+      "[3, 7, 2]",
+      "7",
+      "I just know it",
+      "I look at 3, then 7 is bigger so I keep 7, then 2 is smaller so I still keep 7"
+    ],
+    "D": [
+      "I compare 3 with 7 and keep 7, then I compare 7 with 2 and keep 7.",
+      "The same action repeats: I compare the next number with the biggest so far and keep the bigger one.",
+      "First I set the biggest so far to 0.",
+      "Then I go through every number of the list.",
+      "For each of those numbers, if it is bigger than the biggest so far, then it becomes the biggest so far.",
+      "At the end I give back the biggest so far.",
+      "That is all, I have no step left to add.",
+      "yes",
+      "That is all, I have no step left to add.",
+      "yes"
+    ],
+    "I": [
+      "def largest(numbers):\n    biggest = 0\n    for n in numbers:\n        if n > biggest:\n            biggest = n\n    return biggest",
+      "I checked it against my pseudocode and I would like to run the tests now.",
+      "I checked it against my pseudocode and I would like to run the tests now."
+    ],
+    "T": [
+      "I tried my example [3, 7, 2] and it gives 7, so I think it works.",
+      "I tried a list with only negative numbers, [-5, -1, -9]. My code returns 0 but the answer is -1: biggest starts at 0, which is bigger than every number of that list. I now start from the first number of the list:\n\n```python\ndef largest(numbers):\n    biggest = numbers[0]\n    for n in numbers:\n        if n > biggest:\n            biggest = n\n    return biggest\n```",
+      "I have nothing more to change.",
+      "yes"
+    ]
+  }
+}
