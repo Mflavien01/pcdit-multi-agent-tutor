@@ -96,6 +96,7 @@
     "compile-tests": "tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
     "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "test:unit": "npm run compile-tests && mocha --ui tdd \"out/test/**/*.test.js\"",
     "check-types": "tsc --noEmit && tsc --noEmit -p media/tsconfig.json",
     "lint": "eslint src",
     "test": "vscode-test"

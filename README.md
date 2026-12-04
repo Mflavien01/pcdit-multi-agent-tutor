@@ -129,10 +129,17 @@ no real key, belongs in the repository.
 ```bash
 cd langgraph
 node src/index.js                      # largest-number, the default
-node src/index.js second-largest       # any file name in shared/datasets/problems/, without .json
+node src/index.js second-largest       # a file name in shared/datasets/problems/, without .json
 node src/index.js largest-number --check-mode end
 node src/index.js largest-number --it-mode generated
 ```
+
+**Only a problem that has a reference file in `shared/datasets/references/` can be run.**
+The P type check, the C check and the I and T checks all read
+`shared/datasets/references/<id>.json`, so a problem of `shared/datasets/problems/` without
+one ends the session in the middle of P. Today that means `largest-number`,
+`balanced-brackets` and `second-largest`. Adding a problem means adding both files, and the
+checker runs the reference solution with a single argument, so the function must take one.
 
 One answer per line. In I and T, a code answer is closed by a line holding only `END`,
 because the terminal reads one line at a time. At the end the session writes a run file to
