@@ -1,5 +1,3 @@
-//pure logic on an array of lines, no vscode import so it can be unit tested
-
 import { parseDesignSummary } from "../panel/summaryParsers";
 
 export interface CommentBlock {
@@ -34,6 +32,24 @@ export function commentPrefixFor(languageId: string): string | null {
 
 export function isCommentLine(line: string, prefix: string): boolean {
   return line.trimStart().startsWith(prefix);
+}
+
+
+//the code without the lines that are only a comment, a comment at the end of a code line is kept blank lines at the start and at the end are dropped, the other blank lines are kept
+export function stripCommentLines(lines: string[], prefix: string): string {
+  const kept: string[]=[];
+  for (const line of lines) {
+    if (isCommentLine(line, prefix)===false) {
+      kept.push(line.trimEnd());
+    }
+  }
+  while (kept.length > 0 && kept[0].length===0) {
+    kept.shift();
+  }
+  while (kept.length >0 && kept[kept.length- 1].length===0) {
+    kept.pop();
+  }
+  return kept.join("\n");
 }
 
 

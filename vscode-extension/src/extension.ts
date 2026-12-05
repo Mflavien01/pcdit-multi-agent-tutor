@@ -12,11 +12,14 @@ let lastEditor: vscode.TextEditor | undefined;
 //called when the extension is activated (when the panel view is opened)
 export function activate(context: vscode.ExtensionContext) {
   const provider=new TutorViewProvider(context.extensionUri);
-  lastEditor=vscode.window.activeTextEditor;
+  if (isStudentEditor(vscode.window.activeTextEditor)) {
+    lastEditor=vscode.window.activeTextEditor;
+  }
 
   context.subscriptions.push(
     vscode.window.onDidChangeActiveTextEditor((editor) => {
-      if (editor !== undefined) {
+      //the output panel and the debug console are text editors too, they must not be sent
+      if (isStudentEditor(editor)) {
         lastEditor=editor;
       }
     })
@@ -53,7 +56,7 @@ export function deactivate() {}
 
 
 
-//send the selection, or else the function at I and T, or else the comment block, or else the current line
+//send the selection, or else the whole file at I and T, or else the comment block, or else the current line
 async function sendComment(provider: TutorViewProvider) {
   const editor=findEditor();
   if (editor === undefined) {
@@ -62,22 +65,51 @@ async function sendComment(provider: TutorViewProvider) {
   }
 
   const chosen=readTextToSend(editor, provider.getStage());
+  if (chosen.text.trim().length===0) {
+    vscode.window.showInformationMessage("nothing to send: write your answer in the editor first");
+    return;
+  }
+
   const file=path.basename(editor.document.fileName);
-  const label=sourceLabel(file, chosen.range.start.line, chosen.range.end.line);
+  let label=file;
+  if (chosen.kind !=="file") {
+    label=sourceLabel(file, chosen.range.start.line, chosen.range.end.line);
+  }
 
   await provider.reveal();
   provider.sendFromEditor(chosen.text, label);
 }
 
 
-//the active text editor, or else the last one if its file is still open
+//a saved or untitled file, not the output panel, the debug console or a git diff
+function isStudentEditor(editor: vscode.TextEditor | undefined): editor is vscode.TextEditor {
+  if (editor===undefined) {
+    return false;
+  }
+  const scheme=editor.document.uri.scheme;
+  return scheme==="file" || scheme=== "untitled";
+}
+
+
+//the active text editor or the last one if its file is still open or a visible one; when the panel button is clicked the panel has the focus and there is no active text editor
 function findEditor(): vscode.TextEditor | undefined {
   const active=vscode.window.activeTextEditor;
-  if (active !== undefined) {
+  if (isStudentEditor(active)) {
     return active;
   }
   if (lastEditor !== undefined && lastEditor.document.isClosed === false) {
+    //the same file may now be shown by another editor object, which has the current cursor
+    for (const visible of vscode.window.visibleTextEditors) {
+      if (visible.document===lastEditor.document) {
+        return visible;
+      }
+    }
     return lastEditor;
+  }
+  for (const visible of vscode.window.visibleTextEditors) {
+    if (isStudentEditor(visible)) {
+      return visible;
+    }
   }
   return undefined;
 }

@@ -88,32 +88,52 @@ suite("choose text to send", () => {
 
 
 
-  suite("function at stages I and T", () => {
-    test("sends the whole function at stage I", () => {
+  suite("whole file at stages I and T", () => {
+    test("sends the whole file without the comment lines at stage I", () => {
       const choice=chooseTextToSend(python, 5, null, "python", "I");
-      assert.strictEqual(choice.kind, "function");
+      assert.strictEqual(choice.kind, "file");
       assert.strictEqual(choice.startLine, 0);
-      assert.strictEqual(choice.endLine, 6);
-      assert.ok(choice.text.startsWith("def largest(numbers):"));
-      assert.ok(choice.text.endsWith("    return biggest"));
+      assert.strictEqual(choice.endLine, 8);
+      assert.strictEqual(
+        choice.text,
+        "def largest(numbers):\n" +
+          "    biggest = numbers[0]\n" +
+          "    return biggest\n" +
+          "\n" +
+          "print(largest([3, 7, 2]))"
+      );
     });
 
-    test("sends the whole function at stage T, even from a comment", () => {
+    test("sends the whole file at stage T, even when the cursor is on a comment", () => {
       const choice=chooseTextToSend(python, 2, null, "python", "T");
-      assert.strictEqual(choice.kind, "function");
-      assert.strictEqual(choice.startLine, 0);
-      assert.strictEqual(choice.endLine, 6);
+      assert.strictEqual(choice.kind, "file");
+      assert.ok(choice.text.includes("print(largest([3, 7, 2]))"));
+      assert.strictEqual(choice.text.includes("#"), false);
     });
 
-    test("sends the line when the cursor is outside any function", () => {
-      const choice=chooseTextToSend(python, 8, null, "python", "I");
-      assert.strictEqual(choice.kind, "line");
-      assert.strictEqual(choice.text, "print(largest([3, 7, 2]))");
+    test("the selection still wins at stage I", () => {
+      const selection={ startLine: 6, endLine: 6, text: "    return biggest" };
+      const choice=chooseTextToSend(python, 6, selection, "python", "I");
+      assert.strictEqual(choice.kind, "selection");
+      assert.strictEqual(choice.text, "    return biggest");
     });
 
-    test("sends the comment block in a typescript file at stage I", () => {
+    test("removes the // comment lines in a typescript file", () => {
       const choice=chooseTextToSend(typescript, 1, null, "typescript", "I");
-      assert.strictEqual(choice.kind, "comment");
+      assert.strictEqual(choice.kind, "file");
+      assert.strictEqual(choice.text, "const x = 1;");
+    });
+
+    test("sends the file as it is for an unknown language", () => {
+      const choice=chooseTextToSend(["", "# not a comment here", ""], 0, null, "plaintext", "T");
+      assert.strictEqual(choice.kind, "file");
+      assert.strictEqual(choice.text, "# not a comment here");
+    });
+
+    test("an empty file gives an empty text", () => {
+      const choice=chooseTextToSend([""], 0, null, "python", "I");
+      assert.strictEqual(choice.kind, "file");
+      assert.strictEqual(choice.text, "");
     });
   });
 

@@ -2,12 +2,13 @@
 
 import * as vscode from "vscode";
 import type { Stage } from "../agent/types";
-import { chooseTextToSend, LineSelection } from "./chooseText";
+import { chooseTextToSend, LineSelection, TextChoice } from "./chooseText";
 import { commentPrefixFor, findCommentBlock } from "./commentLines";
 
 export interface EditorText {
   text: string;
   range: vscode.Range;
+  kind:TextChoice["kind"];
 }
 
 export interface EditorCommentBlock {
@@ -27,7 +28,7 @@ export function getDocumentLines(document: vscode.TextDocument): string[] {
 }
 
 
-//the text to send to the tutor: selection, function at I and T, comment block or current line
+//the text to send to the tutor: selection, whole file at I and T, comment block or current line
 export function readTextToSend(editor: vscode.TextEditor, stage: Stage): EditorText {
   const document=editor.document;
   const selection=readLineSelection(editor);
@@ -44,9 +45,13 @@ export function readTextToSend(editor: vscode.TextEditor, stage: Stage): EditorT
     if (choice.endLine !== end.line) {
       end=document.lineAt(choice.endLine).range.end;
     }
-    return { text: choice.text, range: new vscode.Range(editor.selection.start, end) };
+    return { text: choice.text, range: new vscode.Range(editor.selection.start, end), kind: choice.kind };
   }
-  return { text: choice.text, range: wholeLinesRange(document, choice.startLine, choice.endLine) };
+  return {
+    text: choice.text,
+    range: wholeLinesRange(document, choice.startLine, choice.endLine),
+    kind: choice.kind,
+  };
 }
 
 
