@@ -1,7 +1,7 @@
 //choose what to send to the tutor, pure logic with no vscode import so it can be unit tested
 
 import type { Stage } from "../agent/types";
-import { commentPrefixFor, findCommentBlock, findPythonFunction } from "./commentLines";
+import { commentPrefixFor, findCommentBlock, stripCommentLines } from "./commentLines";
 
 export interface LineSelection {
   startLine: number;
@@ -13,12 +13,12 @@ export interface TextChoice {
   text: string;
   startLine: number;
   endLine: number;
-  kind: "selection" | "function" | "comment" | "line";
+  kind: "selection" | "file" | "comment" | "line";
 }
 
 
 
-//the selection, or else the function at stages I and T, or else the comment block, or else the current line
+//the selection, or else the whole file at stages I and T, or else the comment block, or else the current line
 export function chooseTextToSend(
   lines: string[],
   cursorLine: number,
@@ -35,15 +35,18 @@ export function chooseTextToSend(
     };
   }
 
-  //while coding and testing the student wants feedback on the whole function
-  if ((stage === "I" || stage === "T") && languageId === "python") {
-    const func=findPythonFunction(lines, cursorLine);
-    if (func !== null) {
-      return { text: func.text, startLine: func.startLine, endLine: func.endLine, kind: "function" };
+  const prefix=commentPrefixFor(languageId);
+
+  //while coding and testing the whole file is sent, without the pseudocode comment lines
+  if (stage === "I" || stage === "T") {
+    //blank lines at the start and the end are dropped, the indentation of the first line is kept
+    let text=lines.join("\n").replace(/^(\s*\n)+/, "").trimEnd();
+    if (prefix!== null) {
+      text=stripCommentLines(lines, prefix);
     }
+    return { text: text, startLine: 0, endLine: Math.max(lines.length - 1, 0), kind: "file" };
   }
 
-  const prefix=commentPrefixFor(languageId);
   if (prefix !== null) {
     const block=findCommentBlock(lines, cursorLine, prefix);
     if (block !== null) {

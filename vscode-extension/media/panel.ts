@@ -591,12 +591,12 @@ function renderComposerSendRow(state: PanelState): HTMLElement {
   const chipName=el("span", "chip-name", chipText);
   chip.appendChild(chipName);
 
-  //while coding and testing the shortcut sends the function under the cursor
+  //while coding and testing the shortcut sends the whole file, without the comment lines
   let sendLabel="Send comments ";
-  let sendTitle="Send the comments under the cursor";
+  let sendTitle="Send the selection, or else the comments under the cursor";
   if (state.stage === "I" || state.stage === "T") {
     sendLabel="Send code ";
-    sendTitle="Send the function under the cursor";
+    sendTitle="Send the selection, or else the whole file without its comment lines";
   }
   const sendButton=el("button", "btn btn-primary send-btn");
   sendButton.setAttribute("title", sendTitle);

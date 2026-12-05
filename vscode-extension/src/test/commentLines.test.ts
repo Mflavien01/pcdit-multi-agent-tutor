@@ -5,6 +5,7 @@ import {
   findPythonFunction,
   formatCommentLines,
   formatDesignComments,
+  stripCommentLines,
 } from "../editor/commentLines";
 
 
@@ -84,6 +85,42 @@ suite("comment lines", () => {
       assert.strictEqual(block.endLine, 2);
       assert.strictEqual(block.indent, "  ");
       assert.strictEqual(block.text, "keep the first one\nloop on the rest");
+    });
+  });
+
+
+
+  suite("strip comment lines", () => {
+    test("removes the lines that are only a comment, at any indentation", () => {
+      const lines=[
+        "def largest(numbers):",
+        "    # keep the first number",
+        "    biggest = numbers[0]",
+        "        # nested step",
+        "    return biggest",
+      ];
+      assert.strictEqual(
+        stripCommentLines(lines, "#"),
+        "def largest(numbers):\n    biggest = numbers[0]\n    return biggest"
+      );
+    });
+
+    test("keeps a comment at the end of a code line", () => {
+      const lines=["biggest = 0  # wrong for negative numbers"];
+      assert.strictEqual(stripCommentLines(lines, "#"), "biggest = 0  # wrong for negative numbers");
+    });
+
+    test("drops the blank lines at the start and the end, keeps the ones inside", () => {
+      const lines=["# header", "", "x = 1", "", "y = 2", "   ", "# end"];
+      assert.strictEqual(stripCommentLines(lines, "#"), "x = 1\n\ny = 2");
+    });
+
+    test("a file with only comments gives an empty text", () => {
+      assert.strictEqual(stripCommentLines(["# one", "    # two"], "#"), "");
+    });
+
+    test("works with the // prefix", () => {
+      assert.strictEqual(stripCommentLines(["// step", "const x = 1; // note"], "//"), "const x = 1; // note");
     });
   });
 
