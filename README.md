@@ -9,8 +9,12 @@
   <img alt="Frameworks" src="https://img.shields.io/badge/frameworks-LangGraph.js%20%7C%20CrewAI-teal.svg">
   <img alt="Front end" src="https://img.shields.io/badge/front%20end-VS%20Code%20extension-purple.svg">
   <img alt="Model" src="https://img.shields.io/badge/model-Gemini%203.5%20Flash%20via%20OpenRouter-orange.svg">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey.svg">
   <img alt="Status" src="https://img.shields.io/badge/status-complete-success.svg">
 </p>
+
+**Authors:** Flavien Mathieu, Marine Krebs, Gosse Zandstra · **Supervisor:** Dr Oka Kurniawan (ISTD)<br>
+Built during the IROP Max research programme at the Singapore University of Technology and Design (SUTD), Fall 2026.
 
 A tutor that walks a first-year programming student through **PCDIT**, a method that puts
 understanding before code: **P**roblem (define the input, the output and what the function
@@ -305,3 +309,11 @@ cd vscode-extension && npm test
 - **Agent design**: E. Schluntz and B. Zhang, *Building effective agents*, 2024. [link](https://www.anthropic.com/engineering/building-effective-agents)
 - **LLM as a judge**: L. Zheng et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, NeurIPS 2023.
 - **Frameworks**: [LangGraph.js](https://langchain-ai.github.io/langgraphjs/) · [CrewAI](https://docs.crewai.com/) · [OpenRouter](https://openrouter.ai/docs)
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). The PCDIT framework itself is described in the
+paper cited above and its worksheets are published at
+[kurniawano/pcdit](https://github.com/kurniawano/pcdit).
