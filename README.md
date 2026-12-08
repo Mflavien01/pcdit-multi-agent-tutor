@@ -1,5 +1,17 @@
 # PCDIT Multi-Agent Tutor
 
+> *Can a multi-agent LLM system guide a novice programmer from a problem statement to tested
+> code, without ever writing the code for them?*
+
+<p align="left">
+  <img alt="Node" src="https://img.shields.io/badge/node-20+-green.svg">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.11-blue.svg">
+  <img alt="Frameworks" src="https://img.shields.io/badge/frameworks-LangGraph.js%20%7C%20CrewAI-teal.svg">
+  <img alt="Front end" src="https://img.shields.io/badge/front%20end-VS%20Code%20extension-purple.svg">
+  <img alt="Model" src="https://img.shields.io/badge/model-Gemini%203.5%20Flash%20via%20OpenRouter-orange.svg">
+  <img alt="Status" src="https://img.shields.io/badge/status-complete-success.svg">
+</p>
+
 A tutor that walks a first-year programming student through **PCDIT**, a method that puts
 understanding before code: **P**roblem (define the input, the output and what the function
 must do), **C**oncrete cases (solve one small example by hand), **D**esign (write the
@@ -11,6 +23,65 @@ The repository holds **two implementations** of the same tutor, one on LangGraph
 (JavaScript) and one on CrewAI (Python), built on the same problems, prompts, schemas and
 reference answers, so that the two frameworks can be measured against each other. It also
 holds a VS Code extension that is the student-facing interface of the LangGraph one.
+
+<p align="center">
+  <img src="docs/images/stage-i-copy-to-editor.png" alt="The VS Code extension in stage I: the confirmed pseudocode copied into the file, the student's code written between the steps, and the side panel" width="900">
+  <br>
+  <em>Stage I in the extension: the confirmed design is copied into the file, the student writes the code between its steps.</em>
+</p>
+
+---
+
+## TL;DR
+
+- **One tutor, two frameworks, same behaviour.** On the same scripted student and the same
+  model, LangGraph and CrewAI make the same number of calls from P to C; LangGraph uses 7 %
+  fewer tokens, CrewAI takes 8 % less time. LangGraph was kept because the extension can load
+  it directly.
+- **Code decides where it can, an LLM only where meaning must be judged.** A hybrid type check
+  matches the accuracy of an LLM-only judge (46/47) with 47 % fewer LLM calls and no false
+  rejection.
+- **The tutor as a scribe, not an author.** In D the tutor writes the student's own steps into
+  the pseudocode instead of suggesting them. Turns double (4 to 8), but every design is
+  accepted (12/12) and the token spread between runs falls from ±46 % to ±4 %.
+- **The checker never gives the answer.** It sends the tutor issue kinds only. In eight
+  complete guided sessions, P to T, the student finds the edge-case bug of the flawed design
+  by testing, and the no-code guardrail rejects none of the 24 tutor messages in I and T.
+- **Every number is reproducible.** Scripted runs, committed run files and generated tables;
+  the commands are in [Evaluation](#evaluation).
+
+## Results at a glance
+
+| What was measured | Result | Where |
+|---|---|---|
+| LangGraph vs CrewAI, P to C | same calls; LangGraph −7 % tokens, CrewAI −8 % time | `shared/evaluation/comparison-checked-runs.md` |
+| Type check in P: rules, LLM judge, hybrid | hybrid 46/47, 47 % fewer LLM calls, 0 false rejection | `shared/evaluation/type_check/` |
+| D stage: trace (v1) vs scribe (v2) | 12/12 designs accepted, token spread ±46 % → ±4 %, +25 % tokens | `shared/evaluation/comparison-checked-runs-notes.md` |
+| Design judge vs hand labels | 54/54 judgements agree | `shared/evaluation/design_judge/` |
+| Guided sessions P to T, correct design | 26.2 ± 0.5 calls, 53,712 ± 942 tokens | `shared/evaluation/runs/` |
+| Guided sessions P to T, flawed design | 29.0 ± 0.8 calls, 62,133 ± 3,015 tokens | `shared/evaluation/runs/` |
+| No-code guardrail in I and T | 0 rejections on 24 tutor messages | `shared/evaluation/runs/` |
+| Tests | extension 72, LangGraph 11, checker 31, all passing | see [Evaluation](#evaluation) |
+
+Every measured run uses the same model, `google/gemini-3.5-flash` through OpenRouter, set in
+`shared/config/llm-policy.json`.
+
+## Contributions
+
+1. **A PCDIT tutor built twice**, on LangGraph (JavaScript) and CrewAI (Python), over the same
+   prompts, problems, schemas and reference answers, so that the two frameworks can be
+   compared on equal terms.
+2. **A checker that grades without telling.** Deterministic Python where possible, an LLM
+   judge where not, and only issue kinds passed to the tutor, so the student finds the
+   mistake.
+3. **A scribe D stage** that turns the student's own words into pseudocode, one step at a
+   time.
+4. **A VS Code extension** that loads the agent at run time: the student writes the design and
+   the code in the editor and talks to the tutor in a side panel.
+5. **A reproducible evaluation**: scripted students, committed run files, generated comparison
+   tables and a measured advisory design judge.
+
+---
 
 ## Architecture
 
@@ -223,3 +294,14 @@ cd vscode-extension && npm test
 | `crewai/README.md` | the CrewAI baseline and how to run it at the comparison tag |
 | `vscode-extension/README.md` | the extension: layout, build, tests |
 | `prompt-engineering/README.md` | how a prompt version is measured before it is adopted |
+
+---
+
+## References
+
+- **PCDIT**: O. Kurniawan et al., *Steps Before Syntax: Helping Novice Programmers Solve Problems using the PCDIT Framework*, HICSS-55, 2022. [doi:10.24251/HICSS.2022.121](https://doi.org/10.24251/HICSS.2022.121) · [worksheets](https://github.com/kurniawano/pcdit)
+- **CodeHinter**: O. Kurniawan et al., *Designing for Novice Debuggers: A Pilot Study on an AI-Assisted Debugging Tool*, Koli Calling 2025. [doi:10.1145/3769994.3769997](https://doi.org/10.1145/3769994.3769997)
+- **CodeHelp**: M. Liffiton et al., *CodeHelp: Using Large Language Models with Guardrails for Scalable Support in Programming Classes*, Koli Calling 2023. [arXiv:2308.06921](https://arxiv.org/abs/2308.06921)
+- **Agent design**: E. Schluntz and B. Zhang, *Building effective agents*, 2024. [link](https://www.anthropic.com/engineering/building-effective-agents)
+- **LLM as a judge**: L. Zheng et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, NeurIPS 2023.
+- **Frameworks**: [LangGraph.js](https://langchain-ai.github.io/langgraphjs/) · [CrewAI](https://docs.crewai.com/) · [OpenRouter](https://openrouter.ai/docs)
