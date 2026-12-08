@@ -2,7 +2,9 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { TutorViewProvider } from "./panel/TutorViewProvider";
 import { sourceLabel } from "./editor/chooseText";
-import { readTextToSend } from "./editor/readEditor";
+import { getDocumentLines, readTextToSend } from "./editor/readEditor";
+import { designInsertPoint } from "./editor/commentLines";
+import { insertDesignComments } from "./editor/writeEditor";
 
 
 //the last text editor, because the panel takes the focus when its button is clicked
@@ -42,6 +44,12 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
+  context.subscriptions.push(
+    vscode.commands.registerCommand("pcditTutor.copyToEditor", () => {
+      copyToEditor(provider);
+    })
+  );
+
   //also the + button in the view title bar
   context.subscriptions.push(
     vscode.commands.registerCommand("pcditTutor.newSession", async () => {
@@ -78,6 +86,30 @@ async function sendComment(provider: TutorViewProvider) {
 
   await provider.reveal();
   provider.sendFromEditor(chosen.text, label);
+}
+
+
+//write the confirmed design as comments in the file, under the def or at the cursor
+async function copyToEditor(provider:TutorViewProvider) {
+  const design=provider.getConfirmedDesign();
+  if (design===null) {
+    vscode.window.showInformationMessage("Confirm the design first");
+    return;
+  }
+  const editor=findEditor();
+  if (editor===undefined) {
+    vscode.window.showInformationMessage("Open a file first");
+    return;
+  }
+
+  const lines=getDocumentLines(editor.document);
+  const point=designInsertPoint(lines,editor.selection.active.line);
+  const done=await insertDesignComments(editor,point,design);
+  if (done ===false) {
+    vscode.window.showInformationMessage("The design could not be copied to the file");
+    return;
+  }
+  provider.setReplaced(path.basename(editor.document.fileName));
 }
 
 

@@ -1,6 +1,8 @@
 import * as assert from "assert";
 import {
+  cleanDesignSummary,
   commentPrefixFor,
+  designInsertPoint,
   findCommentBlock,
   findPythonFunction,
   formatCommentLines,
@@ -239,6 +241,92 @@ suite("comment lines", () => {
     test("writes the lines as they are when it is not a D summary", () => {
       const result=formatDesignComments("keep the first\ngive it back", "#", "");
       assert.deepStrictEqual(result, ["# keep the first", "# give it back"]);
+    });
+  });
+
+
+  suite("clean design summary", () => {
+    test("removes the notes and keeps the steps", () => {
+      const summary="1. Set biggest to the first number\n(note: the list is not empty)\n2. For each number";
+      assert.strictEqual(
+        cleanDesignSummary(summary),
+        "1. Set biggest to the first number\n2. For each number"
+      );
+    });
+
+    test("removes the no step yet line", () => {
+      assert.strictEqual(cleanDesignSummary("(no step yet)"), "");
+    });
+
+    test("gives numbered and indented comments once cleaned", () => {
+      const summary="1. For each number\n(note: from the start)\n1.1 If number > biggest\n2. Return biggest";
+      assert.deepStrictEqual(formatDesignComments(cleanDesignSummary(summary), "#", "    "), [
+        "    # 1. For each number",
+        "    #     1.1 If number > biggest",
+        "    # 2. Return biggest",
+      ]);
+    });
+  });
+
+
+  suite("design insert point", () => {
+    test("goes under the def of the function around the cursor", () => {
+      const lines=["def largest(numbers):", "    pass"];
+      assert.deepStrictEqual(designInsertPoint(lines, 1), { line: 1, indent: "    " });
+    });
+
+    test("goes after a docstring on one line", () => {
+      const lines=["def largest(numbers):", "    \"\"\"Return the largest number.\"\"\"", "    pass"];
+      assert.deepStrictEqual(designInsertPoint(lines, 2), { line: 2, indent: "    " });
+    });
+
+    test("goes after a docstring on several lines", () => {
+      const lines=["def largest(numbers):", "    '''", "    Return the largest number.", "    '''", "    pass"];
+      assert.deepStrictEqual(designInsertPoint(lines, 0), { line: 4, indent: "    " });
+    });
+
+    test("uses the first def of the file when the cursor is outside a function", () => {
+      const lines=["import math", "", "def largest(numbers):", "    pass", "", "print(largest([1]))"];
+      assert.deepStrictEqual(designInsertPoint(lines, 5), { line: 3, indent: "    " });
+    });
+
+    test("adds 4 spaces to the def indent when the body is empty", () => {
+      const lines=["class Finder:", "    def largest(self, numbers):"];
+      assert.deepStrictEqual(designInsertPoint(lines, 1), { line: 2, indent: "        " });
+    });
+
+    test("goes at the cursor line when there is no def", () => {
+      const lines=["numbers = [3, 1, 2]", "    ", "print(numbers)"];
+      assert.deepStrictEqual(designInsertPoint(lines, 1), { line: 1, indent: "    " });
+    });
+  });
+
+
+  suite("design insert point and docstrings", () => {
+    test("goes after a docstring on one line", () => {
+      const lines=["def largest(numbers):", "    \"\"\"Return the biggest number.\"\"\"", "    pass"];
+      assert.deepStrictEqual(designInsertPoint(lines, 0), { line: 2, indent: "    " });
+    });
+
+    test("goes after a docstring on three lines", () => {
+      const lines=[
+        "def largest(numbers):",
+        "    \"\"\"",
+        "    Return the biggest number.",
+        "    \"\"\"",
+        "    pass",
+      ];
+      assert.deepStrictEqual(designInsertPoint(lines, 0), { line: 4, indent: "    " });
+    });
+
+    test("goes after a docstring written with single quotes", () => {
+      const lines=["def largest(numbers):", "    '''Return the biggest number.'''", "    pass"];
+      assert.deepStrictEqual(designInsertPoint(lines, 0), { line: 2, indent: "    " });
+    });
+
+    test("goes just under the def when there is no docstring", () => {
+      const lines=["def largest(numbers):", "    pass"];
+      assert.deepStrictEqual(designInsertPoint(lines, 0), { line: 1, indent: "    " });
     });
   });
 });

@@ -44,6 +44,10 @@
         "title": "PCDIT Tutor: Send comment or selection"
       },
       {
+        "command": "pcditTutor.copyToEditor",
+        "title": "PCDIT Tutor: Copy design to editor"
+      },
+      {
         "command": "pcditTutor.newSession",
         "title": "New session",
         "category": "PCDIT Tutor",

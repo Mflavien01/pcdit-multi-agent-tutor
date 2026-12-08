@@ -76,6 +76,12 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
       return;
     }
 
+    if (message.type==="copyToEditor") {
+      //the command finds the last text editor, like send code
+      vscode.commands.executeCommand("pcditTutor.copyToEditor");
+      return;
+    }
+
     if (message.type === "sendComments") {
       //same as the shortcut, the command uses the last text editor since the panel has the focus
       vscode.commands.executeCommand("pcditTutor.sendComment");
@@ -123,6 +129,12 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
 
   public newSession() {
     this.runner.newSession();
+  }
+
+
+  //the design the student confirmed in D, null before the confirmation
+  public getConfirmedDesign(): string | null {
+    return this.runner.state.confirmedDesign;
   }
 
 

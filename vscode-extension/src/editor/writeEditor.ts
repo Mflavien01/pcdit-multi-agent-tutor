@@ -1,7 +1,13 @@
 //write comments back in the editor, and keep the last change so it can be undone and applied again
 
 import * as vscode from "vscode";
-import { commentPrefixFor, formatDesignComments, indentOf } from "./commentLines";
+import {
+  cleanDesignSummary,
+  commentPrefixFor,
+  formatDesignComments,
+  indentOf,
+  InsertPoint,
+} from "./commentLines";
 
 interface LastReplace {
   uri: vscode.Uri;
@@ -40,6 +46,48 @@ export async function replaceCommentBlock(
     uri: document.uri,
     start: range.start,
     originalText: originalText,
+    newText: newText,
+    applied: true,
+  };
+  return true;
+}
+
+
+//insert the confirmed design as comments before the given line, nothing in the file is replaced, so undo removes the inserted lines and apply again writes them back
+export async function insertDesignComments(
+  editor: vscode.TextEditor,
+  point: InsertPoint,
+  summary: string
+): Promise<boolean> {
+  const document=editor.document;
+  let prefix=commentPrefixFor(document.languageId);
+  if (prefix ===null) {
+    prefix="#";
+  }
+  const commentLines=formatDesignComments(cleanDesignSummary(summary), prefix, point.indent);
+  if (commentLines.length===0) {
+    return false;
+  }
+  const eol=endOfLine(document);
+  const block=commentLines.join(eol);
+
+  let start=new vscode.Position(point.line, 0);
+  let newText=block + eol;
+  //after the last line of the file there is no line to insert before
+  if (point.line >= document.lineCount) {
+    const lastLine=document.lineAt(document.lineCount - 1);
+    start=lastLine.range.end;
+    newText=eol + block;
+  }
+
+  const done=await replaceText(document.uri, new vscode.Range(start, start), newText);
+  if (done===false) {
+    return false;
+  }
+  lastReplace={
+    uri: document.uri,
+    start: start,
+    originalText: "",
     newText: newText,
     applied: true,
   };
