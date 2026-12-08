@@ -10,6 +10,7 @@ export type FromWebview =
   | { type: "confirm" }
   | { type: "edit" }
   | { type: "undoReplace" }
+  | { type: "copyToEditor" }
   | { type: "showStage"; stage: "P" | "C" | "D" | "I" | "T" }
   | { type: "setCheckMode"; mode: "stage" | "end" }
   | { type: "newSession" };

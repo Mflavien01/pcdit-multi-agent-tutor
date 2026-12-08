@@ -13,6 +13,12 @@ export interface CodeBlock {
   text: string;
 }
 
+//where the design comments go: before this line, with this indentation
+export interface InsertPoint {
+  line: number;
+  indent: string;
+}
+
 
 
 //the comment prefix of a language, or null if we do not know it
@@ -228,4 +234,109 @@ function nonBlankLines(text: string): string[] {
     }
   }
   return result;
+}
+
+
+
+
+//the D summary without the lines that aren't steps
+export function cleanDesignSummary(summary: string): string {
+  const kept: string[]=[];
+  const raw=summary.split("\n");
+  for (const line of raw) {
+    const trimmed=line.trim();
+    if (trimmed ==="(no step yet)") {
+      continue;
+    }
+    if (trimmed.startsWith("(note:")) {
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join("\n");
+}
+
+
+
+
+//under the def of the function around the cursor or else under the first def of the file,after the docstring if there is one; with no def at all, at the cursor line
+export function designInsertPoint(lines: string[],cursorLine: number): InsertPoint {
+  let block=findPythonFunction(lines,cursorLine);
+  if (block===null) {
+    block=findFirstFunction(lines);
+  }
+
+  if (block===null) {
+    let line=cursorLine;
+    if (line <0) {
+      line=0;
+    }
+    if (line >=lines.length) {
+      line=lines.length -1;
+    }
+    return { line: line, indent: indentOf(lines[line]) };
+  }
+
+  return {
+    line: lineAfterDocstring(lines,block),
+    indent: bodyIndent(lines,block),
+  };
+}
+
+
+function findFirstFunction(lines: string[]): CodeBlock | null {
+  for (let i=0; i < lines.length; i++) {
+    if (isDefLine(lines[i])) {
+      return findPythonFunction(lines, i);
+    }
+  }
+  return null;
+}
+
+
+//indent of the first line of the body, or the def indent plus 4 spaces when the body is empty
+function bodyIndent(lines: string[], block: CodeBlock): string {
+  for (let i=block.startLine + 1; i <= block.endLine; i++) {
+    if (lines[i].trim().length > 0) {
+      return indentOf(lines[i]);
+    }
+  }
+  return indentOf(lines[block.startLine]) + "    ";
+}
+
+
+//the line just after the docstring that starts the body or the line under the def if there is none
+function lineAfterDocstring(lines: string[], block: CodeBlock): number {
+  const firstBodyLine=block.startLine + 1;
+  let start=firstBodyLine;
+  while (start <= block.endLine && lines[start].trim().length === 0) {
+    start=start + 1;
+  }
+  if (start > block.endLine) {
+    return firstBodyLine;
+  }
+
+  const first=lines[start].trim();
+  let quote="";
+  if (first.startsWith("\"\"\"")) {
+    quote="\"\"\"";
+  }
+  else if (first.startsWith("'''")) {
+    quote="'''";
+  }
+  if (quote.length===0) {
+    return firstBodyLine;
+  }
+
+  //a docstring on 1line
+  if (first.indexOf(quote, 3) >= 0) {
+    return start + 1;
+  }
+  for (let i=start + 1; i<= block.endLine;i++) {
+    if (lines[i].indexOf(quote) >=0) {
+      return i + 1;
+    }
+  }
+  //the docstring is not closed, keep the comments under the def
+  return firstBodyLine;
 }

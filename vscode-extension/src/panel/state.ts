@@ -28,6 +28,7 @@ export interface PanelState {
   messages: ChatMessage[];
   contextChip: string | null; //"largest.py:2-6"
   replace: { file: string; applied: boolean } | null;
+  confirmedDesign: string | null; //the D summary as it was when the student confirmed it
 }
 
 
@@ -49,5 +50,6 @@ export function buildStartState(checkMode: CheckMode): PanelState {
     messages: [],
     contextChip: null,
     replace: null,
+    confirmedDesign: null,
   };
 }

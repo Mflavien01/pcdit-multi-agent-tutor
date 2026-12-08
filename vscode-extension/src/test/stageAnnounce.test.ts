@@ -32,11 +32,11 @@ suite("stage announcements", () => {
 
 
   test("announces P on the first reply of a session", () => {
-    assert.strictEqual(announcementFor(null, "P"), "starting with P: understand the problem");
+    assert.strictEqual(announcementFor(null, "P"), "Starting with P: understand the problem");
   });
 
   test("announces the next stage when the stage changes", () => {
-    assert.strictEqual(announcementFor("C", "D"), "moving to D: design the algorithm");
+    assert.strictEqual(announcementFor("C", "D"), "Moving to D: design the algorithm");
   });
 
   test("says nothing while the stage stays the same", () => {
@@ -46,11 +46,11 @@ suite("stage announcements", () => {
     assert.strictEqual(announcementFor("D", "REVIEW"), undefined);
   });
   test("announces I after the review that follows D", () => {
-    assert.strictEqual(announcementFor("REVIEW", "I"), "moving to I: write the code");
+    assert.strictEqual(announcementFor("REVIEW", "I"), "Moving to I: write the code");
   });
 
   test("announces the end of the session", () => {
-    assert.strictEqual(announcementFor("REVIEW", "DONE"), "session finished");
-    assert.strictEqual(announcementFor("T", "DONE"), "session finished");
+    assert.strictEqual(announcementFor("REVIEW", "DONE"), "Session finished");
+    assert.strictEqual(announcementFor("T", "DONE"), "Session finished");
   });
 });

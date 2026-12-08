@@ -87,6 +87,10 @@ export class SessionRunner {
       this.state.messages.push({ role: "student", text: text, source: source, isCode: true });
       this.state.contextChip=source;
     }
+    //the agent reads any text starting with yes as a confirmation
+    if (text.trim().toLowerCase().startsWith("yes")) {
+      this.keepConfirmedDesign();
+    }
     this.state.editing=false;
     await this.run(this.sessionId, () => session.send(text));
   }
@@ -107,8 +111,22 @@ export class SessionRunner {
       text="You confirmed the design";
     }
     this.state.messages.push({ role: "event", text: text });
+    this.keepConfirmedDesign();
     this.state.editing=false;
     await this.run(this.sessionId, () => session.send("yes"));
+  }
+
+
+
+  //keep the D summary when it is confirmed, the next replies of the tutor may change it
+  private keepConfirmedDesign() {
+    if (this.state.stage!=="D" || this.state.awaiting !=="confirm") {
+      return;
+    }
+    const design=this.state.summaries.D;
+    if (design !==undefined) {
+      this.state.confirmedDesign=design;
+    }
   }
 
 

@@ -228,20 +228,46 @@ function renderCard(state: PanelState): HTMLElement {
   if (state.replace !== null) {
     card.appendChild(renderReplaceFooter(state.replace.file, state.replace.applied));
   }
+  else if (canCopyDesign(state)) {
+    card.appendChild(renderCopyFooter());
+  }
   return card;
 }
 
 
 
+//the copy button is shown under the design once it is confirmed, until it was copied
+function canCopyDesign(state: PanelState): boolean {
+  if (state.confirmedDesign===null) {
+    return false;
+  }
+  const view=state.viewStage;
+  return view==="D"|| view==="I" ||view==="T";
+}
 
-//after the comments were rewritten in the editor, the student can undo or apply again
+
+function renderCopyFooter(): HTMLElement {
+  const foot=el("div", "card-foot");
+  const message=el("span", "card-foot-text", "Write this design as comments in your file");
+  const button=el("button", "link-button", "Copy to editor");
+  button.addEventListener("click", () => {
+    send({ type: "copyToEditor" });
+  });
+  append(foot, [message, button]);
+  return foot;
+}
+
+
+
+
+//after the design was copied in the editor, the student can undo or apply again
 function renderReplaceFooter(file: string, applied: boolean): HTMLElement {
   const foot=el("div", "card-foot");
-  foot.appendChild(icon("check"));
-  let text="Your comments in " + file + " are back to your version";
+  let text="The design was removed from " + file;
   let label="Apply again";
   if (applied) {
-    text="Your comments in " + file + " now use this version";
+    foot.appendChild(icon("check"));
+    text="The design was copied to " + file;
     label="Undo";
   }
   const message=el("span", "card-foot-text", text);
