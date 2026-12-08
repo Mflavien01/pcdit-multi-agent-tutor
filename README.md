@@ -146,10 +146,13 @@ because the terminal reads one line at a time. At the end the session writes a r
 `shared/evaluation/runs/`. **Delete the run files you made only to try something out**: the
 ones in the repository are experiment data.
 
-A scripted run replaces the student with a fixed list of answers and stops after C or D:
+A scripted run replaces the student with a fixed list of answers. It stops after C or D,
+or goes to the end of the session when the script also answers in I and T:
 
 ```bash
 node src/index.js --script ../shared/evaluation/scripts/largest-number-p-c-d.json
+node src/index.js --script ../shared/evaluation/scripts/largest-number-guided.json
+node src/index.js --script ../shared/evaluation/scripts/largest-number-guided-flawed-design.json
 ```
 
 For CrewAI, see `crewai/README.md`: it must be run at the `framework-comparison` tag, the
@@ -172,8 +175,10 @@ The extension imports the agent from `langgraph/src/session.js` at run time, so
 the agent was not found.
 
 In the panel: the stage summary on top (the I / O / P definition in P and C, the pseudocode
-from D on), the dialogue below. From the editor, **Ctrl+Alt+Enter** sends the selection, or
-the comment block under the cursor, to the tutor.
+from D on), the dialogue below. From the editor, **Ctrl+Alt+Enter** (Ctrl+Option+Enter on
+macOS) sends the selection, or else the comment block under the cursor in P, C and D, or the
+whole file without its comment lines in I and T. The full list of features is in
+`vscode-extension/README.md`.
 
 ## Evaluation
 
