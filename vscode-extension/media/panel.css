@@ -578,6 +578,7 @@ body{
 .msg-body{
   margin: 0;
   padding-left: 26px;
+  white-space: pre-wrap;
 }
 
 .av-tutor{
