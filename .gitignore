@@ -11,3 +11,6 @@ __pycache__/
 .venv/
 venv/
 crewai/results/
+
+# editor settings
+.vscode/
