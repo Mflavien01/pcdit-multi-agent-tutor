@@ -1,6 +1,7 @@
 //drive one tutor session and keep the panel state up to date
 import type { CheckMode, CreateSession, Stage, TutorReply, TutorSession } from "../agent/types";
 import { pickProblem } from "./pickProblem";
+import { announcementFor, withAnnouncement } from "./stageAnnounce";
 import { buildStartState, PanelState } from "./state";
 
 
@@ -23,6 +24,8 @@ export class SessionRunner {
   //each new session gets a new id, so the late replies of an old session are dropped
   private sessionId=0;
   private busy=false;
+  //stage of the last reply, null before the first reply of a session
+  private lastStage: Stage | null=null;
 
 
   constructor(loadCreateSession: () => Promise<CreateSession>, events: RunnerEvents, checkMode: CheckMode) {
@@ -54,6 +57,7 @@ export class SessionRunner {
     this.sessionId=this.sessionId + 1;
     const id=this.sessionId;
     this.session=undefined;
+    this.lastStage=null;
     this.state=buildStartState(checkMode);
     this.state.problemTitle=problem.title;
     this.state.signature=problem.signature;
@@ -127,6 +131,7 @@ export class SessionRunner {
     this.sessionId=this.sessionId + 1;
     this.session=undefined;
     this.busy=false;
+    this.lastStage=null;
     this.state=buildStartState(this.state.checkMode);
     this.events.onChange();
   }
@@ -206,8 +211,12 @@ export class SessionRunner {
 
   private applyReply(reply: TutorReply) {
     const state=this.state;
-    if (reply.message.length > 0) {
-      state.messages.push({ role: "tutor", text: reply.message });
+    //the tutor says the new stage on the first line of its message
+    const announcement=announcementFor(this.lastStage, reply.stage);
+    this.lastStage=reply.stage;
+    const text=withAnnouncement(announcement,reply.message);
+    if (text.length>0) {
+      state.messages.push({ role: "tutor",text:text });
     }
     state.stage=reply.stage;
     state.awaiting=reply.awaiting;
