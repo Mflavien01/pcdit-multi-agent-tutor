@@ -3,6 +3,7 @@
 import * as vscode from "vscode";
 import {
   cleanDesignSummary,
+  CommentBlock,
   commentPrefixFor,
   formatDesignComments,
   indentOf,
@@ -88,6 +89,41 @@ export async function insertDesignComments(
     uri: document.uri,
     start: start,
     originalText: "",
+    newText: newText,
+    applied: true,
+  };
+  return true;
+}
+
+
+//write the confirmed design over the student's own D comments, undo gives the student's comments back
+export async function replaceWithDesign(
+  editor: vscode.TextEditor,
+  block: CommentBlock,
+  summary: string
+): Promise<boolean> {
+  const document=editor.document;
+  let prefix=commentPrefixFor(document.languageId);
+  if (prefix === null) {
+    prefix="#";
+  }
+  const commentLines=formatDesignComments(cleanDesignSummary(summary), prefix, block.indent);
+  if (commentLines.length === 0) {
+    return false;
+  }
+  const start=new vscode.Position(block.startLine, 0);
+  const range=new vscode.Range(start, document.lineAt(block.endLine).range.end);
+  const originalText=document.getText(range);
+  const newText=commentLines.join(endOfLine(document));
+
+  const done=await replaceText(document.uri, range, newText);
+  if (done === false) {
+    return false;
+  }
+  lastReplace={
+    uri: document.uri,
+    start: start,
+    originalText: originalText,
     newText: newText,
     applied: true,
   };

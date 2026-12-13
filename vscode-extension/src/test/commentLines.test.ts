@@ -5,6 +5,7 @@ import {
   designInsertPoint,
   findCommentBlock,
   findPythonFunction,
+  findStudentDesign,
   formatCommentLines,
   formatDesignComments,
   stripCommentLines,
@@ -329,4 +330,40 @@ suite("comment lines", () => {
       assert.deepStrictEqual(designInsertPoint(lines, 0), { line: 1, indent: "    " });
     });
   });
+  suite("student design under the insert point", () => {
+    const design=[
+      "#set biggest to the first number of the list",
+      "#for every number in the list",
+      "    #if the number is bigger than biggest",
+      "        #set biggest to the number",
+      "#return biggest",
+    ];
+
+    test("finds the whole block when there is no def and the cursor is on its first line", () => {
+      const block=findStudentDesign(design, { line: 0, indent: "" }, "#");
+      assert.strictEqual(block?.startLine, 0);
+      assert.strictEqual(block?.endLine, 4);
+    });
+
+    test("goes up to the first comment when the cursor is in the middle", () => {
+      const block=findStudentDesign(design, { line: 2, indent: "    " }, "#");
+      assert.strictEqual(block?.startLine, 0);
+      assert.strictEqual(block?.endLine, 4);
+    });
+
+    test("finds the comments under the def, blank lines between them included", () => {
+      const lines=["def largest(numbers):", "    # set biggest", "", "    # for every number", "    pass"];
+      const block=findStudentDesign(lines, { line: 1, indent: "    " }, "#");
+      assert.strictEqual(block?.startLine, 1);
+      assert.strictEqual(block?.endLine, 3);
+      assert.strictEqual(block?.indent, "    ");
+      assert.strictEqual(block?.text, "set biggest\nfor every number");
+    });
+
+    test("is null when the body starts with code", () => {
+      const lines=["def largest(numbers):", "    biggest = numbers[0]", "    # a comment"];
+      assert.strictEqual(findStudentDesign(lines, { line: 1, indent: "    " }, "#"), null);
+    });
+  });
+
 });

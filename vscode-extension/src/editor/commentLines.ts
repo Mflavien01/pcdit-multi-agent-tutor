@@ -284,6 +284,49 @@ export function designInsertPoint(lines: string[],cursorLine: number): InsertPoi
 }
 
 
+//the student's own D comments where the design goes: the comment lines that start at the insert point,
+//blank lines between two comment lines included. Copy to editor writes the confirmed design over them,
+//so the file does not end up with the student's comments and the tutor's summary one above the other
+export function findStudentDesign(lines: string[], point: InsertPoint, prefix: string): CommentBlock | null {
+  let start=point.line;
+  while (start < lines.length && lines[start].trim().length === 0) {
+    start=start + 1;
+  }
+  if (start >= lines.length || isCommentLine(lines[start], prefix) === false) {
+    return null;
+  }
+  //with no def the cursor can be in the middle of the comments: start from the first one
+  while (start > 0 && isCommentLine(lines[start - 1], prefix)) {
+    start=start - 1;
+  }
+
+  let end=start;
+  let i=start + 1;
+  while (i < lines.length) {
+    if (isCommentLine(lines[i], prefix)) {
+      end=i;
+    }
+    else if (lines[i].trim().length > 0) {
+      break;
+    }
+    i=i + 1;
+  }
+
+  const texts: string[]=[];
+  for (let k=start; k <= end; k++) {
+    if (lines[k].trim().length > 0) {
+      texts.push(stripPrefix(lines[k], prefix));
+    }
+  }
+  return {
+    startLine: start,
+    endLine: end,
+    indent: indentOf(lines[start]),
+    text: texts.join("\n"),
+  };
+}
+
+
 function findFirstFunction(lines: string[]): CodeBlock | null {
   for (let i=0; i < lines.length; i++) {
     if (isDefLine(lines[i])) {

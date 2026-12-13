@@ -3,8 +3,8 @@ import * as vscode from "vscode";
 import { TutorViewProvider } from "./panel/TutorViewProvider";
 import { sourceLabel } from "./editor/chooseText";
 import { getDocumentLines, readTextToSend } from "./editor/readEditor";
-import { designInsertPoint } from "./editor/commentLines";
-import { insertDesignComments } from "./editor/writeEditor";
+import { commentPrefixFor, designInsertPoint, findStudentDesign } from "./editor/commentLines";
+import { insertDesignComments, replaceWithDesign } from "./editor/writeEditor";
 
 
 //the last text editor, because the panel takes the focus when its button is clicked
@@ -89,7 +89,7 @@ async function sendComment(provider: TutorViewProvider) {
 }
 
 
-//write the confirmed design as comments in the file, under the def or at the cursor
+//write the confirmed design as comments in the file, over the student's D comments, else under the def or at the cursor
 async function copyToEditor(provider:TutorViewProvider) {
   const design=provider.getConfirmedDesign();
   if (design===null) {
@@ -104,7 +104,16 @@ async function copyToEditor(provider:TutorViewProvider) {
 
   const lines=getDocumentLines(editor.document);
   const point=designInsertPoint(lines,editor.selection.active.line);
-  const done=await insertDesignComments(editor,point,design);
+  //the student's D comments are already there: the design replaces them instead of being added above
+  const prefix=commentPrefixFor(editor.document.languageId) ?? "#";
+  const own=findStudentDesign(lines,point,prefix);
+  let done: boolean;
+  if (own !== null) {
+    done=await replaceWithDesign(editor,own,design);
+  }
+  else {
+    done=await insertDesignComments(editor,point,design);
+  }
   if (done ===false) {
     vscode.window.showInformationMessage("The design could not be copied to the file");
     return;
