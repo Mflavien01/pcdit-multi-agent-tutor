@@ -16,6 +16,22 @@
 				"${workspaceFolder}/dist/**/*.js"
 			],
 			"preLaunchTask": "${defaultBuildTask}"
+		},
+		{
+			// Same as above in a clean window for demos and recordings: a separate "pcdit-demo"
+			// profile and no other extension (no Copilot, no Claude Code, no theme from the main setup)
+			"name": "Run Extension (clean demo)",
+			"type": "extensionHost",
+			"request": "launch",
+			"args": [
+				"--extensionDevelopmentPath=${workspaceFolder}",
+				"--profile=pcdit-demo",
+				"--disable-extensions"
+			],
+			"outFiles": [
+				"${workspaceFolder}/dist/**/*.js"
+			],
+			"preLaunchTask": "${defaultBuildTask}"
 		}
 	]
 }

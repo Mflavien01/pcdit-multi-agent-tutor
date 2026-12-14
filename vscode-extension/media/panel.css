@@ -778,6 +778,8 @@ body{
 }
 
 .composer-row{
+  /*the checks menu opens from this row, so it lines up with the right edge of the panel*/
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -850,7 +852,7 @@ body{
 }
 
 .menu-wrap{
-  position: relative;
+  position: static;
 }
 
 .menu-btn{
@@ -898,6 +900,8 @@ body{
   right: 0;
   bottom: calc(100% + 8px);
   width: 280px;
+  max-width: 100%;
+  box-sizing: border-box;
   z-index: 5;
   padding: 4px;
   border-radius: 6px;
