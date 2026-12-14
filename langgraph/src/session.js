@@ -17,6 +17,7 @@
 import { readFileSync } from "node:fs";
 import { Command } from "@langchain/langgraph";
 import { pSummaryText } from "./prompts.js";
+import { testsSummary } from "./testsSummary.js";
 
 const load = (path) =>
   JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -135,6 +136,9 @@ export function createSession({
       ["T", state.testing],
     ])
       if (message) replies.push(notice(stage, message, summary));
+    // guided T: the student sees how the code did on the checks, not only "Session finished"
+    const tests = itMode === "guided" ? testsSummary(state.tResults) : null;
+    if (tests) replies.push(notice("T", tests, summary));
     replies.push({
       stage: "DONE",
       message: doneMessage,

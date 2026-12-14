@@ -1,5 +1,6 @@
 //drive one tutor session and keep the panel state up to date
 import type { CheckMode, CreateSession, Stage, TutorReply, TutorSession } from "../agent/types";
+import { sessionLogName, writeSessionLog } from "../agent/sessionLog";
 import { pickProblem } from "./pickProblem";
 import { announcementFor, withAnnouncement } from "./stageAnnounce";
 import { buildStartState, PanelState } from "./state";
@@ -26,12 +27,16 @@ export class SessionRunner {
   private busy=false;
   //stage of the last reply, null before the first reply of a session
   private lastStage: Stage | null=null;
+  //folder of the session logs, none in the unit tests
+  private readonly logFolder: string | undefined;
+  private logName="";
 
 
-  constructor(loadCreateSession: () => Promise<CreateSession>, events: RunnerEvents, checkMode: CheckMode) {
+  constructor(loadCreateSession: () => Promise<CreateSession>, events: RunnerEvents, checkMode: CheckMode, logFolder?: string) {
     this.loadCreateSession=loadCreateSession;
     this.events=events;
     this.state=buildStartState(checkMode);
+    this.logFolder=logFolder;
   }
 
 
@@ -58,6 +63,7 @@ export class SessionRunner {
     const id=this.sessionId;
     this.session=undefined;
     this.lastStage=null;
+    this.logName=sessionLogName(problem.id, new Date());
     this.state=buildStartState(checkMode);
     this.state.problemTitle=problem.title;
     this.state.signature=problem.signature;
@@ -219,6 +225,9 @@ export class SessionRunner {
 
     if (id !== this.sessionId) {
       return;
+    }
+    if (this.logFolder !== undefined && this.session !== undefined) {
+      writeSessionLog(this.logFolder, this.logName, this.session);
     }
     this.busy=false;
     this.state.typing=false;

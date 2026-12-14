@@ -31,7 +31,9 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
           vscode.window.showErrorMessage("PCDIT Tutor: " + text);
         },
       },
-      readCheckModeSetting()
+      readCheckModeSetting(),
+      //one JSON file per session, next to the extension and ignored by git
+      vscode.Uri.joinPath(extensionUri, "session-logs").fsPath
     );
   }
 

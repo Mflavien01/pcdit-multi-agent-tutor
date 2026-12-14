@@ -624,6 +624,11 @@ function renderComposerSendRow(state: PanelState): HTMLElement {
     sendLabel="Send code ";
     sendTitle="Send the selection, or else the whole file without its comment lines";
   }
+  //after the last stage there is nothing left to send
+  if (state.done) {
+    sendLabel="Session finished ";
+    sendTitle="Start a new session to try again";
+  }
   const sendButton=el("button", "btn btn-primary send-btn");
   sendButton.setAttribute("title", sendTitle);
   (sendButton as HTMLButtonElement).disabled=cannotSend(state);

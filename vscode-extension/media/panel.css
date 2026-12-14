@@ -163,6 +163,7 @@ body{
 /*stepper: one compact row, the name sits next to the letter*/
 .stepper{
   flex: none;
+  container-type: inline-size;
   height: 36px;
   padding: 0 12px;
   display: flex;
@@ -190,6 +191,13 @@ body{
   color: inherit;
   cursor: pointer;
   border-radius: 6px;
+}
+
+/*a narrow panel keeps all five letters visible: only the name of the current stage stays*/
+@container (max-width: 480px){
+  .step:not(.current) .lbl{
+    display: none;
+  }
 }
 
 .step:disabled{
@@ -770,6 +778,8 @@ body{
 }
 
 .composer-row{
+  /*the checks menu opens from this row, so it lines up with the right edge of the panel*/
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -842,7 +852,7 @@ body{
 }
 
 .menu-wrap{
-  position: relative;
+  position: static;
 }
 
 .menu-btn{
@@ -890,6 +900,8 @@ body{
   right: 0;
   bottom: calc(100% + 8px);
   width: 280px;
+  max-width: 100%;
+  box-sizing: border-box;
   z-index: 5;
   padding: 4px;
   border-radius: 6px;
