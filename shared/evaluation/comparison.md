@@ -1,6 +1,6 @@
 # LangGraph and CrewAI comparison
 
-This document contains technical observations. The interpretation and discussion belong in the midterm report.
+This document holds the first, mid-term measurement, kept for the record: the two prototypes did not yet run the same interaction, so it compares two interaction designs, not two frameworks. The aligned experiment is in `comparison-runs.md`.
 
 ## Current scope
 

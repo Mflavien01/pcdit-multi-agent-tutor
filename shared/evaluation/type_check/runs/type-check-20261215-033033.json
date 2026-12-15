@@ -1,0 +1,261 @@
+{
+  "date": "2026-12-15T03:30:33",
+  "dataset": "answers-heldout.json",
+  "model": null,
+  "inferredTypes": {
+    "balanced-brackets": {
+      "input": "str",
+      "output": "bool"
+    },
+    "largest-number": {
+      "input": "list[int]",
+      "output": "int"
+    },
+    "second-largest": {
+      "input": "list[int]",
+      "output": "int | None"
+    }
+  },
+  "summary": {
+    "A": {
+      "accuracy": 0.9047619047619048,
+      "falseAccepts": 0,
+      "falseRejects": 2,
+      "unreadable": 0,
+      "llmCalls": 0
+    }
+  },
+  "rows": [
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "a number",
+      "match": false,
+      "label": false,
+      "referenceType": "int",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "only numbers, no words",
+      "match": false,
+      "label": false,
+      "referenceType": "int",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "decimal numbers",
+      "match": false,
+      "label": false,
+      "referenceType": "int",
+      "ruleType": "float",
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "the 5 biggest digits",
+      "match": false,
+      "label": false,
+      "referenceType": "int",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "the result is one whole number",
+      "match": true,
+      "label": true,
+      "referenceType": "int",
+      "ruleType": "int",
+      "A": true,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "output",
+      "text": "the result is the biggest whole number",
+      "match": true,
+      "label": true,
+      "referenceType": "int",
+      "ruleType": "int",
+      "A": true,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "a list with numbers, ordered from biggest to smallest",
+      "match": false,
+      "label": false,
+      "referenceType": "list[int]",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "numbers one after another",
+      "match": false,
+      "label": false,
+      "referenceType": "list[int]",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "floats in a list",
+      "match": false,
+      "label": false,
+      "referenceType": "list[int]",
+      "ruleType": "list[float]",
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "its a list with integers",
+      "match": true,
+      "label": true,
+      "referenceType": "list[int]",
+      "ruleType": "list[int]",
+      "A": true,
+      "B": null
+    },
+    {
+      "problemId": "largest-number",
+      "field": "input",
+      "text": "whole numbers in a list",
+      "match": true,
+      "label": true,
+      "referenceType": "list[int]",
+      "ruleType": "list[int]",
+      "A": true,
+      "B": null
+    },
+    {
+      "problemId": "second-largest",
+      "field": "output",
+      "text": "the second largest whole number from a list",
+      "match": false,
+      "label": false,
+      "referenceType": "int | None",
+      "ruleType": "list[int]",
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "second-largest",
+      "field": "output",
+      "text": "the second largest whole number, or none if there is only one kind of integer",
+      "match": true,
+      "label": true,
+      "referenceType": "int | None",
+      "ruleType": "int | None",
+      "A": true,
+      "B": null
+    },
+    {
+      "problemId": "second-largest",
+      "field": "output",
+      "text": "it gives the second number from a list",
+      "match": false,
+      "label": false,
+      "referenceType": "int | None",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "its text so str i guess",
+      "match": true,
+      "label": true,
+      "referenceType": "str",
+      "ruleType": "str",
+      "A": true,
+      "B": null
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "a number",
+      "match": false,
+      "label": false,
+      "referenceType": "str",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "something with brackets in it",
+      "match": false,
+      "label": false,
+      "referenceType": "str",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "output",
+      "text": "the word True",
+      "match": false,
+      "label": false,
+      "referenceType": "bool",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "input",
+      "text": "a piece of text, like a line of code",
+      "match": true,
+      "label": true,
+      "referenceType": "str",
+      "ruleType": "str",
+      "A": true,
+      "B": null
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "output",
+      "text": "it says true when the brackets match and false when they dont",
+      "match": true,
+      "label": true,
+      "referenceType": "bool",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    },
+    {
+      "problemId": "balanced-brackets",
+      "field": "output",
+      "text": "a truth value",
+      "match": true,
+      "label": true,
+      "referenceType": "bool",
+      "ruleType": null,
+      "A": false,
+      "B": null
+    }
+  ]
+}

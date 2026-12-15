@@ -8,7 +8,7 @@
   "itMode": {
     "default": "guided",
     "allowed": ["guided", "generated"],
-    "reason": "\"guided\": the student writes their own code in I and the checker runs it in T, which is what the editor extension needs. \"generated\": the first version of the prototype, where the LLM wrote the code and traced it alone, kept so that the earlier experiments can be reproduced. A scripted run stops after C or D, so it never reaches I and T and this setting does not change it."
+    "reason": "\"guided\": the student writes their own code in I and the checker runs it in T, which is what the editor extension needs. \"generated\": the first version of the prototype, where the LLM wrote the code and traced it alone, kept so that the earlier experiments can be reproduced. A scripted run whose script stops after C or D never reaches I and T, so this setting does not change it; a script that also answers in I and T goes through them in guided mode."
   },
     "hintLimit": {
     "P": 5,

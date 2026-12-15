@@ -1,7 +1,7 @@
 {
   "name": "pcdit-langgraph",
   "version": "1.0.0",
-  "description": "",
+  "description": "LangGraph implementation of the PCDIT multi-agent tutor",
   "main": "src/session.js",
   "exports": {
     ".": "./src/session.js",
@@ -12,8 +12,8 @@
     "test": "node --test"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Flavien Mathieu, Marine Krebs, Gosse Zandstra",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@google/genai": "^2.28.0",

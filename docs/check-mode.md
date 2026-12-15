@@ -84,8 +84,9 @@ The checker runs in both modes. Only what is done with the issues changes.
 
 ## Issues that are logged but never block
 
-`design-structure` is an LLM judging a whole algorithm. Until it has been measured on labelled
-designs, as the type check was, it is an advisory: it is written to the run file (`dAdvisories`
+`design-structure` is an LLM judging a whole algorithm. It was measured on 18 labelled designs
+(`shared/evaluation/design_judge/`), which is too few to block a student on, so it stays an
+advisory: it is written to the run file (`dAdvisories`
 and the `advisories` of `checkLog`) but the tutor is not told, the student is not blocked and the
 final review does not mention it.
 
