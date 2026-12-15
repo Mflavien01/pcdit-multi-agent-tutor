@@ -62,7 +62,7 @@ holds a VS Code extension that is the student-facing interface of the LangGraph 
 | What was measured | Result | Where |
 |---|---|---|
 | LangGraph vs CrewAI, P to C | same calls; LangGraph −7 % tokens; time within run-to-run variation | `shared/evaluation/comparison-runs.md` |
-| Type check in P: rules, LLM judge, hybrid | hybrid 46/47, 47 % fewer LLM calls, 0 false rejection; rules alone on 21 held-out wordings: 19/21, 0 false accept | `shared/evaluation/type_check/` |
+| Type check in P: rules, LLM judge, hybrid | hybrid 46/47, 47 % fewer LLM calls, 0 false rejection; on 21 held-out wordings: rules 19/21, judge 20/21, hybrid 21/21, 0 false accept | `shared/evaluation/type_check/` |
 | D stage: trace (v1) vs scribe (v2) | turns 4 → 8, +25 % tokens, 12/12 runs completed; the student's steps kept as given in 26/26 scribe runs | `shared/evaluation/comparison-checked-runs-notes.md` |
 | Design judge vs hand labels | 54/54 judgements agree | `shared/evaluation/design_judge/` |
 | Guided sessions P to T, correct design | 26.2 ± 0.5 calls, 53,712 ± 942 tokens | `shared/evaluation/runs/` |
@@ -274,7 +274,7 @@ python -m shared.evaluation.design_judge.compare_design_judge --repeat 3
 # the two ways of checking the type a student gives in P: rules, LLM judge, hybrid
 python -m shared.evaluation.type_check.compare_type_check
 python -m shared.evaluation.type_check.compare_type_check --no-llm   # rules only, no API call
-python -m shared.evaluation.type_check.compare_type_check --no-llm --dataset answers-heldout.json   # rules on held-out wordings
+python -m shared.evaluation.type_check.compare_type_check --dataset answers-heldout.json   # the same on held-out wordings (add --no-llm for rules only)
 ```
 
 - run files: `shared/evaluation/runs/`, with archived sets in subfolders (`d-trace/` for the
