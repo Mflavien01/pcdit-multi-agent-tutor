@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "PCDIT Multi-Agent Tutor"
+abstract: "A tutor that guides novice programmers through the PCDIT problem-solving framework without giving the solution, built on LangGraph and CrewAI, with a VS Code extension."
+authors:
+  - family-names: Mathieu
+    given-names: Flavien
+  - family-names: Krebs
+    given-names: Marine
+  - family-names: Zandstra
+    given-names: Gosse
+license: MIT
+repository-code: "https://github.com/Mflavien01/pcdit-multi-agent-tutor"

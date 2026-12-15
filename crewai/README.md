@@ -104,6 +104,8 @@ real key, belongs in the repository.
 
 - run files: `shared/evaluation/runs/` (the runs of the first D stage are in
   `shared/evaluation/runs/d-trace/`)
-- the comparison table and how it is built: `shared/evaluation/comparison-checked-runs.md`
-  and `shared/evaluation/comparison-checked-runs-notes.md`
-- the script that builds it: `shared/evaluation/compare_checked_runs.py`
+- the comparison tables and how they are built: `shared/evaluation/comparison-runs.md` (P and
+  C, both frameworks), `shared/evaluation/comparison-checked-runs.md` and
+  `shared/evaluation/comparison-checked-runs-notes.md` (with the checker)
+- the scripts that build them: `shared/evaluation/compare_runs.py` and
+  `shared/evaluation/compare_checked_runs.py`

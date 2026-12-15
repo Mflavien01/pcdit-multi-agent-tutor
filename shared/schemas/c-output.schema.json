@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "c-output.schema.json",
   "title": "PCDIT C stage output",
-  "description": "One concrete case solved by hand by the student (Oka, 23 Oct 2026, version 1).",
+  "description": "One concrete case solved by hand by the student (version 1).",
   "type": "object",
   "required": ["example", "steps"],
   "properties": {

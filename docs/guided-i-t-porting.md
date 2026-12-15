@@ -86,6 +86,6 @@ fails without naming it, the tutor asks about the line that decides the result a
 unusual input, and the stage ends only once the corrected code passes every case. The run
 file must hold `itMode`, `code`, `tResults` and the I and T metrics.
 
-A scripted run stops after C or D, so it never reaches I and T: the comparison table shows
-`-` for the I and T metrics until a scripted student with `I` and `T` answers is written.
-The script format already supports it, since the answers are keyed by stage.
+A scripted run whose script stops after C or D never reaches I and T. The scripts
+`largest-number-guided.json` and `largest-number-guided-flawed-design.json` also answer in
+I and T, so a run with one of them goes to the end of the session and measures both stages.

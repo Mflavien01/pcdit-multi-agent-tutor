@@ -90,7 +90,7 @@ def bullets(lines):
     return text
 
 
-#prompts of P and C (took the text as langraph)
+#prompts of P and C (same text as the LangGraph prompts)
 json_step_text={
     "P": (
         "Stage: "+p_prompt["name"]+". Objective: "+p_prompt["objective"]+"\n"

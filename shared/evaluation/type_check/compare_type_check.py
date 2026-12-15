@@ -10,11 +10,14 @@ Option B, LLM judge:
 Option H, hybrid (computed from A and B, no extra call):
     accept when the rules accept, ask the LLM only when the rules reject.
 
-All are scored against answers.json, labelled by hand.
+All are scored against answers.json, labelled by hand, or against another labelled file
+of this folder given with --dataset (answers-heldout.json: wordings written without
+looking at the rules).
 
 Usage (from the repository root):
     python -m shared.evaluation.type_check.compare_type_check            # A and B
     python -m shared.evaluation.type_check.compare_type_check --no-llm   # A only, free
+    python -m shared.evaluation.type_check.compare_type_check --no-llm --dataset answers-heldout.json
 Option B needs OPENROUTER_API_KEY (environment or langgraph/.env) and uses the
 benchmark model of shared/config/llm-policy.json.
 """
@@ -103,9 +106,10 @@ def score(rows, key):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-llm", action="store_true", help="run option A only")
+    parser.add_argument("--dataset", default="answers.json", help="labelled file of this folder to score against")
     args = parser.parse_args()
 
-    dataset = load(os.path.join(here, "answers.json"))
+    dataset = load(os.path.join(here, args.dataset))
     model = load(os.path.join(shared_dir, "config", "llm-policy.json"))["benchmark"]["model"]
     key = None if args.no_llm else load_key()
 
@@ -176,7 +180,8 @@ def main():
 
     out = os.path.join(here, "runs", f"type-check-{datetime.now():%Y%m%d-%H%M%S}.json")
     with open(out, "w", encoding="utf-8") as f:
-        json.dump({"date": datetime.now().isoformat(timespec="seconds"), "model": model if key else None,
+        json.dump({"date": datetime.now().isoformat(timespec="seconds"), "dataset": args.dataset,
+                   "model": model if key else None,
                    "inferredTypes": inferred, "summary": summary, "rows": rows}, f, indent=2, ensure_ascii=False)
         f.write("\n")
     print("\nSaved to", os.path.relpath(out, root))

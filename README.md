@@ -40,17 +40,20 @@ holds a VS Code extension that is the student-facing interface of the LangGraph 
 
 - **One tutor, two frameworks, same behaviour.** On the same scripted student and the same
   model, LangGraph and CrewAI make the same number of calls from P to C; LangGraph uses 7 %
-  fewer tokens, CrewAI takes 8 % less time. LangGraph was kept because the extension can load
-  it directly.
+  fewer tokens, and the difference in time (8 % in favour of CrewAI) is within the variation
+  between runs. LangGraph was kept because the extension can load it directly.
 - **Code decides where it can, an LLM only where meaning must be judged.** A hybrid type check
   matches the accuracy of an LLM-only judge (46/47) with 47 % fewer LLM calls and no false
   rejection.
 - **The tutor as a scribe, not an author.** In D the tutor writes the student's own steps into
-  the pseudocode instead of suggesting them. Turns double (4 to 8), but every design is
-  accepted (12/12) and the token spread between runs falls from ±46 % to ±4 %.
+  the pseudocode instead of suggesting them. Turns double (4 to 8) and tokens rise by about
+  25 %; in 26 scripted runs the pseudocode holds the student's steps and nothing more, a
+  deliberately wrong start value included.
 - **The checker never gives the answer.** It sends the tutor issue kinds only. In eight
-  complete guided sessions, P to T, the student finds the edge-case bug of the flawed design
-  by testing, and the no-code guardrail rejects none of the 24 tutor messages in I and T.
+  complete guided sessions, P to T, the checker's test run catches the edge-case bug of the
+  flawed design, the tutor is told the kind of failure only, and the no-code guardrail
+  rejects none of the 24 tutor messages in I and T. The student is scripted: these runs
+  measure the mechanics of the tutor, not learning.
 - **Every number is reproducible.** Scripted runs, committed run files and generated tables;
   the commands are in [Evaluation](#evaluation).
 
@@ -58,14 +61,14 @@ holds a VS Code extension that is the student-facing interface of the LangGraph 
 
 | What was measured | Result | Where |
 |---|---|---|
-| LangGraph vs CrewAI, P to C | same calls; LangGraph −7 % tokens, CrewAI −8 % time | `shared/evaluation/comparison-checked-runs.md` |
-| Type check in P: rules, LLM judge, hybrid | hybrid 46/47, 47 % fewer LLM calls, 0 false rejection | `shared/evaluation/type_check/` |
-| D stage: trace (v1) vs scribe (v2) | 12/12 designs accepted, token spread ±46 % → ±4 %, +25 % tokens | `shared/evaluation/comparison-checked-runs-notes.md` |
+| LangGraph vs CrewAI, P to C | same calls; LangGraph −7 % tokens; time within run-to-run variation | `shared/evaluation/comparison-runs.md` |
+| Type check in P: rules, LLM judge, hybrid | hybrid 46/47, 47 % fewer LLM calls, 0 false rejection; rules alone on 21 held-out wordings: 19/21, 0 false accept | `shared/evaluation/type_check/` |
+| D stage: trace (v1) vs scribe (v2) | turns 4 → 8, +25 % tokens, 12/12 runs completed; the student's steps kept as given in 26/26 scribe runs | `shared/evaluation/comparison-checked-runs-notes.md` |
 | Design judge vs hand labels | 54/54 judgements agree | `shared/evaluation/design_judge/` |
 | Guided sessions P to T, correct design | 26.2 ± 0.5 calls, 53,712 ± 942 tokens | `shared/evaluation/runs/` |
 | Guided sessions P to T, flawed design | 29.0 ± 0.8 calls, 62,133 ± 3,015 tokens | `shared/evaluation/runs/` |
 | No-code guardrail in I and T | 0 rejections on 24 tutor messages | `shared/evaluation/runs/` |
-| Tests | extension 72, LangGraph 11, checker 31, all passing | see [Evaluation](#evaluation) |
+| Tests | extension 76, LangGraph 19, checker 31, all passing | see [Evaluation](#evaluation) |
 
 Every measured run uses the same model, `google/gemini-3.5-flash` through OpenRouter, set in
 `shared/config/llm-policy.json`.
@@ -98,7 +101,8 @@ student's own step into a running pseudocode, numbered and indented.
 
 **The no-code guardrail** reads the tutor's message before the student sees it and rejects
 it when it contains code. The point of the method is that the student writes the code, so a
-tutor that leaks a fenced block or a `def` line is retried, up to three times
+tutor that leaks a fenced block or a `def` line is asked to write again; after three
+rejected attempts the student gets a fixed neutral sentence instead
 (`langgraph/src/guardrails.js`, `crewai/src/guardrails.py`).
 
 **The checker** runs after each tutor turn and compares the stage data with the
@@ -270,6 +274,7 @@ python -m shared.evaluation.design_judge.compare_design_judge --repeat 3
 # the two ways of checking the type a student gives in P: rules, LLM judge, hybrid
 python -m shared.evaluation.type_check.compare_type_check
 python -m shared.evaluation.type_check.compare_type_check --no-llm   # rules only, no API call
+python -m shared.evaluation.type_check.compare_type_check --no-llm --dataset answers-heldout.json   # rules on held-out wordings
 ```
 
 - run files: `shared/evaluation/runs/`, with archived sets in subfolders (`d-trace/` for the
@@ -283,7 +288,7 @@ Tests:
 ```bash
 cd langgraph && node --test
 python -m unittest shared.checker.test_design shared.checker.test_reference shared.checker.test_student_code
-cd vscode-extension && npm test
+cd vscode-extension && npm run test:unit
 ```
 
 ## Documentation
