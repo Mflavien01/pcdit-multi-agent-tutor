@@ -43,8 +43,7 @@ holds a VS Code extension that is the student-facing interface of the LangGraph 
   fewer tokens, and the difference in time (8 % in favour of CrewAI) is within the variation
   between runs. LangGraph was kept because the extension can load it directly.
 - **Code decides where it can, an LLM only where meaning must be judged.** A hybrid type check
-  matches the accuracy of an LLM-only judge (46/47) with 47 % fewer LLM calls and no false
-  rejection.
+  matches the accuracy of an LLM-only judge (45/47) with 47 % fewer LLM calls.
 - **The tutor as a scribe, not an author.** In D the tutor writes the student's own steps into
   the pseudocode instead of suggesting them. Turns double (4 to 8) and tokens rise by about
   25 %; in 26 scripted runs the pseudocode holds the student's steps and nothing more, a
@@ -62,7 +61,7 @@ holds a VS Code extension that is the student-facing interface of the LangGraph 
 | What was measured | Result | Where |
 |---|---|---|
 | LangGraph vs CrewAI, P to C | same calls; LangGraph −7 % tokens; time within run-to-run variation | `shared/evaluation/comparison-runs.md` |
-| Type check in P: rules, LLM judge, hybrid | hybrid 46/47, 47 % fewer LLM calls, 0 false rejection; on 21 held-out wordings: rules 19/21, judge 20/21, hybrid 21/21, 0 false accept | `shared/evaluation/type_check/` |
+| Type check in P: rules, LLM judge, hybrid | hybrid 45/47 (same as the judge), 47 % fewer LLM calls; on 21 held-out wordings: rules 19/21, judge 20/21, hybrid 21/21, 0 false accept | `shared/evaluation/type_check/` |
 | D stage: trace (v1) vs scribe (v2) | turns 4 → 8, +25 % tokens, 12/12 runs completed; the student's steps kept as given in 26/26 scribe runs | `shared/evaluation/comparison-checked-runs-notes.md` |
 | Design judge vs hand labels | 54/54 judgements agree | `shared/evaluation/design_judge/` |
 | Guided sessions P to T, correct design | 26.2 ± 0.5 calls, 53,712 ± 942 tokens | `shared/evaluation/runs/` |
