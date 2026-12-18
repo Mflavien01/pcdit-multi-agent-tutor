@@ -1,0 +1,48 @@
+id,problem,field,reference_type,text,label
+1,largest-number,input,list[int],a list of integers,Y
+2,largest-number,input,list[int],list of ints,Y
+3,largest-number,input,list[int],an array of whole numbers,Y
+4,largest-number,input,list[int],list[int],Y
+5,largest-number,input,list[int],a non-empty list of integers,Y
+6,largest-number,input,list[int],integers in a list,Y
+7,largest-number,input,list[int],a sequence of numbers with no decimals,Y
+8,largest-number,input,list[int],numbers,N
+9,largest-number,input,list[int],a list,N
+10,largest-number,input,list[int],a list of numbers,N
+11,largest-number,input,list[int],list of floats,N
+12,largest-number,input,list[int],an integer,N
+13,largest-number,input,list[int],a string of numbers,N
+14,largest-number,output,int,integer,Y
+15,largest-number,output,int,an int,Y
+16,largest-number,output,int,a whole number,Y
+17,largest-number,output,int,the biggest integer of the list,Y
+18,largest-number,output,int,number,N
+19,largest-number,output,int,a list of integers,N
+20,largest-number,output,int,float,N
+21,largest-number,output,int,the position of the largest number,Y
+22,second-largest,input,list[int],"a list of integers, maybe empty",Y
+23,second-largest,input,list[int],list[int],Y
+24,second-largest,input,list[int],a set of integers,N
+25,second-largest,input,list[int],a list,N
+26,second-largest,output,int | None,an integer or None,Y
+27,second-largest,output,int | None,"int, or nothing if there is no second value",Y
+28,second-largest,output,int | None,Optional[int],Y
+29,second-largest,output,int | None,"a whole number, or None when all values are the same",Y
+30,second-largest,output,int | None,integer,N
+31,second-largest,output,int | None,None,N
+32,second-largest,output,int | None,a number or None,N
+33,second-largest,output,int | None,a list of the two largest integers,N
+34,balanced-brackets,input,str,a string,Y
+35,balanced-brackets,input,str,text,Y
+36,balanced-brackets,input,str,str,Y
+37,balanced-brackets,input,str,a sentence that can contain brackets,Y
+38,balanced-brackets,input,str,a list of characters,Y
+39,balanced-brackets,input,str,a list of brackets,N
+40,balanced-brackets,input,str,a boolean,N
+41,balanced-brackets,output,bool,boolean,Y
+42,balanced-brackets,output,bool,True or False,Y
+43,balanced-brackets,output,bool,bool,Y
+44,balanced-brackets,output,bool,yes or no,Y
+45,balanced-brackets,output,bool,a string saying balanced or not,N
+46,balanced-brackets,output,bool,0 or 1,Y
+47,balanced-brackets,output,bool,the number of brackets,N

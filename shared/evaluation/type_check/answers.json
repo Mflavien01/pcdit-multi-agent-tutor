@@ -1,5 +1,5 @@
 {
-  "description": "Hand-labelled descriptions of a type, as a novice could write them in P. Ground truth for comparing the two ways of checking a type.",
+  "description": "Descriptions of a type, as a novice could write them in P, drafted with the help of an LLM and labelled by hand. Ground truth for comparing the two ways of checking a type.",
   "labellingRule": "match = true when the description names the same container AND the same element type as the reference, in any wording. 'numbers' alone does not say integer, so it is not a match for int. When the reference can be None, the None case must be mentioned. '0 or 1' counts as bool, since True == 1 and False == 0 in Python (relabelled on 17 Dec 2026, see relabel-2026-12-17.md).",
   "items": [
     { "problemId": "largest-number", "field": "input", "text": "a list of integers", "match": true },
